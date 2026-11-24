@@ -1,0 +1,91 @@
+{
+  "protocol_sha256": "e0ae008b824f83790189e5a1c4989c9cd6150a50fcb5c5dc1a8eeba5755bf37a",
+  "design_sha256": "ec7b4c189682c70a3833cb1cf445c562d3648a649ca1f70b11731f4bd5b2bce3",
+  "parameters": {
+    "dataset": "pointmaze-giant-stitch-v0",
+    "environment": "pointmaze-giant-v0",
+    "teacher_seed": 0,
+    "teacher_updates": 1000000,
+    "conditions": [
+      "same_global",
+      "mixed_local",
+      "mixed_global"
+    ],
+    "references": [
+      "native",
+      "exact_global"
+    ],
+    "student_seeds": [
+      0,
+      1,
+      2
+    ],
+    "graph_bin_width": 0.5,
+    "graph_min_edge_observations": 1,
+    "lookahead_m": 4.0,
+    "cross_fraction": 0.5,
+    "min_cross_distance": 8.0,
+    "min_cross_euclidean_m": 2.0,
+    "attachment_limit_m": 1.0,
+    "candidate_tolerance_m": 1e-05,
+    "training_queries": 500000,
+    "validation_queries": 20000,
+    "query_train_seed": 2026111801,
+    "query_validation_seed": 2026111802,
+    "sampling_seed": 16112026,
+    "hidden_dims": [
+      256,
+      256,
+      256
+    ],
+    "batch_size": 256,
+    "learning_rate": 0.0003,
+    "training_updates": 30000,
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 2026111803,
+    "rollout_batch_size": 16,
+    "episode_start_preferred": 460,
+    "episodes_per_task": 40,
+    "goal_radius_m": 1.0,
+    "max_episode_steps": 1000,
+    "gpu_index": 1,
+    "concurrent_students": 2
+  },
+  "episode_range_each_task": [
+    490,
+    529
+  ],
+  "teacher": {
+    "method": "gcivl",
+    "env": "pointmaze-giant-stitch-v0",
+    "seed": 0,
+    "checkpoint_sha256": "7b30876deadb293477948273ab529b441471bb0b1182a9b07c8b693669ce41dc",
+    "code_commit": "1d4140997f60c52c6fb0702ec100dc988b18c548",
+    "flags_sha256": "0c4b58b974cfec32ef3d163dc34f88d2f182efcf6f474bd58437c2f38970dba5",
+    "updates": 1000000,
+    "temperature": 0.0
+  },
+  "stitch_source_data": {
+    "train": {
+      "sha256": "73cb5b24aad0328d1895f6ff1cc87d44cf4691917cacfec4c574a605538a79da",
+      "bytes": 19926630,
+      "episodes": 5000,
+      "transitions": 1000000,
+      "filename": "pointmaze-giant-stitch-v0.npz"
+    },
+    "official_validation": {
+      "sha256": "23e1101a21d4712b6119a70365035361ee368e168ccb5d326a45f48ca4c0b5ca",
+      "bytes": 1996494,
+      "episodes": 500,
+      "transitions": 100000,
+      "filename": "pointmaze-giant-stitch-v0-val.npz"
+    }
+  },
+  "registration": {
+    "date_time": "2026-11-18T18:59:02.927076+08:00",
+    "code_sha256": "1ffe71227369c553d1f95e321cbdcb9c4fdd5bcc8d606312199986d178854b8c",
+    "registered_before_official_outcomes": true,
+    "primary_contrasts_unchanged": true,
+    "question": "For initially disconnected versus connected official state-goal pairs, compare all five fixed conditions and actual teacher fallback steps within each task."
+  }
+}

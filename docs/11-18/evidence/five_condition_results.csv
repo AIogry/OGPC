@@ -1,0 +1,6 @@
+condition,successes,episodes,success_percent
+native,0,200,0.0
+exact_global,153,200,76.5
+same_global,0,600,0.0
+mixed_local,2,600,0.33333333333333337
+mixed_global,566,600,94.33333333333334

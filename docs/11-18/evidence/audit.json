@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-11-18T19:22:45.862490+08:00",
+  "passed": true,
+  "official_episodes": 2200,
+  "physical_resets_verified_against_frozen_cohort": 2200,
+  "student_updates_verified": 270000,
+  "student_checkpoint_hashes": 9,
+  "teacher_source_files_verified": 179,
+  "source_snapshot_files_verified": 14,
+  "inputs_audit_sha256": "08df65890ed2342d3ca5de0b6391ab858f5418ad0222c7761afb55251217aafd",
+  "three_interfaces_passed": true,
+  "matched_inits_and_minibatch_streams_by_seed": true,
+  "physical_trace_shape_goal_and_success_check": true,
+  "scope": "Offline learning uses stitch train data. Validation uses disjoint exact queries from that data. Scores come from independent official rollouts. Intervals conditional on one teacher and three student seeds.",
+  "teacher_endpoint": {
+    "method": "gcivl",
+    "env": "pointmaze-giant-stitch-v0",
+    "seed": 0,
+    "checkpoint_sha256": "7b30876deadb293477948273ab529b441471bb0b1182a9b07c8b693669ce41dc",
+    "code_commit": "1d4140997f60c52c6fb0702ec100dc988b18c548",
+    "flags_sha256": "0c4b58b974cfec32ef3d163dc34f88d2f182efcf6f474bd58437c2f38970dba5",
+    "updates": 1000000,
+    "temperature": 0.0
+  },
+  "original_report_outputs_sha256": {
+    "FINDINGS.md": "1304b800d5ed079f7a1a69203f56308a46b2cc4f9d366def91fe4a0b80809c9b",
+    "condition_results.json": "c1098d2aa02d7ad9aaebe2b29908e07221d5017f6ac90f6ce274264bdf3cc0a2",
+    "five_condition_results.csv": "7c9b9d381fd0796cbc630b1b8faf5b289abcfadad29248919c34c7b2f2a1790d",
+    "task_seed_results.csv": "534f121bfea6899d77f5589ae41c3af4c43c3932b27307fcbee16b153c81bdde",
+    "paired_differences.json": "d7bd904868c3bbb0093aa420d00cbb5ee13ab199ab769f1c789c8c7db4cb00fc",
+    "task_diagnostics.json": "3c2da07db3c1e4442cacc007d3cb3c16631a70282bad57eea69cc29cc4aae884",
+    "resources.json": "211abd76291991223dd231bab2f08ed1229bc56837c3478effe66e75a3da7c49"
+  },
+  "note": "原始实验审计摘录；省略机器路径与执行命令。原始报告哈希用于标识来源；本包文件的哈希见 SHA256SUMS.txt。"
+}

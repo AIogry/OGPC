@@ -1,0 +1,41 @@
+{
+  "study_kind": "distillation_mechanisms",
+  "plan": "docs/plans/11-20/MLP_distillation失败分析实验.md",
+  "parent_root": "impls/exp/baseline/action_g4_point_ant_giant_20261119",
+  "student_root": "impls/exp/baseline/ant_coghp_action_continuation_20261120",
+  "run_root": "impls/exp/baseline/ant_coghp_distillation_mechanisms_20261120",
+  "bodies": ["ant"],
+  "methods": ["coghp"],
+  "seeds": [0, 1, 2],
+  "conditions": ["F", "D", "L", "N", "B"],
+  "primary": ["L", "D"],
+  "preferred_first_episode": 640,
+  "training_updates": 300000,
+  "milestones": [100000, 300000],
+  "bootstrap_seed": 2026112004,
+  "frame_stride": 25,
+  "goal_pairs": {
+    "seed": 2026112005,
+    "source_starts_per_split": 5000,
+    "targets_per_start": 96,
+    "matched_blocks_per_split": 450,
+    "middle_pairs_per_split": 100,
+    "same_angle_deg": 30,
+    "different_angle_deg": 90,
+    "route_gap_max_m": 4,
+    "route_gap_max_fraction": 0.2,
+    "matching_calipers": [4.0, 0.75, 6.0, 2.0]
+  },
+  "support": {
+    "physical_radius_m": 1.0,
+    "near_neighbors": 16,
+    "quantiles": [0.25, 0.5, 0.75, 0.95]
+  },
+  "snapshots": {
+    "seed": 2026112003,
+    "angle_window": 25,
+    "minimum_leg_m": 0.25,
+    "straight_deg": 30,
+    "turn_deg": 45
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "at": "2026-11-18T18:56:44.966912+08:00",
+  "training_raw_sha256": "73cb5b24aad0328d1895f6ff1cc87d44cf4691917cacfec4c574a605538a79da",
+  "query_sha256": "280d4fe3c358ca987955227c6aa3ae6b1e63726ce43b8756ae78c4a66155bf57",
+  "nonterminal_step_displacement_quantiles_m": [
+    0.0003477198659443737,
+    0.1618248993446598,
+    0.20240616038164366,
+    0.22554338923234904,
+    0.2795337010851604,
+    0.29339668987264356
+  ],
+  "same_record_query_by_temporal_separation": [
+    {
+      "future_steps": [
+        1,
+        9
+      ],
+      "n": 90890,
+      "under_1m": 0.9518868962482121,
+      "median_displacement_m": 0.18745358288288116
+    },
+    {
+      "future_steps": [
+        10,
+        49
+      ],
+      "n": 202862,
+      "under_1m": 0.7440871134071437,
+      "median_displacement_m": 0.2063184529542923
+    },
+    {
+      "future_steps": [
+        50,
+        99
+      ],
+      "n": 127109,
+      "under_1m": 0.4870150815441865,
+      "median_displacement_m": 1.257522463798523
+    },
+    {
+      "future_steps": [
+        100,
+        200
+      ],
+      "n": 79139,
+      "under_1m": 0.06855027230568998,
+      "median_displacement_m": 7.618754863739014
+    }
+  ],
+  "meaning": "Recorded displacement over a temporal span. Nearby points at long time gaps can reflect dwell or returning to the area."
+}

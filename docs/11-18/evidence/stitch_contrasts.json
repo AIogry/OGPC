@@ -1,0 +1,250 @@
+{
+  "跨轨迹采样": {
+    "comparison": "mixed_global - same_global",
+    "difference_pp": 94.33333333333334,
+    "paired_interval_95_pp": [
+      92.66666666666666,
+      95.99999999999999
+    ],
+    "rescued": 566,
+    "harmed": 0,
+    "per_seed": [
+      {
+        "seed": 0,
+        "difference_pp": 99.0,
+        "rescued": 198,
+        "harmed": 0
+      },
+      {
+        "seed": 1,
+        "difference_pp": 90.5,
+        "rescued": 181,
+        "harmed": 0
+      },
+      {
+        "seed": 2,
+        "difference_pp": 93.5,
+        "rescued": 187,
+        "harmed": 0
+      }
+    ],
+    "per_task": [
+      {
+        "task": 1,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 2,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 3,
+        "difference_pp": 83.33333333333334,
+        "rescued": 100,
+        "harmed": 0
+      },
+      {
+        "task": 4,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 5,
+        "difference_pp": 88.33333333333333,
+        "rescued": 106,
+        "harmed": 0
+      }
+    ]
+  },
+  "全图选路": {
+    "comparison": "mixed_global - mixed_local",
+    "difference_pp": 94.0,
+    "paired_interval_95_pp": [
+      92.16666666666666,
+      95.66666666666666
+    ],
+    "rescued": 564,
+    "harmed": 0,
+    "per_seed": [
+      {
+        "seed": 0,
+        "difference_pp": 98.0,
+        "rescued": 196,
+        "harmed": 0
+      },
+      {
+        "seed": 1,
+        "difference_pp": 90.5,
+        "rescued": 181,
+        "harmed": 0
+      },
+      {
+        "seed": 2,
+        "difference_pp": 93.5,
+        "rescued": 187,
+        "harmed": 0
+      }
+    ],
+    "per_task": [
+      {
+        "task": 1,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 2,
+        "difference_pp": 98.33333333333333,
+        "rescued": 118,
+        "harmed": 0
+      },
+      {
+        "task": 3,
+        "difference_pp": 83.33333333333334,
+        "rescued": 100,
+        "harmed": 0
+      },
+      {
+        "task": 4,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 5,
+        "difference_pp": 88.33333333333333,
+        "rescued": 106,
+        "harmed": 0
+      }
+    ]
+  },
+  "直接动作蒸馏": {
+    "comparison": "mixed_global - exact_global",
+    "difference_pp": 17.833333333333336,
+    "paired_interval_95_pp": [
+      13.166666666666666,
+      22.666666666666664
+    ],
+    "rescued": 112,
+    "harmed": 5,
+    "per_seed": [
+      {
+        "seed": 0,
+        "difference_pp": 22.5,
+        "rescued": 45,
+        "harmed": 0
+      },
+      {
+        "seed": 1,
+        "difference_pp": 14.000000000000002,
+        "rescued": 32,
+        "harmed": 4
+      },
+      {
+        "seed": 2,
+        "difference_pp": 17.0,
+        "rescued": 35,
+        "harmed": 1
+      }
+    ],
+    "per_task": [
+      {
+        "task": 1,
+        "difference_pp": 12.5,
+        "rescued": 15,
+        "harmed": 0
+      },
+      {
+        "task": 2,
+        "difference_pp": 30.0,
+        "rescued": 36,
+        "harmed": 0
+      },
+      {
+        "task": 3,
+        "difference_pp": 28.333333333333332,
+        "rescued": 38,
+        "harmed": 4
+      },
+      {
+        "task": 4,
+        "difference_pp": 0.0,
+        "rescued": 0,
+        "harmed": 0
+      },
+      {
+        "task": 5,
+        "difference_pp": 18.333333333333332,
+        "rescued": 23,
+        "harmed": 1
+      }
+    ]
+  },
+  "总体效果": {
+    "comparison": "mixed_global - native",
+    "difference_pp": 94.33333333333334,
+    "paired_interval_95_pp": [
+      92.66666666666666,
+      95.99999999999999
+    ],
+    "rescued": 566,
+    "harmed": 0,
+    "per_seed": [
+      {
+        "seed": 0,
+        "difference_pp": 99.0,
+        "rescued": 198,
+        "harmed": 0
+      },
+      {
+        "seed": 1,
+        "difference_pp": 90.5,
+        "rescued": 181,
+        "harmed": 0
+      },
+      {
+        "seed": 2,
+        "difference_pp": 93.5,
+        "rescued": 187,
+        "harmed": 0
+      }
+    ],
+    "per_task": [
+      {
+        "task": 1,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 2,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 3,
+        "difference_pp": 83.33333333333334,
+        "rescued": 100,
+        "harmed": 0
+      },
+      {
+        "task": 4,
+        "difference_pp": 100.0,
+        "rescued": 120,
+        "harmed": 0
+      },
+      {
+        "task": 5,
+        "difference_pp": 88.33333333333333,
+        "rescued": 106,
+        "harmed": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "study_kind": "round4_supervision_decomposition",
+  "run_root": "impls/exp/baseline/supervision_decomposition_20261118",
+  "origin": "/home/eai/Research/CoGHP/impls/exp/baseline/diagnostics_20261116_mechanism_repair",
+  "design": "docs/experiments/round4_supervision_decomposition_20261118.md",
+  "raw_data": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench/pointmaze-giant-navigate-v0.npz",
+  "raw_sha256": "1f9ccbee4632cf6c8e346c669de65d8b1e93e7cafdc24056a0d5bee5b0e24895",
+  "query_sha256": "124ec9d939c0b591737944347d641ab6683996c134fa38a138f3acafa6e6a380",
+  "graph_sha256": "61d3c765e8836644d4855161c063ebab1d816e8730f3583f2e94534b479c84c8",
+  "environment": "pointmaze-giant-navigate-v0",
+  "core_executors": [
+    "coghp",
+    "gcivl"
+  ],
+  "extension_executors": [
+    "gciql",
+    "hiql",
+    "crl",
+    "qrl",
+    "gcbc"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "conditions": [
+    "NATIVE",
+    "T25",
+    "GLEGACY",
+    "TA4",
+    "W4",
+    "LE4",
+    "S4",
+    "G4"
+  ],
+  "new_label_conditions": [
+    "TA4",
+    "W4",
+    "LE4",
+    "S4",
+    "G4"
+  ],
+  "training_queries": 500000,
+  "validation_queries": 20000,
+  "lookahead_m": 4.0,
+  "hidden_dims": [
+    256,
+    256,
+    256
+  ],
+  "batch_size": 256,
+  "learning_rate": 0.0003,
+  "training_updates": 30000,
+  "milestones": [
+    10000,
+    30000
+  ],
+  "sampling_seed": 16112026,
+  "analysis_seed": 18112026,
+  "equal_path_atol": 1e-10,
+  "equal_path_rtol": 1e-12,
+  "condition_group_widths_m": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "condition_group_minimum_size": 3,
+  "pilot_episode_start": 90,
+  "confirmation_episode_start": 100,
+  "pilot_episodes_per_task": 10,
+  "confirmation_episodes_per_task": 40,
+  "max_episode_steps": 1000,
+  "goal_tolerance_m": 1.0,
+  "gpu_slots": [
+    {
+      "physical_index": 0,
+      "uuid": "GPU-70b791e9-3f0b-48b7-a3a6-b5bdb0a22c8f"
+    },
+    {
+      "physical_index": 1,
+      "uuid": "GPU-8c1feab3-0fcf-396d-1a2e-f12af187f066"
+    }
+  ],
+  "gpu_workers": 2,
+  "cpu_evaluation_workers": 4,
+  "rollout_batch_size": 16,
+  "resource_authorization": "Current user explicitly authorizes physical GPU0 and GPU1, preferably one concurrent training worker per device. Do not terminate unrelated processes.",
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 18112027,
+  "scope": "Phase0 plus the entire fixed PhaseA matrix; conditional confirmations and PhaseB gates followed by PhaseC reuse/interface/generalization decisions. No narrowing to favorable arms.",
+  "historical_evaluation_root": "/home/eai/Research/CoGHP/impls/exp"
+}

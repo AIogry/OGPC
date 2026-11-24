@@ -1,0 +1,38 @@
+{
+  "mqe_agent.py": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "impls/agents/mqe.py",
+    "sha256": "ca7b63d89673427b7c8b75166bea6697d3b8ead6f93efa6d4165b4302b7c7fcf"
+  },
+  "mqe_datasets.py": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "impls/utils/datasets.py",
+    "sha256": "356468f784a793780eeff6c5bb7f3b13b0d3238c631360776d30d5473e251137"
+  },
+  "mqe_networks.py": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "impls/utils/networks.py",
+    "sha256": "3547e716dc84ac2724e68232ba57217f3551b06955ec7e5aed6f2ada92d2cfe3"
+  },
+  "mqe_encoders.py": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "impls/utils/encoders.py",
+    "sha256": "6bd7fdd82838b754d26af01f9e84d70fa63fca1e09efee38a09f325884073ecc"
+  },
+  "mqe_flax_utils.py": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "impls/utils/flax_utils.py",
+    "sha256": "5b6a8e9a919bf57dae0c1454f327ded4235385f9d9dcd1e62263fe4fad9fd484"
+  },
+  "mqe_LICENSE": {
+    "repository": "https://github.com/WJ2003B/mqe-release",
+    "commit": "04c2697405233e4313fab43e05bd4d95f1b3e111",
+    "path": "LICENSE",
+    "sha256": "715578d1f9e969ec0e99b730b443a4a3b7d07dbc0da462e47b50c36782b1812b"
+  }
+}

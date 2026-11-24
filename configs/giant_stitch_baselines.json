@@ -1,0 +1,27 @@
+{
+  "study_kind": "stitch_baselines",
+  "run_root": "impls/exp/baseline/giant_stitch_baselines_seed0_20261123",
+  "local_config": "configs/giant_navigation_scale.json",
+  "local_root": "impls/exp/baseline/giant_local_control_20261123",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "seeds": [
+    0
+  ],
+  "physical_gpu": 0,
+  "gpu_index": 0,
+  "gpu_uuid": "GPU-70b791e9-3f0b-48b7-a3a6-b5bdb0a22c8f",
+  "gpu_workers": 2,
+  "cpu_workers": 4,
+  "cpu_cores_per_worker": 2,
+  "cpu_core_offset": 24,
+  "gpu_cores_per_worker": 4,
+  "gpu_preflight_steps": 1000,
+  "official_episode_start": 660,
+  "official_episodes_per_task": 20,
+  "official_max_steps": {
+    "pointmaze": 1000,
+    "antmaze": 1000,
+    "humanoidmaze": 4000
+  },
+  "bootstrap_seed": 2026112302
+}

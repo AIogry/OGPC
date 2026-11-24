@@ -1,0 +1,79 @@
+{
+  "created": "2026-11-18T18:49:54.995137+08:00",
+  "stage": "data-only, before official scores",
+  "graph_sha256": "85dec1f2aed1d9cba6652aab273b871e1f2ed1ac834e7e25d04113680cca9910",
+  "cohort_sha256": "27a86deb567c197a58b6408a1e811af3f615dae3bfa0ffeb6a89639b25b0b552",
+  "start_attach_counts": [
+    200,
+    0,
+    0
+  ],
+  "goal_attach_counts": [
+    200,
+    0,
+    0
+  ],
+  "reachable_at_reset": 165,
+  "median_finite_distance_m": 85.8971127718687,
+  "coverage_of_finite_median": {
+    "same": 0.0,
+    "mixed": 0.009982
+  },
+  "per_task": [
+    {
+      "task": 1,
+      "pairs": 40,
+      "reachable": 35,
+      "unreachable": 5,
+      "unreachable_starts_outside_main": 2,
+      "unreachable_goals_outside_main": 5,
+      "unreachable_start_no_outgoing_edge": 0,
+      "unreachable_goal_no_incoming_edge": 4,
+      "median_reachable_distance_m": 97.94403132796288
+    },
+    {
+      "task": 2,
+      "pairs": 40,
+      "reachable": 40,
+      "unreachable": 0,
+      "unreachable_starts_outside_main": 0,
+      "unreachable_goals_outside_main": 0,
+      "unreachable_start_no_outgoing_edge": 0,
+      "unreachable_goal_no_incoming_edge": 0,
+      "median_reachable_distance_m": 86.14401087164879
+    },
+    {
+      "task": 3,
+      "pairs": 40,
+      "reachable": 22,
+      "unreachable": 18,
+      "unreachable_starts_outside_main": 0,
+      "unreachable_goals_outside_main": 18,
+      "unreachable_start_no_outgoing_edge": 0,
+      "unreachable_goal_no_incoming_edge": 2,
+      "median_reachable_distance_m": 92.293287076056
+    },
+    {
+      "task": 4,
+      "pairs": 40,
+      "reachable": 40,
+      "unreachable": 0,
+      "unreachable_starts_outside_main": 0,
+      "unreachable_goals_outside_main": 0,
+      "unreachable_start_no_outgoing_edge": 0,
+      "unreachable_goal_no_incoming_edge": 0,
+      "median_reachable_distance_m": 84.45051533728838
+    },
+    {
+      "task": 5,
+      "pairs": 40,
+      "reachable": 28,
+      "unreachable": 12,
+      "unreachable_starts_outside_main": 3,
+      "unreachable_goals_outside_main": 12,
+      "unreachable_start_no_outgoing_edge": 0,
+      "unreachable_goal_no_incoming_edge": 3,
+      "median_reachable_distance_m": 55.49300740659237
+    }
+  ]
+}

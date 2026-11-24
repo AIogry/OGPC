@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "campaign_name": "flat_mechanisms",
+  "baseline_root": "/data/qijunrong/06-RL/offline-rl/exp/baseline",
+  "training_seeds": [0, 1, 2],
+  "methods_by_env": {
+    "antmaze-giant-navigate-v0": ["crl", "gciql", "gcivl"],
+    "humanoidmaze-giant-navigate-v0": ["crl", "gciql", "gcivl"],
+    "pointmaze-giant-navigate-v0": ["crl", "gciql", "gcivl"]
+  },
+  "selection_rationale": "User-requested expansion to CRL/GCIQL/GCIVL irrespective of low final scores. Separate training instability, decision extraction, temporal persistence and supervision distribution; no HRM assumption.",
+  "probe_seed": 173327,
+  "screen_queries": 512,
+  "flat_probe_queries": 512,
+  "replay_queries": 16,
+  "episodes_per_task": 50,
+  "rollout_batch_size": 16,
+  "gpu_indices": [0, 1],
+  "workers_per_gpu": 2,
+  "training_updates": 0,
+  "probe_horizons": [1, 25, 100, 500],
+  "pilot_episodes_per_task": 10,
+  "confirmation_episode_start": 10,
+  "confirmation_episodes_per_task": 40,
+  "promotion_rule": "For a method/decoder, pilot mean gain >=10 percentage points over native and at least two of three seeds improve. Confirm on episodes10..49 without changing decoder parameters. Exploratory within-benchmark evidence, not a new official benchmark claim.",
+  "hypotheses": [
+    {"id":"F1","claim":"GCIVL training instability can corrupt useful supervision before planning is tested.","test":"Temporal train/validation value range and fixed checkpoint probes, AWR weight concentration; compare Point/Humanoid negative controls."},
+    {"id":"F2","claim":"More offline optimization can harm closed-loop performance while validation loss remains stable.","test":"Paired early/late episode outcomes and learning curves; all environments, not just selected bad cases."},
+    {"id":"F3","claim":"Frozen critics retain better local choices than the actor extracts.","test":"Point native versus local/global Q decoding; same-candidate random local control; no model/map oracle."},
+    {"id":"F4","claim":"Temporal persistence of perturbations matters beyond marginal noise.","test":"Point IID versus10-step held Gaussian residual, same pre-clip std; record displacement and limitations."},
+    {"id":"F5","claim":"Actor goal supervision reaches beyond useful value signal scales.","test":"Actual horizon-stratified Q/V action gradients and AWR weights, alongside original sampling distributions."},
+    {"id":"F6","claim":"Dataset fragment composition and state distribution support limit generalization.","test":"Design registered for subsequent data-only graph/retrieval study; not executed in this first finite campaign."}
+  ]
+}

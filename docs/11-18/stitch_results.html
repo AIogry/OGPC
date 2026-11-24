@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PointMaze-Giant-Stitch 上的 ACTION_G4</title><link rel="stylesheet" href="assets/report.css"></head><body><header><div><a class="brand" href="index.html">CoGHP · ACTION_G4</a><span>2026 年 11 月 18 日 · 离线实验讨论包</span></div><nav><a href="index.html">讨论入口</a><a href="stitch_results.html" aria-current="page">短记录结果</a><a href="connectivity.html">教师回退</a><a href="navigate_results.html">长记录对照</a></nav></header><main><h1>PointMaze-Giant-Stitch 上的 ACTION_G4</h1>
+<p>本轮在固定的 5,000 条短记录上训练一个 GCIVL 教师，并用它生成动作标签。每条记录只有 200 次有效转移。学生把当前 XY 位置和最终目标转换成二维动作。评估时，五种条件使用相同的 200 个官方起点、目标和动作随机流。</p>
+<h2>官方环境结果</h2>
+<p>原策略直接追求最终目标。精确教师从每一步的新位置重新读取全图路标，再调用同一份冻结策略。三个学生的区别是训练时选什么目标、为它选哪个路标。学生部署时每步只调用一次自己的网络。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th style="text-align:right">实际成功数 / 回合数</th>
+<th style="text-align:right">成功率</th>
+<th>seed 0 / 1 / 2</th>
+<th>任务 1 / 2 / 3 / 4 / 5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原 GCIVL</td>
+<td style="text-align:right">0 / 200</td>
+<td style="text-align:right">0.0%</td>
+<td>共享教师一次</td>
+<td>0.0% / 0.0% / 0.0% / 0.0% / 0.0%</td>
+</tr>
+<tr>
+<td>精确全图教师</td>
+<td style="text-align:right">153 / 200</td>
+<td style="text-align:right">76.5%</td>
+<td>共享教师一次</td>
+<td>87.5% / 70.0% / 55.0% / 100.0% / 70.0%</td>
+</tr>
+<tr>
+<td>同轨迹＋全图＋动作学生</td>
+<td style="text-align:right">0 / 600</td>
+<td style="text-align:right">0.0%</td>
+<td>0.0% / 0.0% / 0.0%</td>
+<td>0.0% / 0.0% / 0.0% / 0.0% / 0.0%</td>
+</tr>
+<tr>
+<td>跨轨迹＋局部＋动作学生</td>
+<td style="text-align:right">2 / 600</td>
+<td style="text-align:right">0.3%</td>
+<td>1.0% / 0.0% / 0.0%</td>
+<td>0.0% / 1.7% / 0.0% / 0.0% / 0.0%</td>
+</tr>
+<tr>
+<td>跨轨迹＋全图＋动作学生</td>
+<td style="text-align:right">566 / 600</td>
+<td style="text-align:right">94.3%</td>
+<td>99.0% / 90.5% / 93.5%</td>
+<td>100.0% / 100.0% / 83.3% / 100.0% / 88.3%</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个学生 seed 完成五个任务各 40 回合。教师和原策略各执行一次，在配对比较中与每个学生 seed 共用。每个条件、每个 seed 和每个任务的成功数见 <a href="evidence/task_seed_results.csv">逐任务逐种子表</a>。</p>
+<h2>预先固定的四项比较</h2>
+<p>正数表示完整动作学生在同一批问题上成功更多。区间在每个任务的 40 个回合内有放回抽样，一次抽样对所有条件和种子共享，重复 10,000 次。区间以这个 stitch 教师和这三个已训练学生种子为条件。救回表示对照失败而完整学生成功，损害表示反过来。计数分母都是 600 个模型与回合配对。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>完整学生减去的条件</th>
+<th style="text-align:right">平均差（百分点）</th>
+<th style="text-align:right">配对 95% 区间</th>
+<th style="text-align:right">救回 / 损害</th>
+<th>分任务差（百分点，任务 1 至 5）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨轨迹采样（同轨迹＋全图＋动作学生）</td>
+<td style="text-align:right">+94.3</td>
+<td style="text-align:right">[+92.7, +96.0]</td>
+<td style="text-align:right">566 / 0</td>
+<td>+100.0 / +100.0 / +83.3 / +100.0 / +88.3</td>
+</tr>
+<tr>
+<td>全图选路（跨轨迹＋局部＋动作学生）</td>
+<td style="text-align:right">+94.0</td>
+<td style="text-align:right">[+92.2, +95.7]</td>
+<td style="text-align:right">564 / 0</td>
+<td>+100.0 / +98.3 / +83.3 / +100.0 / +88.3</td>
+</tr>
+<tr>
+<td>直接动作蒸馏（精确全图教师）</td>
+<td style="text-align:right">+17.8</td>
+<td style="text-align:right">[+13.2, +22.7]</td>
+<td style="text-align:right">112 / 5</td>
+<td>+12.5 / +30.0 / +28.3 / +0.0 / +18.3</td>
+</tr>
+<tr>
+<td>总体效果（原 GCIVL）</td>
+<td style="text-align:right">+94.3</td>
+<td style="text-align:right">[+92.7, +96.0]</td>
+<td style="text-align:right">566 / 0</td>
+<td>+100.0 / +100.0 / +83.3 / +100.0 / +88.3</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="evidence/stitch_contrasts.json">配对计数、各种子和各任务</a>。跨轨迹采样同时改变目标跨度和覆盖。全图与局部两组的查询逐行相同。直接动作蒸馏衡量学生比实际执行的精确教师保留、增加或损失多少成功率。</p>
+<h2>离线训练查询与路标</h2>
+<p>节点由 stitch 训练观测按 0.5 米分箱构成，每个代表点都来自真实观测。只用同一记录内观测到的相邻转移建有向边。图有 3,583 个节点、18,918 条边，最大边长 1.0518 米。全图读出沿最短路约 4 米处的路标。局部对照在同一距离带内选最接近目标坐标的可达节点。两个规则在本地范围已经找到目标时给出相同答案。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>查询表</th>
+<th style="text-align:right">实际跨记录</th>
+<th>同轨迹与混合的图路程 P05 / 中位 / P95（米）</th>
+<th style="text-align:right">同轨迹 / 混合终点直线距离 ≤1 米</th>
+<th style="text-align:right">近目标一致</th>
+<th style="text-align:right">远目标换节点 / 路标相差 &gt;1 米</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练</td>
+<td style="text-align:right">250,000/500,000（50.0%）</td>
+<td>0.0 / 0.3 / 11.4；0.0 / 11.8 / 72.2</td>
+<td style="text-align:right">61.0% / 30.4%</td>
+<td style="text-align:right">100.0%（194,119 行）</td>
+<td style="text-align:right">99.7% / 58.9%</td>
+</tr>
+<tr>
+<td>验证</td>
+<td style="text-align:right">10,000/20,000（50.0%）</td>
+<td>0.0 / 0.3 / 11.5；0.0 / 12.0 / 72.3</td>
+<td style="text-align:right">60.7% / 30.2%</td>
+<td style="text-align:right">100.0%（7,693 行）</td>
+<td style="text-align:right">99.7% / 59.0%</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路标（训练查询）</th>
+<th style="text-align:right">从实际起点到路标的直线距离中位 / P95（米）</th>
+<th style="text-align:right">对应节点间图路程中位 / P95（米）</th>
+<th style="text-align:right">无路标回退行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同轨迹＋全图＋动作学生</td>
+<td style="text-align:right">0.26 / 4.29</td>
+<td style="text-align:right">0.25 / 4.50</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>跨轨迹＋局部＋动作学生</td>
+<td style="text-align:right">4.29 / 5.07</td>
+<td style="text-align:right">4.80 / 5.22</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>跨轨迹＋全图＋动作学生</td>
+<td style="text-align:right">3.79 / 4.35</td>
+<td style="text-align:right">4.06 / 4.60</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>训练和验证两种目标表的精确索引对交集为零。验证表因撞对共重抽 305 行。训练及验证两组的目标采样回退分别为 0 和 0。全部距离分位、回退和独立图核查见 <a href="evidence/query_statistics.json">查询统计</a> 与 <a href="evidence/input_audit.json">输入核查</a>。</p>
+<h2>哪些差异能解释成绩</h2>
+<ul>
+<li>跨轨迹采样。完整学生比对应对照相差 +94.3 个百分点。改善的任务为 1, 2, 3, 4, 5，退步的任务为 无。</li>
+<li>全图选路。完整学生比对应对照相差 +94.0 个百分点。改善的任务为 1, 2, 3, 4, 5，退步的任务为 无。</li>
+</ul>
+<p>在初始有向图路程有限的 165 个官方起终点实例中，路程中位数为 85.9 米。训练查询中达到这个跨度的比例，同轨迹为 0.0%，混合为 1.0%。这说明两种查询分布给学生提供了多少与官方任务起始跨度相当的监督。</p>
+<p>在同一批精确教师轨迹上，每 25 步抽一个状态，重新计算两种路标。下表只统计两个位置都能附着、全图可达且目标在局部范围外的状态。这个分析量化每个任务遇到选路分歧的机会。逐回合成功率还取决于分歧发生的时间、执行误差和后续状态。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>官方任务</th>
+<th style="text-align:right">可比远目标状态数</th>
+<th style="text-align:right">两路标相距 &gt;1 米</th>
+<th style="text-align:right">局部换全图的成功率差（百分点）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">734</td>
+<td style="text-align:right">71.0%</td>
+<td style="text-align:right">+100.0</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">727</td>
+<td style="text-align:right">51.4%</td>
+<td style="text-align:right">+98.3</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">420</td>
+<td style="text-align:right">71.4%</td>
+<td style="text-align:right">+83.3</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align:right">713</td>
+<td style="text-align:right">71.7%</td>
+<td style="text-align:right">+100.0</td>
+</tr>
+<tr>
+<td>5</td>
+<td style="text-align:right">326</td>
+<td style="text-align:right">71.2%</td>
+<td style="text-align:right">+88.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>精确教师的成功率为 76.5%，原策略为 0.0%。共 116,138 个实际控制步，起点 / 目标使用 1 米内最近代表点的比例是 29.904% / 0.000%。起点无法附着 0 步，目标无法附着 0 步，两端有节点但无有向路径 35000 步。共 35000 步（30.137%）改为追求原目标。</p>
+<p>精确教师的 47 个失败回合里，17 个始终留在初始迷宫格。失败回合在随后最多十步中朝当时路标平均靠近 0.18 米，期间每步仍重新规划。这个量可帮助判断指令的局部执行效果。</p>
+<p>直接学生相对精确教师的成功率差是 +17.8 个百分点。该对照只改变部署方式及拟合近似；所有参照共用一个 100 万更新的 GCIVL 教师。结论的范围是同一张 giant 地图、Point 机器人和本次 stitch 数据。</p>
+<h2>成本与复核</h2>
+<p>GCIVL 从随机初始化完成 1,000,000 次更新。9 个动作学生各训练 30,000 次，共 270,000 次。三臂合计 1,560,000 行动作标签，同一状态与路标缓存后得到 1,022,873 个不同输入。算上尾批填充和独立一致性检查，共执行 1,024,000 个教师输入。</p>
+<p>部署时，原策略每个实际控制步调用一次原网络。精确教师每步用当前状态查询已缓存的最短路并读出路标，再调用一次原网络。三个学生每步只执行一次学生网络。预计算的最短路表供所有目标共用。每个执行接口的实际步数、批次数和填充量见<a href="evidence/resources.json">资源账本</a>。</p>
+<p>本轮正式回合共 2,200 个。历史账本已有编号 450–489 的任务，正式回合在训练评分前固定为每任务 490–529。训练器沿用原配方的例行监测回合和接口预检另计。</p>
+<p><a href="evidence/protocol_summary.json">协议与教师身份摘要</a> · <a href="evidence/five_condition_results.csv">五行总表</a> · <a href="evidence/task_diagnostics.json">轨迹与分岔诊断</a> · <a href="evidence/audit.json">实验完成审计摘录</a> · <a href="connectivity.html">官方连通性与回退</a>。</p>
+</main><footer>图表与实验数据摘要随包保存。<a href="stitch_results.md">本页 Markdown</a></footer></body></html>

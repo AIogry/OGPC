@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "campaign_name": "generalization_audit",
+  "baseline_root": "/data/qijunrong/06-RL/offline-rl/exp/baseline",
+  "training_seeds": [0, 1, 2],
+  "methods_by_env": {"pointmaze-giant-navigate-v0": ["coghp", "hiql", "ota", "qrl", "mqe", "crl", "gciql", "gcivl"]},
+  "selection_rationale": "All eight discussed methods; new axes are task reversal, shared spatial failure, cross-seed complementarity, and train-data connectivity. No HRM assumption.",
+  "native_sources": ["/data/qijunrong/06-RL/offline-rl/exp/baseline/diagnostics_20261115_giant_checkpoint", "/data/qijunrong/06-RL/offline-rl/exp/baseline/diagnostics_20261115_flat_mechanisms"],
+  "episodes_per_task": 10,
+  "rollout_batch_size": 16,
+  "training_updates": 0,
+  "graph_bin_width": 0.5,
+  "graph_lookahead": 4.0,
+  "graph_min_edge_observations": 1,
+  "portfolio_period": 100,
+  "portfolio_stall_window": 50,
+  "portfolio_stall_displacement": 0.2,
+  "portfolio_cooldown": 100,
+  "confirmation_start": 10,
+  "confirmation_count": 40,
+  "graph_promotion": "Mean gain >=10pp over paired native, at least2 of3 model seeds improve, and pilot mean success>=50%; confirm on episodes10..49 without retuning.",
+  "portfolio_promotion": "For each method, select higher pilot success of stalled/periodic (tie chooses stalled); promote only if >=10pp above best fixed component among0/1/2 on identical seed0 environment episodes. Confirm switch and fixed1/fixed2 on episodes10..49.",
+  "hypotheses": [
+    {"id":"G1","claim":"Failures depend strongly on task direction even for the same pair of locations.","test":"Swap PointMaze start and goal, hold map/budget/model fixed; compare paired outcomes and empirical directed data support."},
+    {"id":"G2","claim":"Different learned policies fail at different places and can complement one another.","test":"Cross-method failure overlap from existing traces, plus3-seed policy portfolios with fixed, periodic and stall-triggered controls."},
+    {"id":"G3","claim":"Training data contains usable long-range connectivity not exploited by parameterized policies.","test":"Observed-transition graph built only from train data; compare full frozen policy given graph-local goals and a non-neural graph follower. Explicitly retain node-merging ambiguity."},
+    {"id":"G4","claim":"Some spatial failure bottlenecks are shared, while others depend on the algorithm.","test":"Failure endpoint concentration normalized by episode exposure, oriented transitions and policy outcome overlap across all prior available environments."}
+  ]
+}

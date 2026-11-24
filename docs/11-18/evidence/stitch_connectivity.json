@@ -1,0 +1,388 @@
+{
+  "time": "2026-11-18T19:23:45.165517+08:00",
+  "input_sha256": "302634058621766bdb80edb009870e1c3c611202d1edc33e7f8ec196440d17f9",
+  "analysis_code_sha256": "1ffe71227369c553d1f95e321cbdcb9c4fdd5bcc8d606312199986d178854b8c",
+  "groups": {
+    "reachable": {
+      "pooled": {
+        "physical_initializations": 165,
+        "success": {
+          "native": {
+            "count": 0,
+            "episodes": 165,
+            "pct": 0.0
+          },
+          "exact_global": {
+            "count": 153,
+            "episodes": 165,
+            "pct": 92.72727272727272
+          },
+          "same_global": {
+            "count": 0,
+            "episodes": 495,
+            "pct": 0.0
+          },
+          "mixed_local": {
+            "count": 2,
+            "episodes": 495,
+            "pct": 0.40404040404040403
+          },
+          "mixed_global": {
+            "count": 490,
+            "episodes": 495,
+            "pct": 98.98989898989899
+          }
+        },
+        "full_minus_exact_pp": 6.262626262626263,
+        "rescued": 36,
+        "harmed": 5,
+        "teacher_fallback_steps": 0,
+        "teacher_total_steps": 81138,
+        "teacher_episodes_ever_falling_back": 0,
+        "teacher_episodes_falling_back_every_step": 0
+      },
+      "by_task": {
+        "1": {
+          "physical_initializations": 35,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 35,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 35,
+              "episodes": 35,
+              "pct": 100.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 105,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 105,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 105,
+              "episodes": 105,
+              "pct": 100.0
+            }
+          },
+          "full_minus_exact_pp": 0.0,
+          "rescued": 0,
+          "harmed": 0,
+          "teacher_fallback_steps": 0,
+          "teacher_total_steps": 18734,
+          "teacher_episodes_ever_falling_back": 0,
+          "teacher_episodes_falling_back_every_step": 0
+        },
+        "2": {
+          "physical_initializations": 40,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 40,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 28,
+              "episodes": 40,
+              "pct": 70.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 120,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 2,
+              "episodes": 120,
+              "pct": 1.6666666666666667
+            },
+            "mixed_global": {
+              "count": 120,
+              "episodes": 120,
+              "pct": 100.0
+            }
+          },
+          "full_minus_exact_pp": 30.0,
+          "rescued": 36,
+          "harmed": 0,
+          "teacher_fallback_steps": 0,
+          "teacher_total_steps": 25054,
+          "teacher_episodes_ever_falling_back": 0,
+          "teacher_episodes_falling_back_every_step": 0
+        },
+        "3": {
+          "physical_initializations": 22,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 22,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 22,
+              "episodes": 22,
+              "pct": 100.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 66,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 66,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 62,
+              "episodes": 66,
+              "pct": 93.93939393939394
+            }
+          },
+          "full_minus_exact_pp": -6.0606060606060606,
+          "rescued": 0,
+          "harmed": 4,
+          "teacher_fallback_steps": 0,
+          "teacher_total_steps": 10873,
+          "teacher_episodes_ever_falling_back": 0,
+          "teacher_episodes_falling_back_every_step": 0
+        },
+        "4": {
+          "physical_initializations": 40,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 40,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 40,
+              "episodes": 40,
+              "pct": 100.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 120,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 120,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 120,
+              "episodes": 120,
+              "pct": 100.0
+            }
+          },
+          "full_minus_exact_pp": 0.0,
+          "rescued": 0,
+          "harmed": 0,
+          "teacher_fallback_steps": 0,
+          "teacher_total_steps": 18096,
+          "teacher_episodes_ever_falling_back": 0,
+          "teacher_episodes_falling_back_every_step": 0
+        },
+        "5": {
+          "physical_initializations": 28,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 28,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 28,
+              "episodes": 28,
+              "pct": 100.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 84,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 84,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 83,
+              "episodes": 84,
+              "pct": 98.80952380952381
+            }
+          },
+          "full_minus_exact_pp": -1.1904761904761905,
+          "rescued": 0,
+          "harmed": 1,
+          "teacher_fallback_steps": 0,
+          "teacher_total_steps": 8381,
+          "teacher_episodes_ever_falling_back": 0,
+          "teacher_episodes_falling_back_every_step": 0
+        }
+      }
+    },
+    "unreachable": {
+      "pooled": {
+        "physical_initializations": 35,
+        "success": {
+          "native": {
+            "count": 0,
+            "episodes": 35,
+            "pct": 0.0
+          },
+          "exact_global": {
+            "count": 0,
+            "episodes": 35,
+            "pct": 0.0
+          },
+          "same_global": {
+            "count": 0,
+            "episodes": 105,
+            "pct": 0.0
+          },
+          "mixed_local": {
+            "count": 0,
+            "episodes": 105,
+            "pct": 0.0
+          },
+          "mixed_global": {
+            "count": 76,
+            "episodes": 105,
+            "pct": 72.38095238095238
+          }
+        },
+        "full_minus_exact_pp": 72.38095238095238,
+        "rescued": 76,
+        "harmed": 0,
+        "teacher_fallback_steps": 35000,
+        "teacher_total_steps": 35000,
+        "teacher_episodes_ever_falling_back": 35,
+        "teacher_episodes_falling_back_every_step": 35
+      },
+      "by_task": {
+        "1": {
+          "physical_initializations": 5,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 5,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 0,
+              "episodes": 5,
+              "pct": 0.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 15,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 15,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 15,
+              "episodes": 15,
+              "pct": 100.0
+            }
+          },
+          "full_minus_exact_pp": 100.0,
+          "rescued": 15,
+          "harmed": 0,
+          "teacher_fallback_steps": 5000,
+          "teacher_total_steps": 5000,
+          "teacher_episodes_ever_falling_back": 5,
+          "teacher_episodes_falling_back_every_step": 5
+        },
+        "2": null,
+        "3": {
+          "physical_initializations": 18,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 18,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 0,
+              "episodes": 18,
+              "pct": 0.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 54,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 54,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 38,
+              "episodes": 54,
+              "pct": 70.37037037037037
+            }
+          },
+          "full_minus_exact_pp": 70.37037037037037,
+          "rescued": 38,
+          "harmed": 0,
+          "teacher_fallback_steps": 18000,
+          "teacher_total_steps": 18000,
+          "teacher_episodes_ever_falling_back": 18,
+          "teacher_episodes_falling_back_every_step": 18
+        },
+        "4": null,
+        "5": {
+          "physical_initializations": 12,
+          "success": {
+            "native": {
+              "count": 0,
+              "episodes": 12,
+              "pct": 0.0
+            },
+            "exact_global": {
+              "count": 0,
+              "episodes": 12,
+              "pct": 0.0
+            },
+            "same_global": {
+              "count": 0,
+              "episodes": 36,
+              "pct": 0.0
+            },
+            "mixed_local": {
+              "count": 0,
+              "episodes": 36,
+              "pct": 0.0
+            },
+            "mixed_global": {
+              "count": 23,
+              "episodes": 36,
+              "pct": 63.888888888888886
+            }
+          },
+          "full_minus_exact_pp": 63.888888888888886,
+          "rescued": 23,
+          "harmed": 0,
+          "teacher_fallback_steps": 12000,
+          "teacher_total_steps": 12000,
+          "teacher_episodes_ever_falling_back": 12,
+          "teacher_episodes_falling_back_every_step": 12
+        }
+      }
+    }
+  },
+  "scope": "Descriptive strata. Initial reachability is not an independently randomized condition; static graph property at an official physical reset."
+}

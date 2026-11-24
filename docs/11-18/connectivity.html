@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>经验图连通性与教师的回退</title><link rel="stylesheet" href="assets/report.css"></head><body><header><div><a class="brand" href="index.html">CoGHP · ACTION_G4</a><span>2026 年 11 月 18 日 · 离线实验讨论包</span></div><nav><a href="index.html">讨论入口</a><a href="stitch_results.html">短记录结果</a><a href="connectivity.html" aria-current="page">教师回退</a><a href="navigate_results.html">长记录对照</a></nav></header><main><h1>经验图连通性与教师的回退</h1>
+<h2>评分前：图上能否到达精确目标节点</h2>
+<p>200 个官方重置状态及目标均落在有训练数据的 0.5 米位置箱内。按照有向边搜索，其中 165 对有完整路线，其余 35 对在初始状态不能沿图到达指定目标节点。正式精确教师每个环境步都重新检查，因此一次起始回退的影响需要结合逐步记录判断。官方环境使用 1 米成功半径，进入目标所在节点以外的位置也可能成功。</p>
+<p>下表及主报告中的初始图路程中位数仅按<strong>有限、有向可达的配对</strong>计算，五个任务合并为 85.90 米。同轨迹训练查询覆盖至少该路程的比例为 0.00%，一半目标跨记录的查询中为 1.00%。这些数据在正式评估前读取。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th style="text-align:right">初始可达 / 40</th>
+<th style="text-align:right">初始无路</th>
+<th style="text-align:right">无路且起点在最大强连通分量外</th>
+<th style="text-align:right">无路且目标在最大强连通分量外</th>
+<th style="text-align:right">可达配对的图路程中位数（米）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">97.94</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">86.14</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">92.29</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">84.45</td>
+</tr>
+<tr>
+<td>5</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">55.49</td>
+</tr>
+</tbody>
+</table></div>
+<p>最大强连通分量指一组可以沿有向边彼此到达的节点。表中起点和目标在分量外两列允许同一个回合同时计入。<a href="evidence/official_reset_support.json">诊断数值与来源哈希</a>。</p>
+<h2>执行后：按事先固定的分组统计</h2>
+<p>按正式回合开始时的经验图连通性分组，同一组内五个条件使用相同的物理任务。精确教师每步按新的位置重新规划。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>初始图路</th>
+<th style="text-align:right">实例</th>
+<th style="text-align:right">原策略成功率</th>
+<th style="text-align:right">精确教师</th>
+<th style="text-align:right">同轨迹全图学生</th>
+<th style="text-align:right">跨轨迹局部学生</th>
+<th style="text-align:right">完整学生</th>
+<th style="text-align:right">完整学生比教师救回 / 损害</th>
+<th style="text-align:right">教师回退步数 / 物理步数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有路</td>
+<td style="text-align:right">165</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">92.7%</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">0.4%</td>
+<td style="text-align:right">99.0%</td>
+<td style="text-align:right">36 / 5</td>
+<td style="text-align:right">0 / 81,138</td>
+</tr>
+<tr>
+<td>无路</td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">0.0%</td>
+<td style="text-align:right">72.4%</td>
+<td style="text-align:right">76 / 0</td>
+<td style="text-align:right">35,000 / 35,000</td>
+</tr>
+</tbody>
+</table></div>
+<p>原策略与精确教师的分母为该组的实例数，学生的分母为实例数乘以 3 个训练种子。初始无路的任务主要来自任务 3 和 5，组间成功率也受任务构成影响。逐任务数值和整回合都回退的计数见<a href="evidence/stitch_connectivity.json">分组数据</a>。</p>
+<h2>解释边界：精确目标节点与环境的成功区域</h2>
+<p>35 个初始无路的实例中，32 个起点能沿有向图到达距物理终点 1 米内的其他代表点。这是评分后的图分析，不是改用成功区域作为目标时的闭环成功率。若要判断学生优势有多少来自教师的终点规则，应在新回合中配对评估两种教师。详见<a href="evidence/stitch_control_examples.json">事后核查</a>。</p>
+</main><footer>图表与实验数据摘要随包保存。<a href="connectivity.md">本页 Markdown</a></footer></body></html>

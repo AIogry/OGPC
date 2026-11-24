@@ -1,0 +1,50 @@
+{
+  "ota_agent.py": {
+    "repository": "https://github.com/ota-v/ota-v",
+    "commit": "38bc596c7bff21e4d2dbf05f2f197f03622ab544",
+    "path": "agents/ota.py",
+    "sha256": "f29a610958e2c287ae4626ef36ac5846e902c367aaaefd8ad9a3bb31a1b29571"
+  },
+  "ota_datasets.py": {
+    "repository": "https://github.com/ota-v/ota-v",
+    "commit": "38bc596c7bff21e4d2dbf05f2f197f03622ab544",
+    "path": "utils/datasets.py",
+    "sha256": "ac02f0c249d902344ea04bc1103df2ba295b9c2dd4e9fd610673bb5b40dafcb9"
+  },
+  "ota_LICENSE": {
+    "repository": "https://github.com/ota-v/ota-v",
+    "commit": "38bc596c7bff21e4d2dbf05f2f197f03622ab544",
+    "path": "LICENSE",
+    "sha256": "5a62c1ea232c311985e8424d749619aed98dfac7214e26a48a3e7c83ec59fb62"
+  },
+  "coghp_agent.py": {
+    "repository": "https://github.com/wlsdn9350/CoGHP",
+    "commit": "8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36",
+    "path": "impls/agents/coghp.py",
+    "sha256": "3c50f99df179033788cf2ac392acba3115e7943dbfc1111f9cbbce4f5cf60d37"
+  },
+  "coghp_datasets.py": {
+    "repository": "https://github.com/wlsdn9350/CoGHP",
+    "commit": "8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36",
+    "path": "impls/utils/datasets.py",
+    "sha256": "5b6fd56b7989c2fcc267ccca6a0d9fe1d424353dfee7889e3cec38b233b56263"
+  },
+  "coghp_network.py": {
+    "repository": "https://github.com/wlsdn9350/CoGHP",
+    "commit": "8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36",
+    "path": "impls/utils/coghp_network.py",
+    "sha256": "c2cfb7d055dffc3654e0815bb8d0f9f6ed907fa6cbe1e6ae006cf1f280c0c31d"
+  },
+  "coghp_encoders.py": {
+    "repository": "https://github.com/wlsdn9350/CoGHP",
+    "commit": "8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36",
+    "path": "impls/utils/encoders.py",
+    "sha256": "84238345335e926f2792c550e5c3a278d7075b502806fac8b58f0d2cd46c5ed1"
+  },
+  "coghp_LICENSE": {
+    "repository": "https://github.com/wlsdn9350/CoGHP",
+    "commit": "8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36",
+    "path": "LICENSE",
+    "sha256": "0b9a659d9e7650e6a2c8f1c956c4a4b8f97459f66fdd1b3e940d823048822c86"
+  }
+}

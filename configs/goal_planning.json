@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "description": "Full-state dual-value navigation; default inputs reproduce the registered November experiments.",
+  "paths": {
+    "registry": "experiment_records/index.json",
+    "data": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench/antmaze-giant-navigate-v0.npz",
+    "validation": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench/antmaze-giant-navigate-v0-val.npz",
+    "cache": "impls/exp/cache/goal_planning",
+    "diagnostics": "impls/exp/diagnostics/goal_planning",
+    "generator": "/home/eai/Research/offline_rl_baselines/ogbench/data_gen_scripts/generate_locomaze.py"
+  },
+  "inputs": {
+    "base_training": "dual_value_base",
+    "base_evaluation": "dual_value_evaluation",
+    "replanning": "periodic_replanning",
+    "value_validation": "high_value_validation",
+    "replay_control": {
+      "path": "/home/eai/Research/CoGHP/impls/exp/dual_value_100k_replay_control_20261111.json"
+    },
+    "replay_step": {
+      "path": "/home/eai/Research/CoGHP/impls/exp/dual_value_100k_replay_one_step_control_20261111.json"
+    },
+    "action_alignment": {
+      "path": "/home/eai/Research/CoGHP/impls/exp/dual_value_100k_replay_action_alignment_20261111.json"
+    }
+  },
+  "dataset_sha256": "387791c414cfba2d77eda64a47f3b6db7950bdf146ae901e4f08c2c2f9e0f3aa",
+  "training": {
+    "steps": 100000,
+    "queries": 32768,
+    "batch_size": 256,
+    "width": 128,
+    "h": 8,
+    "l": 4,
+    "gpu": 1,
+    "seed": 0,
+    "log_interval": 1000,
+    "save_interval": 10000,
+    "probes": 8
+  },
+  "comparison": {
+    "base_steps": 100000,
+    "critic_steps": 200000,
+    "target_steps": 1000000,
+    "milestones": [
+      200000,
+      500000,
+      1000000
+    ]
+  }
+}

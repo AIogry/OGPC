@@ -1,0 +1,268 @@
+{
+  "scope": "All rates in navigate_means are fractions. Results are separate paired phases. File names and hashes are provenance; files need not be accessible when reading the package.",
+  "navigate_means": {
+    "paired_statistics_confirmation": {
+      "coghp": {
+        "mean_success": {
+          "NATIVE": 0.6483333333333333,
+          "T25": 0.0,
+          "GLEGACY": 0.9466666666666667,
+          "TA4": 0.0,
+          "W4": 0.0,
+          "LE4": 0.06833333333333334,
+          "S4": 0.10999999999999999,
+          "G4": 0.9283333333333333
+        }
+      },
+      "gcivl": {
+        "mean_success": {
+          "NATIVE": 0.0,
+          "T25": 0.0,
+          "GLEGACY": 0.8783333333333333,
+          "TA4": 0.0,
+          "W4": 0.03166666666666667,
+          "LE4": 0.21999999999999997,
+          "S4": 0.2833333333333333,
+          "G4": 0.8783333333333334
+        }
+      }
+    },
+    "paired_statistics_SPOOL4_confirmation": {
+      "coghp": {
+        "mean_success": {
+          "S4": 0.10999999999999999,
+          "SPOOL4": 0.8150000000000001,
+          "G4": 0.9349999999999999
+        }
+      },
+      "gcivl": {
+        "mean_success": {
+          "S4": 0.28,
+          "SPOOL4": 0.9033333333333333,
+          "G4": 0.8666666666666667
+        }
+      }
+    },
+    "paired_statistics_C_action_confirmation": {
+      "coghp": {
+        "mean_success": {
+          "NATIVE": 0.6516666666666667,
+          "G4": 0.9516666666666667,
+          "ACTION_G4": 0.9716666666666667
+        }
+      },
+      "gcivl": {
+        "mean_success": {
+          "NATIVE": 0.0,
+          "G4": 0.86,
+          "ACTION_G4": 0.9983333333333334
+        }
+      }
+    },
+    "paired_statistics_C_reuse_confirmation": {
+      "gciql": {
+        "mean_success": {
+          "NATIVE": 0.0,
+          "SPOOL4": 0.5583333333333332,
+          "G4": 0.56
+        }
+      },
+      "hiql": {
+        "mean_success": {
+          "NATIVE": 0.4366666666666667,
+          "SPOOL4": 0.4566666666666667,
+          "G4": 0.5733333333333334
+        }
+      },
+      "crl": {
+        "mean_success": {
+          "NATIVE": 0.3466666666666667,
+          "SPOOL4": 0.22333333333333336,
+          "G4": 0.2866666666666667
+        }
+      },
+      "qrl": {
+        "mean_success": {
+          "NATIVE": 0.7183333333333334,
+          "SPOOL4": 0.835,
+          "G4": 0.8716666666666667
+        }
+      },
+      "gcbc": {
+        "mean_success": {
+          "NATIVE": 0.01,
+          "SPOOL4": 0.09333333333333334,
+          "G4": 0.145
+        }
+      }
+    },
+    "paired_statistics_C_bank_with_action": {
+      "coghp": {
+        "full_group": {
+          "NATIVE": 0.8435374149659866,
+          "SPOOL4": 0.8588435374149654,
+          "G4": 0.8945578231292516,
+          "ACTION_G4": 0.9506802721088435
+        },
+        "uncovered_1m": {
+          "NATIVE": 0.8571428571428571,
+          "SPOOL4": 0.8809523809523814,
+          "G4": 0.9149659863945577,
+          "ACTION_G4": 0.9557823129251701
+        },
+        "episodes_per_condition": 588
+      },
+      "gcivl": {
+        "full_group": {
+          "NATIVE": 0.239795918367347,
+          "SPOOL4": 0.9472789115646261,
+          "G4": 0.9183673469387755,
+          "ACTION_G4": 0.9846938775510204
+        },
+        "uncovered_1m": {
+          "NATIVE": 0.26190476190476186,
+          "SPOOL4": 0.9591836734693877,
+          "G4": 0.935374149659864,
+          "ACTION_G4": 0.9829931972789115
+        },
+        "episodes_per_condition": 588
+      }
+    }
+  },
+  "navigate_static_fidelity": [
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s0",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.0761566162109375,
+      "direct_action_error_l2": 0.1387127935886383,
+      "outer_goal_error_m": 0.4317973256111145,
+      "direct_better_action_fraction": 0.2155
+    },
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s0",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.08203879743814468,
+      "direct_action_error_l2": 0.13505245745182037,
+      "outer_goal_error_m": 0.4651485085487366,
+      "direct_better_action_fraction": 0.23214478078207476
+    },
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s1",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.07349181175231934,
+      "direct_action_error_l2": 0.1349671185016632,
+      "outer_goal_error_m": 0.4324505031108856,
+      "direct_better_action_fraction": 0.21595
+    },
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s1",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.0791681706905365,
+      "direct_action_error_l2": 0.13056018948554993,
+      "outer_goal_error_m": 0.4658520817756653,
+      "direct_better_action_fraction": 0.23262953786491436
+    },
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s2",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.08943012356758118,
+      "direct_action_error_l2": 0.14206147193908691,
+      "outer_goal_error_m": 0.45856139063835144,
+      "direct_better_action_fraction": 0.2631
+    },
+    {
+      "model": "coghp__pointmaze-giant-navigate-v0__s2",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.09633752703666687,
+      "direct_action_error_l2": 0.13695375621318817,
+      "outer_goal_error_m": 0.49397972226142883,
+      "direct_better_action_fraction": 0.28342130776688573
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s0",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.051586274057626724,
+      "direct_action_error_l2": 0.15980412065982819,
+      "outer_goal_error_m": 0.4317973256111145,
+      "direct_better_action_fraction": 0.10645
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s0",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.05557069182395935,
+      "direct_action_error_l2": 0.1556239128112793,
+      "outer_goal_error_m": 0.4651485085487366,
+      "direct_better_action_fraction": 0.11467198104061187
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s1",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.051035717129707336,
+      "direct_action_error_l2": 0.15971115231513977,
+      "outer_goal_error_m": 0.4324505031108856,
+      "direct_better_action_fraction": 0.0985
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s1",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.05497761443257332,
+      "direct_action_error_l2": 0.156487375497818,
+      "outer_goal_error_m": 0.4658520817756653,
+      "direct_better_action_fraction": 0.10610793924377895
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s2",
+      "stratum": "all_validation",
+      "queries": 20000,
+      "outer_G4_action_error_l2": 0.05425653234124184,
+      "direct_action_error_l2": 0.16626936197280884,
+      "outer_goal_error_m": 0.45856139063835144,
+      "direct_better_action_fraction": 0.1054
+    },
+    {
+      "model": "gcivl__pointmaze-giant-navigate-v0__s2",
+      "stratum": "active_goal_over1m",
+      "queries": 18566,
+      "outer_G4_action_error_l2": 0.05844719335436821,
+      "direct_action_error_l2": 0.16334080696105957,
+      "outer_goal_error_m": 0.49397972226142883,
+      "direct_better_action_fraction": 0.11354088118065281
+    }
+  ],
+  "navigate_action_outcome_gate": {
+    "student_label_expansion_accepted": false,
+    "protocol_sha256": "671af2268ce361f38b0d730f2030ca645c970a9cb38b54015d0b32f78d41932d",
+    "decision": "Do not propagate model-ranked labels into the default12-student expansion; report the failed pre-registered requirements and continue required C work."
+  },
+  "files": {
+    "impls/exp/baseline/supervision_decomposition_20261118/FINDINGS.md": "eb99c2f176fc5b0eb78c552da2015f641f66aeaf5d152d4435e28a4946aad1fd",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/completion_audit.json": "3b3b8671db6b5b827ecadbcc104ce4fcfe0dc0dd4685fa23aa2e2b2cc580f768",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/B_counterfactual_results.json": "e269839c644a2c4850ab5e8125bae8260670f7f3f7e0277704bcfb82dd653e2d",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/C_action_teacher_fidelity.json": "dd88ac279bc74ece75f3f682fc13c2969b8d0b5ad27147c68cc04790e32fea75",
+    "impls/exp/baseline/supervision_decomposition_20261118/readonly_analysis.json": "c25c9ca0e7569ea22d5bd14261d7bd6b043ceab53189fa9894120a58d03f17ab",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/paired_statistics_confirmation.json": "03ebf93559bd836da73ed1063b9d0418cf216f375421d7250d4ddc47b053bc12",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/paired_statistics_SPOOL4_confirmation.json": "2fb24820e0e74c80e5870f84e932e850646f8dac5373b3aef88b7d25647f435d",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/paired_statistics_C_action_confirmation.json": "3c6f9d762dc79a99e14545d5cfebe8d926595995fd0899f82437ce3bdeef8082",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/paired_statistics_C_reuse_confirmation.json": "87b31c384014e72a5ab87cae6b624aead723ad97f3dee8dbb7ec9de6c5a1fccd",
+    "impls/exp/baseline/supervision_decomposition_20261118/analysis/paired_statistics_C_bank_with_action.json": "80a6b72d9dbac10f800ea96ed216e501581b4acf0b7575cbdbc0a188d7726880",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/design.md": "ec7b4c189682c70a3833cb1cf445c562d3648a649ca1f70b11731f4bd5b2bce3",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/protocol.json": "e0ae008b824f83790189e5a1c4989c9cd6150a50fcb5c5dc1a8eeba5755bf37a",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/dispatch_complete.json": "0b55b9cf3ebd87d88a3361f7d53efc183742d331a75c2ec57bccdc4685bf431a",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/revision_preflight_001/manifest.json": "e9c5818c1c4d300b60e8894dc04dd33f7749b5d6a8bac70f9661fc54a5a803df",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/analysis/completion_audit.json": "f235c53ccded71e16b04ce155ee51604d9f8615334d4f001a3a6ca33f65193e3",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/analysis/FINDINGS.md": "1304b800d5ed079f7a1a69203f56308a46b2cc4f9d366def91fe4a0b80809c9b",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/analysis/initial_reachability_outcomes.json": "e5aefedc9660abd591a7ed180d09420671a473175c0d46fbf890d41d34c4a6e3",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/analysis/control_examples.json": "5d8bb1662bb511c1c7f60cb6277ddf8eb9c6cbb1dd1866c1c893ca0d9a6feb7f",
+    "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/analysis/explain_controls.py": "9cd6a7f377504f6a8cdb77641d74403eb404a3faa481cb423bfb657c0a1b6b23"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "explanatory_analysis": "Supplementary, post-hoc. Used neither for training nor to choose models.",
+  "official_primary_audit_sha256": "f235c53ccded71e16b04ce155ee51604d9f8615334d4f001a3a6ca33f65193e3",
+  "goal_region_support": {
+    "outside_target_node": 35,
+    "with_reachable_representative_in_success_region": 32,
+    "min_median_max_distance_to_nearest_reachable_representative": [
+      0.28876817949011613,
+      0.626102335702861,
+      1.105541318531374
+    ],
+    "note": "Graph support only. No controller was rerun with a radius-aware goal, and cluster reachability is not physical success."
+  },
+  "float32_trace_check": {
+    "physical_episodes": 2200,
+    "physical_action_steps": 1844967,
+    "stored_observations_within_1e-5_m_of_success_boundary": 0
+  },
+  "example": {
+    "zero_based_validation_row": 44,
+    "eligible_illustrative_rows": 786,
+    "source_record": 1264,
+    "goal_record": 3367,
+    "s": [
+      40.16990280151367,
+      32.12693405151367
+    ],
+    "g": [
+      38.073482513427734,
+      3.516860008239746
+    ],
+    "local": [
+      35.870262145996094,
+      30.975595474243164
+    ],
+    "global": [
+      42.27151107788086,
+      34.87498474121094
+    ],
+    "global_teacher_action": [
+      0.1372489333152771,
+      0.8046793341636658
+    ],
+    "local_teacher_action": [
+      -0.8647595643997192,
+      -0.21713364124298096
+    ],
+    "euclidean_to_goal_start_local_global_m": [
+      28.686777114868164,
+      27.546985626220703,
+      31.63787841796875
+    ],
+    "directed_start_to_goal_m": 69.1171075552702
+  },
+  "code_sha256": "9cd6a7f377504f6a8cdb77641d74403eb404a3faa481cb423bfb657c0a1b6b23"
+}

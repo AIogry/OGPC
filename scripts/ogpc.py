@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""OGPC: project-scoped entry point. The complete historical CLI remains in navigation.py."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+COMMANDS = ('review-plan', 'baseline-study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range')
+
+def main():
+    parser = argparse.ArgumentParser(description="OGPC — Offline Goal-Conditioned Policy Composition")
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("arguments", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if args.command == 'ant-local-policy-range':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.ant_local_policy_range import main as ant_local_policy_range
+        return ant_local_policy_range(args.arguments)
+    if args.command == 'dynamics-prediction':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.dynamics_prediction import main as dynamics_prediction
+        return dynamics_prediction(args.arguments)
+    if args.command == 'ant-stitch-handoff':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.ant_stitch_handoff import main as ant_stitch_handoff
+        return ant_stitch_handoff(args.arguments)
+    if args.command == 'segment-recurrence':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.segment_recurrence import main as segment_recurrence
+        return segment_recurrence(args.arguments)
+    if args.command == 'point-ant-action':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.point_ant_action import main as point_ant_action
+        return point_ant_action(args.arguments)
+    if args.command == 'review-plan':
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.review_plan import main as review_plan
+        return review_plan(args.arguments)
+    os.chdir(ROOT)  # Legacy study output paths are relative to the checkout.
+    os.execv(sys.executable, [sys.executable, str(ROOT / "scripts/navigation.py"), args.command, *args.arguments])
+
+if __name__ == "__main__":
+    raise SystemExit(main())

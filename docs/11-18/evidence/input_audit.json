@@ -1,0 +1,79 @@
+{
+  "at": "2026-11-18T18:41:17.516370+08:00",
+  "passed": true,
+  "train_files": {
+    "train": {
+      "sha256": "73cb5b24aad0328d1895f6ff1cc87d44cf4691917cacfec4c574a605538a79da",
+      "bytes": 19926630,
+      "episodes": 5000,
+      "transitions": 1000000,
+      "filename": "pointmaze-giant-stitch-v0.npz"
+    },
+    "official_validation": {
+      "sha256": "23e1101a21d4712b6119a70365035361ee368e168ccb5d326a45f48ca4c0b5ca",
+      "bytes": 1996494,
+      "episodes": 500,
+      "transitions": 100000,
+      "filename": "pointmaze-giant-stitch-v0-val.npz"
+    }
+  },
+  "edges_exactly_reconstructed_from_nonterminal_observations": 18918,
+  "nodes": 3583,
+  "actual_representatives_verified": true,
+  "exact_index_pair_overlap": 0,
+  "queries": {
+    "train": {
+      "rows": 500000,
+      "checked_far_local_by_independent_bounded_solver": 1024,
+      "accepted_cross": 250000,
+      "within_1m_of_final": {
+        "same": 0.609586,
+        "mixed": 0.304354
+      },
+      "far_landmark_separation_m": {
+        "n": 305881,
+        "finite": 305881,
+        "mean": 2.302114110774168,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.4752492308616638,
+          "p25": 0.7039799094200134,
+          "median": 1.0613101720809937,
+          "p75": 2.661073923110962,
+          "p95": 7.694501876831055,
+          "max": 9.921889305114746
+        }
+      },
+      "far_changed_over_1m_fraction": 0.5891277980652607,
+      "far_both_over_1m_rows": 305880,
+      "far_opposing_over_90deg_fraction": 0.16025892506865438
+    },
+    "validation": {
+      "rows": 20000,
+      "checked_far_local_by_independent_bounded_solver": 1024,
+      "accepted_cross": 10000,
+      "within_1m_of_final": {
+        "same": 0.607,
+        "mixed": 0.3016
+      },
+      "far_landmark_separation_m": {
+        "n": 12307,
+        "finite": 12307,
+        "mean": 2.2891509302019193,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.4752492308616638,
+          "p25": 0.7045382857322693,
+          "median": 1.062786340713501,
+          "p75": 2.661073923110962,
+          "p95": 7.654366683959959,
+          "max": 9.274909019470215
+        }
+      },
+      "far_changed_over_1m_fraction": 0.5901519460469652,
+      "far_both_over_1m_rows": 12307,
+      "far_opposing_over_90deg_fraction": 0.1593402128869749
+    }
+  },
+  "checked_unique_teacher_inputs": 1022873
+}

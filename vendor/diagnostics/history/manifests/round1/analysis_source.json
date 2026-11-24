@@ -1,0 +1,15 @@
+{
+  "README.md": "4c28a968233535804c0332e445bc0f920445f827583f41824d2b5003f94c4b42",
+  "diagnostics/study.py": "afd660571c4580c8f35d79f57d098ec0251a2beacb258695b320e5fe0dc99eed",
+  "diagnostics/worker.py": "1478ede906023b5f62c2da6ad4d273d6f1f6153dd8dc8634d5698c0905b889b9",
+  "diagnostics/inventory.py": "3f7caa58ca0718830017c899029a73abfe96b7247a7ba49942ba6c4ddc68f872",
+  "diagnostics/adapter.py": "d6d483c51ff7c85d256878455dc57144ca604a3285f600f69b6ba0d4a1d508a8",
+  "diagnostics/geometry.py": "adaed4c33e1f3c09c0436ea79bef2cef79f84f0ac3ff8b28d09a4ab62b903885",
+  "diagnostics/rollouts.py": "743a0f0d09714ecde7125ae33bd26ecd4dfcf75003fcb8c44aefbb941608ad5a",
+  "diagnostics/common.py": "3bdba69d2c8b98ac4dc5b1a05ad605e8f4be71c3bf105a2a4b3c35d338bd99e9",
+  "diagnostics/__init__.py": "6128cdbb4b8b3433c80221a3e5c39f5f5169c13dced0c1d3463d5a55eb174c5c",
+  "diagnostics/runner.py": "62eae2bd3248c3c05cd8512ba6cefdaaa4a05522f7381fbbdfebcda7c9c62050",
+  "diagnostics/screen.py": "fd2ae51249b2f02806a20691163a34892fd774641a23997090497cce0743cbe0",
+  "configs/giant_checkpoint_audit.json": "b20e4768ca0c0c29614e2ea7c1807bf8efb0ed422786c7a50ee0804adc208688",
+  "tests/test_geometry.py": "ab9b36a2133150c919376cd1a70c30877edf3cde4093058aef47865e07810739"
+}

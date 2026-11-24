@@ -1,0 +1,54 @@
+{
+  "design": "docs/plans/11-18/action_g4_pointmaze_giant_stitch_20261118.md",
+  "run_root": "impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118",
+  "dataset": "pointmaze-giant-stitch-v0",
+  "environment": "pointmaze-giant-v0",
+  "teacher_reference": "experiment_records/stitch_teacher_reference.json",
+  "teacher_seed": 0,
+  "teacher_updates": 1000000,
+  "conditions": [
+    "same_global",
+    "mixed_local",
+    "mixed_global"
+  ],
+  "references": [
+    "native",
+    "exact_global"
+  ],
+  "student_seeds": [
+    0,
+    1,
+    2
+  ],
+  "graph_bin_width": 0.5,
+  "graph_min_edge_observations": 1,
+  "lookahead_m": 4.0,
+  "cross_fraction": 0.5,
+  "min_cross_distance": 8.0,
+  "min_cross_euclidean_m": 2.0,
+  "attachment_limit_m": 1.0,
+  "candidate_tolerance_m": 1e-05,
+  "training_queries": 500000,
+  "validation_queries": 20000,
+  "query_train_seed": 2026111801,
+  "query_validation_seed": 2026111802,
+  "sampling_seed": 16112026,
+  "hidden_dims": [
+    256,
+    256,
+    256
+  ],
+  "batch_size": 256,
+  "learning_rate": 0.0003,
+  "training_updates": 30000,
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 2026111803,
+  "rollout_batch_size": 16,
+  "episode_start_preferred": 460,
+  "episodes_per_task": 40,
+  "goal_radius_m": 1.0,
+  "max_episode_steps": 1000,
+  "gpu_index": 1,
+  "concurrent_students": 2,
+  "historical_evaluation_root": "/home/eai/Research/CoGHP/impls/exp/baseline"
+}

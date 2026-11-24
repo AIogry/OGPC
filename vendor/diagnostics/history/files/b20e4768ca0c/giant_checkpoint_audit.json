@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "campaign_name": "giant_checkpoint_audit",
+  "baseline_root": "/data/qijunrong/06-RL/offline-rl/exp/baseline",
+  "training_seeds": [0, 1, 2],
+  "methods_by_env": {
+    "antmaze-giant-navigate-v0": ["ota", "coghp", "hiql"],
+    "humanoidmaze-giant-navigate-v0": ["ota", "mqe", "hiql"],
+    "pointmaze-giant-navigate-v0": ["mqe", "qrl", "ota", "coghp", "hiql"]
+  },
+  "selection_rationale": "Competitive completed giant methods; HIQL retained as the direct hierarchical reference for OTA. Exclude GCBC and near-zero flat baselines from dedicated diagnosis. 33 checkpoints, 5 methods, 3 environments, 3 seeds.",
+  "probe_seed": 173321,
+  "screen_queries": 1024,
+  "replay_queries": 32,
+  "episodes_per_task": 50,
+  "rollout_batch_size": 16,
+  "gpu_indices": [0, 1],
+  "workers_per_gpu": 2,
+  "training_updates": 0,
+  "hypotheses": [
+    {
+      "id": "H0",
+      "claim": "Restoration or implementation mismatch could explain apparent failures.",
+      "prediction": "Source/checkpoint/config checks, restored observations or native actions fail identity tests.",
+      "test": "Hash and metadata checks, scalar-vmap action comparison, raw-state replay with action offsets.",
+      "truth": "Integrity is exact; replay error may include numerical reconstruction/runtime differences."
+    },
+    {
+      "id": "H1",
+      "claim": "Task-irrelevant goal body variables materially affect the policy.",
+      "prediction": "Same goal XY changes actions/value and paired success/route metrics.",
+      "test": "Same-state native versus goal_alias, same initial state and random stream.",
+      "truth": "Environment XY success predicate is exactly invariant; action invariance is not an architectural requirement."
+    },
+    {
+      "id": "H2",
+      "claim": "Long-range planning or goal generalization limits an otherwise capable controller.",
+      "prediction": "Privileged route scaffolding improves same-checkpoint success and reduces stalls.",
+      "test": "Native versus BFS local commands; hierarchical methods bypass high policy, flat methods receive local goals.",
+      "alternative": "Body-prototype/interface shift can limit oracle performance; negative result does not prove low controller failure."
+    },
+    {
+      "id": "H3",
+      "claim": "Learned value/distance structure is invalid or poorly aligned with navigation.",
+      "prediction": "Either hard quasimetric identities fail, or identities hold but geometric/outcome ranking is weak.",
+      "test": "Nonnegativity/self/triangle checks plus real-state ranking and local witness probes.",
+      "truth": "Architectural identities are exact up to epsilon; geometric ordering is only a proxy."
+    },
+    {
+      "id": "H4",
+      "claim": "Failures concentrate in stalls, repeated switching, or specific bottlenecks.",
+      "prediction": "Failure trajectories show low progress, repeated cell visits or low body height.",
+      "test": "Native trajectory decomposition and follow-up paired counterfactuals on selected failure states.",
+      "alternative": "Returning can be appropriate recovery; descriptive cycles alone are not causal proof."
+    },
+    {
+      "id": "H5",
+      "claim": "Actor extraction fails to exploit good local choices represented by critic or dynamics.",
+      "prediction": "Same-state alternative local commands/actions have better actual outcomes than native, with or without correct critic ranking.",
+      "test": "Adaptive follow-up on failure states after initial screens, fixed continuation and controlled budgets.",
+      "status": "Pending initial evidence; no new training."
+    }
+  ]
+}

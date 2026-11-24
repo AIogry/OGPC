@@ -1,0 +1,124 @@
+{
+  "jobs": [
+    {
+      "job_id": "original_h2l1_m1",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/original_h2l1_m1/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "job_id": "soft_h2l1_m1",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/soft_h2l1_m1/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "job_id": "original_h4l1_m3",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/original_h4l1_m3/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "job_id": "soft_h4l1_m3",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/soft_h4l1_m3/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "job_id": "original_h4l2_m3",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/original_h4l2_m3/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "job_id": "soft_h4l2_m3",
+      "campaign": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104",
+      "artifacts": "/data/qijunrong/06-RL/offline-rl/exp/joint_planner_v0_junction_sampling_hlm_seed01_20261104/runs/soft_h4l2_m3/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts",
+      "checkpoint": 1000000,
+      "holds": [
+        1,
+        5,
+        10,
+        12
+      ],
+      "episodes": 50,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "study_kind": "planner_value_supervision",
+  "report_title": "第五轮补充：轨迹／路线目标与value监督",
+  "run_root": "impls/exp/baseline/diagnostics_20261116_actor_value/analysis_context/planner_value_supervision",
+  "source_campaign": "impls/exp/baseline/diagnostics_20261116_mechanism_repair",
+  "predecessor_parent": "impls/exp/baseline/diagnostics_20261116_actor_value/analysis_context/actor_weight_isolation",
+  "wait_for_campaign": "impls/exp/baseline/diagnostics_20261116_actor_value/analysis_context/actor_weight_isolation",
+  "methods": [
+    "coghp"
+  ],
+  "environments": [
+    "pointmaze-giant-navigate-v0"
+  ],
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "planner_seeds": [
+    0,
+    1,
+    2
+  ],
+  "planner_variants": [
+    "trajectory_regression",
+    "trajectory_classification",
+    "route_regression",
+    "route_classification"
+  ],
+  "planner_steps": 30000,
+  "planner_batch_size": 256,
+  "planner_hidden_dims": [
+    256,
+    256,
+    256
+  ],
+  "planner_lr": 0.0003,
+  "planner_training_queries": 500000,
+  "planner_validation_queries": 20000,
+  "planner_label_horizon": 25,
+  "planner_route_lookahead": 4.0,
+  "sampling_seed": 16112026,
+  "maximum_new_training_updates": 360000,
+  "physical_gpu": 1,
+  "gpu_uuid": "GPU-8c1feab3-0fcf-396d-1a2e-f12af187f066",
+  "gpu_workers": 2,
+  "cpu_workers": 4,
+  "rollout_batch_size": 16,
+  "episodes_per_task": 10,
+  "pilot_episodes_per_task": 10,
+  "confirmation_episode_start": 50,
+  "confirmation_episodes_per_task": 40,
+  "native_reproduction_check": false,
+  "fixed_job_matrix": true,
+  "scope": "Reuse all12 unweighted Round4 planners, original500k/20k query bank and frozen CoGHP1M teachers/executors. Train12 matched value-weighted planners only. New evaluation episodes50..89 were chosen before supplementary training; same tasks/map, not new-task generalization. All training remains onGPU1 after earlier queues finish."
+}

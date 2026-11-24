@@ -1,0 +1,16 @@
+__pycache__/
+dist/
+*.py[cod]
+*$py.class
+*.egg-info/
+.DS_Store
+.idea/
+.ruff_cache/
+impls/exp/
+/docs/*.zip
+/docs/*.zip.sha256
+
+.venv/
+.env
+.env.*
+wandb/

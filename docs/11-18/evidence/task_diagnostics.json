@@ -1,0 +1,272 @@
+{
+  "exact_teacher_failures_and_successes": {
+    "True": {
+      "episodes": 153,
+      "mean_ten_step_approach_to_original_command_m": {
+        "n": 153,
+        "finite": 153,
+        "mean": 1.6745758843577765,
+        "quantiles": {
+          "min": 1.63601815700531,
+          "p05": 1.6440712690353394,
+          "p25": 1.6662542819976807,
+          "median": 1.6825846433639526,
+          "p75": 1.6851526498794556,
+          "p95": 1.6894253730773925,
+          "max": 1.6938637495040894
+        }
+      },
+      "fallback_steps": 0,
+      "steps": 69138,
+      "never_left_start_cell_episodes": 0,
+      "best_grid_distance": {
+        "n": 153,
+        "finite": 153,
+        "mean": 0.0,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.0,
+          "p25": 0.0,
+          "median": 0.0,
+          "p75": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        }
+      }
+    },
+    "False": {
+      "episodes": 47,
+      "mean_ten_step_approach_to_original_command_m": {
+        "n": 47,
+        "finite": 47,
+        "mean": 0.1822880536139487,
+        "quantiles": {
+          "min": -0.05577845498919487,
+          "p05": -0.05498722717165947,
+          "p25": -0.048465052619576454,
+          "median": 0.004687925335019827,
+          "p75": 0.39376714639365673,
+          "p95": 0.7879023730754853,
+          "max": 0.7981494665145874
+        }
+      },
+      "fallback_steps": 35000,
+      "steps": 47000,
+      "never_left_start_cell_episodes": 17,
+      "best_grid_distance": {
+        "n": 47,
+        "finite": 47,
+        "mean": 19.04255319148936,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.0,
+          "p25": 9.0,
+          "median": 17.0,
+          "p75": 30.0,
+          "p95": 30.0,
+          "max": 30.0
+        }
+      }
+    }
+  },
+  "shared_teacher_trace_by_task": {
+    "1": {
+      "sampled_points": 969,
+      "attached_and_connected": 769,
+      "comparable_far_points": 734,
+      "far_waypoints_differ_over_1m_fraction": 0.7098092643051771,
+      "far_waypoint_separation_m": {
+        "n": 734,
+        "finite": 734,
+        "mean": 2.1439423525540624,
+        "quantiles": {
+          "min": 0.4130844359653634,
+          "p05": 0.5033317389681192,
+          "p25": 0.9675127772758401,
+          "median": 1.2693552115475917,
+          "p75": 2.5197125312845348,
+          "p95": 6.546889634195614,
+          "max": 7.190058015864062
+        }
+      }
+    },
+    "2": {
+      "sampled_points": 1012,
+      "attached_and_connected": 1012,
+      "comparable_far_points": 727,
+      "far_waypoints_differ_over_1m_fraction": 0.5144429160935351,
+      "far_waypoint_separation_m": {
+        "n": 727,
+        "finite": 727,
+        "mean": 1.3293305806392834,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.4504694029343038,
+          "p25": 0.7841826454677024,
+          "median": 1.0086333134139887,
+          "p75": 1.3624683257932881,
+          "p95": 4.977687112648861,
+          "max": 6.512797382038304
+        }
+      }
+    },
+    "3": {
+      "sampled_points": 1161,
+      "attached_and_connected": 441,
+      "comparable_far_points": 420,
+      "far_waypoints_differ_over_1m_fraction": 0.7142857142857143,
+      "far_waypoint_separation_m": {
+        "n": 420,
+        "finite": 420,
+        "mean": 2.11203030183722,
+        "quantiles": {
+          "min": 0.4000858432822536,
+          "p05": 0.6207299777500412,
+          "p25": 0.9832051712116593,
+          "median": 1.1339064149656686,
+          "p75": 2.382167516600146,
+          "p95": 7.007685295265833,
+          "max": 8.00626037118998
+        }
+      }
+    },
+    "4": {
+      "sampled_points": 747,
+      "attached_and_connected": 747,
+      "comparable_far_points": 713,
+      "far_waypoints_differ_over_1m_fraction": 0.7166900420757363,
+      "far_waypoint_separation_m": {
+        "n": 713,
+        "finite": 713,
+        "mean": 3.1421709803739515,
+        "quantiles": {
+          "min": 0.39611589550230547,
+          "p05": 0.5076831204476073,
+          "p25": 0.9874642184042457,
+          "median": 1.388511211479872,
+          "p75": 6.044852651208836,
+          "p95": 8.527891185759248,
+          "max": 9.208073528772017
+        }
+      }
+    },
+    "5": {
+      "sampled_points": 830,
+      "attached_and_connected": 350,
+      "comparable_far_points": 326,
+      "far_waypoints_differ_over_1m_fraction": 0.7116564417177914,
+      "far_waypoint_separation_m": {
+        "n": 326,
+        "finite": 326,
+        "mean": 4.297444601486042,
+        "quantiles": {
+          "min": 0.0,
+          "p05": 0.4883812591934082,
+          "p25": 0.9704864820302241,
+          "median": 5.857793594520494,
+          "p75": 7.680665773677212,
+          "p95": 8.317373492192042,
+          "max": 8.536179456398047
+        }
+      }
+    }
+  },
+  "official_initial_graph_distance_m": {
+    "n": 165,
+    "finite": 165,
+    "mean": 83.83794117479613,
+    "quantiles": {
+      "min": 53.58428065478802,
+      "p05": 55.05549826920033,
+      "p25": 84.18098171055317,
+      "median": 85.8971127718687,
+      "p75": 92.64506234228611,
+      "p95": 98.66903753876686,
+      "max": 99.41925176978111
+    }
+  },
+  "training_span_threshold_m": 85.8971127718687,
+  "query_coverage": {
+    "train": {
+      "junction_rows": 69422,
+      "rows": 500000,
+      "same": {
+        "at_least_median_official_start_distance_fraction": 0.0,
+        "long_and_junction_rows": 0
+      },
+      "mixed": {
+        "at_least_median_official_start_distance_fraction": 0.009982,
+        "long_and_junction_rows": 680
+      }
+    },
+    "validation": {
+      "junction_rows": 2802,
+      "rows": 20000,
+      "same": {
+        "at_least_median_official_start_distance_fraction": 0.0,
+        "long_and_junction_rows": 0
+      },
+      "mixed": {
+        "at_least_median_official_start_distance_fraction": 0.01135,
+        "long_and_junction_rows": 37
+      }
+    }
+  },
+  "validation_action_error": {
+    "same_global": {
+      "junction": {
+        "rows": 2802,
+        "mean_action_l2": 0.12422458082437515
+      },
+      "other_cells": {
+        "rows": 17198,
+        "mean_action_l2": 0.1498757153749466
+      },
+      "far_junction": {
+        "rows": 465,
+        "mean_action_l2": 0.10587766021490097
+      },
+      "far_other": {
+        "rows": 2303,
+        "mean_action_l2": 0.1288590282201767
+      }
+    },
+    "mixed_local": {
+      "junction": {
+        "rows": 2802,
+        "mean_action_l2": 0.16929496824741364
+      },
+      "other_cells": {
+        "rows": 17198,
+        "mean_action_l2": 0.18098141252994537
+      },
+      "far_junction": {
+        "rows": 1648,
+        "mean_action_l2": 0.18005682528018951
+      },
+      "far_other": {
+        "rows": 9791,
+        "mean_action_l2": 0.1854739636182785
+      }
+    },
+    "mixed_global": {
+      "junction": {
+        "rows": 2802,
+        "mean_action_l2": 0.15506209433078766
+      },
+      "other_cells": {
+        "rows": 17198,
+        "mean_action_l2": 0.1680828332901001
+      },
+      "far_junction": {
+        "rows": 1648,
+        "mean_action_l2": 0.15424689650535583
+      },
+      "far_other": {
+        "rows": 9791,
+        "mean_action_l2": 0.1594010591506958
+      }
+    }
+  },
+  "definition": "Junction = a true maze cell with at least 3 free neighbors, evaluation-only diagnostic. Compare local/global commands at every 25th state on one common exact-teacher trajectory. This measures exposure, not the causal effect of changing a specific command."
+}

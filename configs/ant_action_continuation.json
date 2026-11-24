@@ -1,0 +1,18 @@
+{
+  "study_kind": "action_student_continuation",
+  "parent_root": "impls/exp/baseline/action_g4_point_ant_giant_20261119",
+  "run_root": "impls/exp/baseline/ant_coghp_action_continuation_20261120",
+  "plan": "docs/plans/11-20/ant_coghp_action_continuation.md",
+  "methods": ["coghp"],
+  "bodies": ["ant"],
+  "seeds": [0, 1, 2],
+  "resume_step": 30000,
+  "training_updates": 300000,
+  "milestones": [100000, 300000],
+  "conditions": ["ACTION_30000", "ACTION_100000", "ACTION_300000", "EXACT_G4"],
+  "preferred_first_episode": 620,
+  "bootstrap_seed": 2026112002,
+  "probe_seed": 2026112001,
+  "probe_rows_per_split": 2048,
+  "probe_interval": 10000
+}

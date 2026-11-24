@@ -1,0 +1,6 @@
+{
+  "scripts/navigation.py": "c8cabaa59e052f0328241ebef5b6cf0e51d97e9eb59aa37e25bfdce2fc225095",
+  "impls/experiments/baseline_interface_audit.py": "34b71c9020e46fd0f8643e24370f15a4b9c8095cb805a6262dc8c7c33e2d24ab",
+  "impls/utils/baseline_support.py": "ccbec5ecd990f841575649f020ea2801e509de2550a3337d7b0b01cfb2ef44b1",
+  "docs/experiments/baseline_interface_audit_20261117.md": "1995c29951b08978509e69e0f970c8fe9dc5c744e010b811041a6389c9e1135f"
+}

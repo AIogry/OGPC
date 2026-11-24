@@ -1,0 +1,83 @@
+{
+  "native": {
+    "episodes": 200,
+    "successes": 0,
+    "success_pct": 0.0,
+    "per_task_pct": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "per_seed_pct": [
+      0.0
+    ]
+  },
+  "exact_global": {
+    "episodes": 200,
+    "successes": 153,
+    "success_pct": 76.5,
+    "per_task_pct": [
+      87.5,
+      70.0,
+      55.00000000000001,
+      100.0,
+      70.0
+    ],
+    "per_seed_pct": [
+      76.5
+    ]
+  },
+  "same_global": {
+    "episodes": 600,
+    "successes": 0,
+    "success_pct": 0.0,
+    "per_task_pct": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "per_seed_pct": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "mixed_local": {
+    "episodes": 600,
+    "successes": 2,
+    "success_pct": 0.33333333333333337,
+    "per_task_pct": [
+      0.0,
+      1.6666666666666667,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "per_seed_pct": [
+      1.0,
+      0.0,
+      0.0
+    ]
+  },
+  "mixed_global": {
+    "episodes": 600,
+    "successes": 566,
+    "success_pct": 94.33333333333334,
+    "per_task_pct": [
+      100.0,
+      100.0,
+      83.33333333333334,
+      100.0,
+      88.33333333333333
+    ],
+    "per_seed_pct": [
+      99.0,
+      90.5,
+      93.5
+    ]
+  }
+}

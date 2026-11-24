@@ -1,0 +1,31 @@
+{
+  "plan": "docs/plans/11-19/action_g4_pointmaze_antmaze_giant_baselines.md",
+  "run_root": "impls/exp/baseline/action_g4_point_ant_giant_20261119",
+  "inventory": "impls/exp/baseline/diagnostics_20261116_mechanism_repair/inventory.json",
+  "point_archive": "impls/exp/baseline/supervision_decomposition_20261118",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "raw_sha256": {
+    "point": "1f9ccbee4632cf6c8e346c669de65d8b1e93e7cafdc24056a0d5bee5b0e24895",
+    "ant": "387791c414cfba2d77eda64a47f3b6db7950bdf146ae901e4f08c2c2f9e0f3aa"
+  },
+  "methods": ["gcivl", "coghp", "gciql", "hiql", "ota", "qrl", "crl", "gcbc", "mqe"],
+  "bodies": ["point", "ant"],
+  "seeds": [0, 1, 2],
+  "conditions": ["NATIVE", "EXACT_G4", "ACTION_G4"],
+  "hidden_dims": [256, 256, 256],
+  "learning_rate": 0.0003,
+  "batch_size": 256,
+  "training_updates": 30000,
+  "training_queries": 500000,
+  "validation_queries": 20000,
+  "sampling_seed": 16112026,
+  "teacher_key_seed": 38112026,
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 2026111903,
+  "rollout_batch_size": 16,
+  "milestones": [10000, 30000],
+  "gpu_index": 1,
+  "gpu_uuid": "GPU-8c1feab3-0fcf-396d-1a2e-f12af187f066",
+  "cpu_workers": 4,
+  "cpu_cores_per_worker": 4
+}

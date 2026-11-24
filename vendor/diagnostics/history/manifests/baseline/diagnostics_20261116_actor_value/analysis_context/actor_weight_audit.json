@@ -1,0 +1,10 @@
+{
+  "impls/agents/baseline_actor_weights.py": "5ba12a5242b21ffc472f401c26febed84e75ff12bca952eeb0d3bd31465164aa",
+  "impls/agents/baseline_actor_value.py": "c14edcce8844af23eb0928e59f4f03bc71dff58e97fa8c454557e38a0d1992eb",
+  "impls/experiments/baseline_weight_study.py": "bd6ddd9647308e30f3d5e2f205c35f72b12cf892cb2a79779e394911972edb38",
+  "impls/evaluation/baseline_weight_audit.py": "9f0113ec0da6037104aebfed4b2756a634649c41f089c6ff955de37035f41700",
+  "impls/utils/baseline_actor_value_training.py": "f0aeab16adfedfb71b9e33b4104ef2d43b5324e126a54a55feeacbd2c5328849",
+  "impls/utils/baseline_support.py": "ccbec5ecd990f841575649f020ea2801e509de2550a3337d7b0b01cfb2ef44b1",
+  "impls/utils/baseline_training.py": "904cfce44fd41d91f83cd685b0e37fb2ab4da408574d039969202929247b5e56",
+  "scripts/navigation.py": "f5b62448bad5b05da637354345bdd38996f4c8fad0d7e892beb4756d3ea297ee"
+}

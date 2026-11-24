@@ -1,0 +1,527 @@
+{
+  "schema_version": 1,
+  "migration": "goal_planning_framework_integration",
+  "date": "2026-11-12",
+  "scope": "One-time source-layout integration. No changes to numerical objectives, sampling, gates or rollout semantics.",
+  "archive": "experiment_records/framework_before_integration.zip",
+  "archive_sha256": "131b5b4782527cc83bd8603dc6a8541a26249568c1c1bde3deb1566f7964b88a",
+  "validation": {
+    "date": "2026-11-12",
+    "suite": {
+      "command": "PYTHONPATH=impls JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MUJOCO_GL=egl python -m unittest discover -s tests",
+      "tests": 283,
+      "passed": 282,
+      "skipped": 1,
+      "skip_reason": "Optional production GPU parity check (HIGH_VALUE_FULL_GPU_TEST)"
+    },
+    "numerical_parity": {
+      "test": "tests/test_goal_planning_layout.py::NumericalMigrationTests",
+      "models": [
+        "low",
+        "mqe",
+        "HRM proposal",
+        "MLP proposal"
+      ],
+      "checks": [
+        "identical initialized model and optimizer state",
+        "identical next model and optimizer state",
+        "identical update metrics"
+      ]
+    },
+    "cli_commands_verified": 16,
+    "historical_source_verification": [
+      "10k pilot",
+      "both 100k training seeds",
+      "independent critic continuation source",
+      "188-file 1M comparison archive"
+    ],
+    "checkpoint_inference_smoke": [
+      {
+        "checkpoint": "base_100k",
+        "action_shape": [
+          1,
+          8
+        ],
+        "proposal_shape": [
+          1,
+          1,
+          29
+        ],
+        "finite": true,
+        "validity": [
+          [
+            true
+          ]
+        ]
+      },
+      {
+        "checkpoint": "comparison_1m",
+        "action_shape": [
+          1,
+          8
+        ],
+        "proposal_shape": [
+          1,
+          1,
+          29
+        ],
+        "finite": true,
+        "validity": [
+          [
+            true
+          ]
+        ]
+      },
+      {
+        "checkpoint": "comparison_1m_mlp",
+        "proposal_shape": [
+          1,
+          1,
+          29
+        ],
+        "finite": true,
+        "validity": [
+          [
+            true
+          ]
+        ]
+      }
+    ],
+    "existing_cache_contract": "Verified against the registered legacy preprocessing source digests."
+  },
+  "mappings": {
+    "impls/round1/learning.py": {
+      "path": "impls/agents/goal_planning.py",
+      "previous_sha256": [
+        "84056eb0e0826d91722cadf7dc0061303cd5dc107b0f379a83a09df9a8779e9e"
+      ],
+      "sha256": "8bb4ecb5202cf124e3f7db39c6ebfb949639e3a65929e30b64e3626cf9089521"
+    },
+    "impls/round1/models.py": {
+      "path": "impls/networks/goal_planning.py",
+      "previous_sha256": [
+        "9e9a54732b5202da8ff09343c690787e8dbb69231cbe67a1b5408b1d85e48476"
+      ],
+      "sha256": "2a89a8bb6e0d7d2bf519c32d90799fdb37b7fd135fe3556c632831b584951f0d"
+    },
+    "impls/round1_million/mlp.py": {
+      "path": "impls/networks/goal_planning.py",
+      "previous_sha256": [
+        "9e6902738fece40602debc16adf47f8a2a422cee65161ddc9d5580717ae80e6c"
+      ],
+      "sha256": "2a89a8bb6e0d7d2bf519c32d90799fdb37b7fd135fe3556c632831b584951f0d"
+    },
+    "impls/round1/goals.py": {
+      "path": "impls/utils/goal_spec.py",
+      "previous_sha256": [
+        "3bcf94166cf47c12a07771181af21458004b960b784bcbcf2e69353e377182d9"
+      ],
+      "sha256": "3bcf94166cf47c12a07771181af21458004b960b784bcbcf2e69353e377182d9"
+    },
+    "impls/round1/data.py": {
+      "path": "impls/utils/trajectory_data.py",
+      "previous_sha256": [
+        "937533163d25f36cdae37e7bc218d89b955e1358e8806522542850ba34b91d52"
+      ],
+      "sha256": "6f6fdcb94084b5be9f479b59755a3a7df932e590b8265cb10d0987df80ebbc8e"
+    },
+    "impls/round1/runtime.py": {
+      "path": "impls/utils/experiment_runtime.py",
+      "previous_sha256": [
+        "46cf4511a761dab343432c1ae5387b16714bbe08926abc4c1c2356a650267c68"
+      ],
+      "sha256": "972b68072175638c117a38dc71b08d569fefc145df6cc801f49df5c5d97a0465"
+    },
+    "impls/round1/checkpoints.py": {
+      "path": "impls/utils/goal_checkpoints.py",
+      "previous_sha256": [
+        "bd7a2b796ade37695045d32c84aac1383ec3d4d111080e38e0614d18390810a3"
+      ],
+      "sha256": "3787ed0e7942f226a9fe6f188249f77c3ca723bd6e7f99a617106f1495ff9b70"
+    },
+    "impls/round1_million/resume.py": {
+      "path": "impls/utils/goal_resume.py",
+      "previous_sha256": [
+        "d08d020fb7fb3f799855150e67a49a6a13557b5fae8976f4c1748851bfb12ec3"
+      ],
+      "sha256": "37095e9fb9c34d5234e42d7a3175977a1282c7d731b5a8676031965057431de1"
+    },
+    "impls/round1/evaluation.py": {
+      "path": "impls/evaluation/goal_planning.py",
+      "previous_sha256": [
+        "573c1c576ef6597df89b9cbc8bcb2cbc0df133dde1e96926cb1c0cc85384aa91"
+      ],
+      "sha256": "b23cc0ee69402e7003aec2ea87c1bedd13891ee92e1af92c53f355fc5709d9e1"
+    },
+    "impls/round1/eval_protocol.py": {
+      "path": "impls/evaluation/goal_protocol.py",
+      "previous_sha256": [
+        "d72cf97e1320f397d1bc402f2fb73f9887cc90b62fdab92d0bf70b747fc11705"
+      ],
+      "sha256": "1500df6f4e588bc6bf6cad9663ef74ff0128e201563e94e2a5a7cdbd509388f4"
+    },
+    "impls/round1/value_validation.py": {
+      "path": "impls/evaluation/value_validation.py",
+      "previous_sha256": [
+        "b51e1b8254ea89ab40ed83878cc796dbe079697eba0de8b954603e36c92346e5"
+      ],
+      "sha256": "aca8e6534c66225a31e339f7c8c9b9c2d3ef626acf973e1d58051c801905b823"
+    },
+    "scripts/train_dual_value_pilot.py": {
+      "path": "impls/experiments/train.py",
+      "previous_sha256": [
+        "6dafe246a1016ba874a49efbe176791a3e7d8405840f1df1ba90194a768af8e1"
+      ],
+      "sha256": "3256be789a6f4aa096a1c22405450597045e02d4102dcdf8f5ce9dad6479fdac"
+    },
+    "scripts/run_dual_value_parallel.py": {
+      "path": "impls/experiments/parallel.py",
+      "previous_sha256": [
+        "f5c2f90324136b2ff0a87c518b47d9b1c805c98560b8c9de497bbf9e335ccf27"
+      ],
+      "sha256": "8d01de35045994ee1fc3de9d3884444f1f9dbf33f0dd02b9fd3850079aa75839"
+    },
+    "scripts/run_round1_million.py": {
+      "path": "impls/experiments/compare.py",
+      "previous_sha256": [
+        "ad9cb561dc3e2fa27a79e54ea23e6ef29316501ef1bdf137b571d2df4c77cdc4"
+      ],
+      "sha256": "9dea7650f82dbee2180390c10ce1fab2cc47434ac69be13c36164c04ac5ae8a2"
+    },
+    "scripts/evaluate_dual_value_round1.py": {
+      "path": "impls/experiments/evaluate.py",
+      "previous_sha256": [
+        "5f3085d68616b811bb268f4362c301c94c9763756eeac6f281e027f578e3e30c"
+      ],
+      "sha256": "4c01a4fe666595af512b665ef3a861ab8a17e1c40314772d53b10a57676dc982"
+    },
+    "scripts/evaluate_round1_million.py": {
+      "path": "impls/experiments/evaluate_comparison.py",
+      "previous_sha256": [
+        "e57450994c9b6e45599711dbee33fb8313664954e1d001dac4682bad240301f6"
+      ],
+      "sha256": "0a3c0207d9b989a9da27386a22142c2eb901d98359ba47287bad3a192afe84ae"
+    },
+    "scripts/run_periodic_q_study.py": {
+      "path": "impls/experiments/replanning.py",
+      "previous_sha256": [
+        "789200c95fbce5c0b448742778e2fec3f6f69fea24b5adb456a7fb027fca847f"
+      ],
+      "sha256": "a6caffbfa72ab7bcd0a01d8134d845539922e6734d04388f78aeb8318740327e"
+    },
+    "scripts/run_high_value_validation.py": {
+      "path": "impls/experiments/validate_values.py",
+      "previous_sha256": [
+        "9cf6ffcbaa07f05c5c32eac1eabbfade23a55bfd39d27cc28f4c3000b0f61190"
+      ],
+      "sha256": "ca369e8555c8374396fc7628f44d9025af792e30f2c7ccaf16951967645bdeb9"
+    },
+    "scripts/run_exit_value_diagnostic.py": {
+      "path": "impls/experiments/validate_exits.py",
+      "previous_sha256": [
+        "a7964f7c334af8d333619552ec5e53f39590b4b2e923d7dc196b1b075d05ee9c"
+      ],
+      "sha256": "00b0354fc04e69cccd253c968af93a766cb218d18be59ac35dae2ba34b726af6"
+    },
+    "scripts/summarize_dual_value_eval.py": {
+      "path": "impls/experiments/report.py",
+      "previous_sha256": [
+        "a76eb43f457da02abfa8dac7ecb972a6ae593e9a4e31cc73ae0f4597ecc2c9ca"
+      ],
+      "sha256": "e93268baf69d9f8c2dd55aaf56a34601ae7ddcdcf47d996e056891395b19b88c"
+    },
+    "scripts/report_periodic_q_study.py": {
+      "path": "impls/experiments/report_replanning.py",
+      "previous_sha256": [
+        "ed132b4d8ff8bfa02dc61fa46bef3291696e12af8046184e9d8618b6487d61fb"
+      ],
+      "sha256": "cba34832fb182a5afa5154e234a728278431893dc3f040c1d90291975cba702b"
+    },
+    "scripts/report_high_value_validation.py": {
+      "path": "impls/experiments/report_values.py",
+      "previous_sha256": [
+        "352a1c1c0ed437560c38e9e8d21b561109a9899023fde8fb2c767fa211057452"
+      ],
+      "sha256": "a55f2953f4203fd782d98ee27f47c4c041985c0e365f3682e3493cd4357682de"
+    },
+    "scripts/audit_round1_position_and_q.py": {
+      "path": "impls/experiments/audit_positions.py",
+      "previous_sha256": [
+        "2bf0aa48aa0db9187089f1218cfec4f8058caabd99632bb8e6b13ff40539fad0"
+      ],
+      "sha256": "4e2ccf57d10860dde3467f72d6865c720a552cdebcf057d65dad180923f470b3"
+    },
+    "scripts/check_round1_replay.py": {
+      "path": "impls/experiments/check_replay.py",
+      "previous_sha256": [
+        "8906b9e3f5e23f9b0d1ec45a36c3f72d13c22713a6dee08c67541d8ad889c80c"
+      ],
+      "sha256": "329cc7e7bd451488cba9a01a79267b96ace3683ba5343c58ea78a94003cb1e13"
+    },
+    "scripts/check_round1_one_step.py": {
+      "path": "impls/experiments/check_replay_step.py",
+      "previous_sha256": [
+        "d276eb532277a5a029541ae21078265e957b47f582e384df7c2136de1659d5c6"
+      ],
+      "sha256": "fca67ae618a412cc81f4a3d7d28475371e5c318239eab69210e27e2b99db3d60"
+    },
+    "scripts/check_round1_action_alignment.py": {
+      "path": "impls/experiments/check_action_alignment.py",
+      "previous_sha256": [
+        "5d4dd17935069665fd3f6ed6e910d3ef212e8bd4c50c69df8f777983bb400dd3"
+      ],
+      "sha256": "b1f48c2889aebee059e5077899f7f0b975995d0f28f016c30350031a051257af"
+    },
+    "scripts/verify_round1_eval_outputs.py": {
+      "path": "impls/experiments/verify_outputs.py",
+      "previous_sha256": [
+        "66b08926bf8f025f30cfb14ff19cd99c7c73b6e8144a55d64a47a98a96aecd55"
+      ],
+      "sha256": "54a4e67998f66b0011b0a45a5c877b0bf68f42fc99d03d079d84e4714c763e9b"
+    },
+    "tests/test_round1_million_resume.py": {
+      "path": "tests/test_goal_planning_comparison_resume.py",
+      "previous_sha256": [
+        "d5610fc065be1737877fd0cdb2b8f072e82e0334245d0c557baafa7db3c23d68"
+      ],
+      "sha256": "bf86dd322454cae5ffa1e5f93d28f2fb489de14586739abf67246d2b2280992e"
+    },
+    "tests/test_round1_resume.py": {
+      "path": "tests/test_goal_planning_resume.py",
+      "previous_sha256": [
+        "92488361e9e2c1071e020bee1ce0ef43c7a4c16c21612d4fb0edeabe727ead8f"
+      ],
+      "sha256": "2027d2c3e220688568a79502f7c81fbea784069ac06417f37f74fceea804e9c3"
+    },
+    "tests/test_round1_eval_protocol.py": {
+      "path": "tests/test_goal_planning_eval_protocol.py",
+      "previous_sha256": [
+        "abc48a997b6def035d5080d7951073674fbdbe53f6ce410d4782e946c7aa3351"
+      ],
+      "sha256": "1192f13b4b9c2a35046663e746aa1a08c14beb8e94e4a71d982d340e7dda383b"
+    },
+    "tests/test_round1_periodic.py": {
+      "path": "tests/test_goal_planning_periodic.py",
+      "previous_sha256": [
+        "eccf0052baa2c380fa9ab6c403ca98b1ac2dbfa7845ca303630089759f8d96eb"
+      ],
+      "sha256": "7e6293b364f4177e16c25b7f380dbe12b44a4f21121ae4b59e2deda210158a2a"
+    },
+    "tests/test_round1_pilot.py": {
+      "path": "tests/test_goal_planning_learning.py",
+      "previous_sha256": [
+        "91b82698a44b1fcb4b140bab7b29a15724dd1349193f14107556c68000a86749"
+      ],
+      "sha256": "e64b7e6c784d10498241bbdb7b747ffd3c1b5e7b732e66294f627de92040bc76"
+    },
+    "tests/test_round1_eval_runner.py": {
+      "path": "tests/test_goal_planning_eval_runner.py",
+      "previous_sha256": [
+        "70a244a2f52b8b60de6fdd79dfb59025557886f502bbd5c6cbf4e5e9b5443200"
+      ],
+      "sha256": "e92550fc563033c43fb14f6d9ea35763459ce640924d8e0b1f3534e4eef7fe31"
+    },
+    "tests/test_round1_million_eval.py": {
+      "path": "tests/test_goal_planning_comparison_eval.py",
+      "previous_sha256": [
+        "1af5acd9fced1869a5a557b4ce50d26d087bfbe8c9dd7483e60a7e9580550058"
+      ],
+      "sha256": "ab9ee13afc82a64629cf04c55d84ecb1a05474230c4cd17e532e925eb5ed9003"
+    },
+    "tests/test_round1_evaluation.py": {
+      "path": "tests/test_goal_planning_evaluation.py",
+      "previous_sha256": [
+        "819b4a255e88661bd2946a952f4bc4443acd1ac0642d75a34cd0d5f2c5a2b9ee"
+      ],
+      "sha256": "e87ae309ea35cc652c908b43916f6bbb6a20b77c398afd9d294a91ff4c55f491"
+    },
+    "tests/test_round1_million_runner.py": {
+      "path": "tests/test_goal_planning_comparison_runner.py",
+      "previous_sha256": [
+        "da203335c9aedeeb7b806144d1f247dc97e53e242ed0003928a69f922470c115"
+      ],
+      "sha256": "839c33d879508c925f36243bc2c041e611a960335bd65fd3e362a9b0e1db5505"
+    },
+    "tests/test_round1_runtime.py": {
+      "path": "tests/test_goal_planning_runtime.py",
+      "previous_sha256": [
+        "cdd03c5e7db501c5c0b7d01f382def8914ab6b8275e1bfef4464a70beeef5886"
+      ],
+      "sha256": "ab4bf52e6a7a6daf2bde6d3b369b33dfb0bda8965c413e577886329535406587"
+    },
+    "tests/test_round1_mlp.py": {
+      "path": "tests/test_goal_planning_mlp.py",
+      "previous_sha256": [
+        "e317f4927d2f69e7d8bcf3b3be08b59ea3a33a2fdcf3ff266f2e4f60a376fd65"
+      ],
+      "sha256": "650cd12118066af92aa6196ee6164a577c77548a66ea1d6e343a318520e65e69"
+    },
+    "impls/round1/__init__.py": {
+      "path": null,
+      "previous_sha256": [
+        "3a8ea5c362899a54c761f5e701b8bd75452490c9b898fd03c878ae3158fa6f2d"
+      ],
+      "reason": "empty package marker retired"
+    },
+    "impls/round1_million/__init__.py": {
+      "path": null,
+      "previous_sha256": [
+        "2bca2fe0187c5addf2a1daf45f319659f20a1c0df96440e146e78bb70742b2e4"
+      ],
+      "reason": "empty package marker retired"
+    },
+    "impls/round1/README.md": {
+      "path": "experiment_records/dual_value_history.md",
+      "previous_sha256": [
+        "155f61918feca2c4357f0029ef54f4077274d694671eee9326b9950bd78ea073"
+      ],
+      "sha256": "37a8741ba00a6a41fe1b2c2a1f63b7ee58efaaef5a79e25835950c9cf44e9344"
+    }
+  },
+  "training_files": {
+    "impls/agents/navigation.py": "2aa8a5ed6be214f3a02f9cd721febf04ac8bb13ba01b32e967811b72d49b185b",
+    "impls/agents/goal_planning.py": "8bb4ecb5202cf124e3f7db39c6ebfb949639e3a65929e30b64e3626cf9089521",
+    "impls/agents/coghp.py": "93f84f2a015adf99c997a2764f0deae344a821649ee9e3af83426bb3c57c58c7",
+    "impls/agents/__init__.py": "16e57e728c07a601c7d36e0258c0dc98ea106ef355fbb00d73eea70ce1b8c7b3",
+    "impls/networks/backbones.py": "f04f933061442b6efddfbb9d7ab75809719c26532f63f3749ea3231fe3fc156c",
+    "impls/networks/goal_planning.py": "2a89a8bb6e0d7d2bf519c32d90799fdb37b7fd135fe3556c632831b584951f0d",
+    "impls/networks/policies.py": "edf54b9c771dc14b8bf29d3dd864b7324ade984fac2236aadc6f8c6c76c16366",
+    "impls/networks/__init__.py": "04f2d7d44b79ece8b4e7c13ebd4c0cfcd9633a14e5bac4705226db1a521fdcdf",
+    "impls/utils/evaluation.py": "f2f782417d5c8b4cc5118dc8ffe870ac2d2e82959cbd0904af3ab1127316ffb5",
+    "impls/utils/coghp_network.py": "24aa4a6362f7d72ed52f57ea705d805fb530c52e1c8ca96fc381bbfd025c67d5",
+    "impls/utils/trajectory_data.py": "6f6fdcb94084b5be9f479b59755a3a7df932e590b8265cb10d0987df80ebbc8e",
+    "impls/utils/encoders.py": "e2dd2605791f76f54c56d462221d643e8e19a79be1fb913fff5f03acaed060a3",
+    "impls/utils/junction_behavior.py": "6feca8b74ff1157eb03f385c53e204ac7b9a0eddd4138b32c68ad00d016f56ab",
+    "impls/utils/junction_sampling.py": "d7fa30fc4cf3a6fb7b4e9bf074b62efbdf0d91aed75879a0441ddfd700a3f7a7",
+    "impls/utils/flax_utils.py": "c83a90c129ccc3e66f2f340d182d5e1fc23db00836094caf4aa42bd569bdb3c3",
+    "impls/utils/goal_spec.py": "3bcf94166cf47c12a07771181af21458004b960b784bcbcf2e69353e377182d9",
+    "impls/utils/networks.py": "bfd2d66e2693a94157a222b9fb47c55e0d632fa3a66423f4639480d1844bd4b0",
+    "impls/utils/high_value_data.py": "4c9adaaf9353643a2ff1eb9eb3f42cae05c69052ab581447d30ac4e493bd2468",
+    "impls/utils/datasets.py": "9447ac64eb476718617a90b8fe85ef600ea1e7f36885586bb4dd83198e64b390",
+    "impls/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "impls/utils/env_utils.py": "a83541b0383543c0418069c89838ad7f36e6fa66814d9ded509186d1edf7365c",
+    "impls/utils/log_utils.py": "ca39c0b93db4ad442832cde5a90ff37fb3afcd16f131e72fac097b1ae5f041ea",
+    "impls/evaluation/goal_protocol.py": "1500df6f4e588bc6bf6cad9663ef74ff0128e201563e94e2a5a7cdbd509388f4",
+    "impls/evaluation/value_validation.py": "aca8e6534c66225a31e339f7c8c9b9c2d3ef626acf973e1d58051c801905b823",
+    "impls/evaluation/goal_planning.py": "b23cc0ee69402e7003aec2ea87c1bedd13891ee92e1af92c53f355fc5709d9e1",
+    "impls/evaluation/__init__.py": "96986effa5f2d6f2924fe7449c41274bf930883fb7e0a2b4defa0f69c03240c5",
+    "ogbench/relabel_utils.py": "7b7ff7ea20fb81301ef251fc41b591de8c5f859dc96de2b4ba4a3a9bebfaa1a7",
+    "ogbench/utils.py": "4bd43783c86d09da2d347f5c18f277b07bb9097a0a5878c3e7bd7ed1915aa66e",
+    "ogbench/__init__.py": "b692dba53ffff6152a9e117447dde62f164ec640f967a174807ff2faff0925f1",
+    "ogbench/locomaze/maze.py": "65f6aad962e3d8eafba0381137983cf9aa4c8ef7e0f9a33015ee2bfd16dafaa7",
+    "ogbench/locomaze/humanoid.py": "656643255db15062d629e9708695d55d77bce7418b9b9e14399938e50fcd17e8",
+    "ogbench/locomaze/ant.py": "ebe45ff724ecf5e35e643e339cd7c1d6315e49f8f0f8f96d516fd1130fd1e363",
+    "ogbench/locomaze/point.py": "eb9125a4b0f0cbeeb4a6a5a1e45bfd8b938a8bad9352a3e5d72dc2ac8f1987f6",
+    "ogbench/locomaze/__init__.py": "f8f0875cf73fdf25eb5230d5a7fe5c8e41c7a6ae0419de79783b01b1ca17991c",
+    "ogbench/locomaze/assets/ant.xml": "daea13ccff56dd5daf906acfad7d78682e58a870555d17c92912a2e4527d14f3",
+    "ogbench/locomaze/assets/point.xml": "5d9f268a59c8fca516fcd082b8af140d0149770a494e5b965af8224a6bc37da4",
+    "ogbench/locomaze/assets/humanoid.xml": "eedc725cb3af429a396f5d16a001b7db197b059864c5abf773804c7738edcb46",
+    "ogbench/powderworld/sim.py": "96a595104fceebe50b848bedaa830e4676859489cff05846f1a616d6f48e59dd",
+    "ogbench/powderworld/__init__.py": "a191bab9a6bbcae799b26c59222b24182a10fd4ae9b6c912a643c6d4e6e2cd57",
+    "ogbench/powderworld/behaviors.py": "18dad54d747dff6d024cfe2d9e71cbd09cba1c02989801c04c7be5209122b681",
+    "ogbench/powderworld/powderworld_env.py": "d2bb936ce28d98c46de45e2cfd3729fa2f983f3456f7a2c67f3304d395852c40",
+    "ogbench/manipspace/mjcf_utils.py": "52bc5dfd77c4d82c8556ef553feaf6a357585bdb2e27fa381c25c99ddfb07b5d",
+    "ogbench/manipspace/__init__.py": "bdc987baf97660ea673a3ea8681fb7a4077fb90b57397e310f101b92d5cb8db5",
+    "ogbench/manipspace/viewer_utils.py": "c1ac0e1f4efc6f70e9bc49f024757d2c08c02b6648e33deb980c1e8d8d110502",
+    "ogbench/manipspace/envs/puzzle_env.py": "b181276b595c7c422c6e7ff5b7ea77b898916b36b90030f6daf1ee0995e6f089",
+    "ogbench/manipspace/envs/manipspace_env.py": "52c5287f4b932aabea344b06e2711cdec63c801c48730c17f430325bcf06ca09",
+    "ogbench/manipspace/envs/cube_env.py": "211a198c6f327332e3bd938b17a59249c1ee9e61aaa0048b2157f248a9df682e",
+    "ogbench/manipspace/envs/scene_env.py": "d0db7a11ef981f598b797bb0bea96490339abb434a0597bb8bb6345e96ffd890",
+    "ogbench/manipspace/envs/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ogbench/manipspace/envs/env.py": "7af9c7aa009dd325bfd4b9a36e828d9f6b4d2e8c54a399f7fb9a47f00a857ab2",
+    "ogbench/manipspace/controllers/diff_ik.py": "4914ea5fbf6428daa4f475a0490a8786514fafd15072c5e18c5d4a5213b8f1be",
+    "ogbench/manipspace/controllers/__init__.py": "f92c1be658e56af29c17598605f3383027b1141d17b1024e8c6371395dc6b4e2",
+    "ogbench/manipspace/oracles/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ogbench/manipspace/oracles/plan/button_plan.py": "f2c31ee54b70843b8be3f7a7b368a37568aa7a644514884cba3188dab19c1157",
+    "ogbench/manipspace/oracles/plan/cube_plan.py": "4b31900946c682ba8fb57a38d3e08714d2aaeca186745bc7c8cf88d4ae102b28",
+    "ogbench/manipspace/oracles/plan/plan_oracle.py": "cd977fe1fd107911a1d50c1eb1bd0b2f25586d6e861638b36103322de3559329",
+    "ogbench/manipspace/oracles/plan/window_plan.py": "96894697e2af9b9f50372369eb14d166d925ee7a34fd93b6d82c4ce5db47b841",
+    "ogbench/manipspace/oracles/plan/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ogbench/manipspace/oracles/plan/drawer_plan.py": "f4dd776c45d1680dc574673d0e1196d77a7a4e5e312f0442774eef4c551db87f",
+    "ogbench/manipspace/oracles/markov/cube_markov.py": "67943a0eb3d4a22cf4191dbe2a2ae70c92847fb6b81fb5ce198c86ca94ed2f6f",
+    "ogbench/manipspace/oracles/markov/window_markov.py": "b1a504c9fb0ee2ec3af46300c01efc005e158d47322c2d721e9bc50f2667a7f6",
+    "ogbench/manipspace/oracles/markov/drawer_markov.py": "d828b1898a0cb5fcdfa4c8ecab495ed194fec1433591dff204527447091a9325",
+    "ogbench/manipspace/oracles/markov/markov_oracle.py": "409537d2c12136a5d3d1b15e30ac6754cc66bbe4d01fd459c98247b0c1a9913b",
+    "ogbench/manipspace/oracles/markov/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ogbench/manipspace/oracles/markov/button_markov.py": "2d302ef7b2b1c6cd5202dfcafca07ee9c50601d50f8d33ca38e8bf1cecf6abc8",
+    "ogbench/manipspace/lie/so3.py": "35d1ffbd6d93e9466e49ecb2d914843cd379a302914c5ea9f79af69a7392105f",
+    "ogbench/manipspace/lie/utils.py": "71796041701c863eb91ccdb81e3f482f29735d0ad29c021052a8b7f67d79d147",
+    "ogbench/manipspace/lie/se3.py": "a918b8ecdbc676bd0ddcfd64a312e5074d48892db2074748a6c979e308fb1b92",
+    "ogbench/manipspace/lie/__init__.py": "6ae00df58e42c3d2812449831cc8b6bb54ec621aa2d537c532f76df25660ecb2",
+    "ogbench/manipspace/descriptions/cube.xml": "26c95a148f880c90edf391b92963003514c0a6ba945074c039a1670a8ea4c824",
+    "ogbench/manipspace/descriptions/drawer.xml": "985ad3be042dff5a58b640b6fc8c2acec731e6b1c8982771ec86043485fcfcbf",
+    "ogbench/manipspace/descriptions/window.xml": "df3555e7a36149e524d9a20c699250592d602b1bc489f4ae9a92f9fc1f1917d9",
+    "ogbench/manipspace/descriptions/floor_wall.xml": "07130a20409c9629e187b303662ae26eb614ae5ec9e8ba9f78bad8e5e079603b",
+    "ogbench/manipspace/descriptions/buttons.xml": "b03f6dcdfb53b2b5fa104e1f9d347d3d017ae3b3ba966e05522584e8652c48c3",
+    "ogbench/manipspace/descriptions/button_outer.xml": "d0f85e517bd3396aebcef7263e70723e5ef6efb58863362b620997d842128b47",
+    "ogbench/manipspace/descriptions/cube_inner.xml": "03ae5a10aa56c08f46cb0152767e8d835e2a55f23267d718b825a336886e6b52",
+    "ogbench/manipspace/descriptions/button_inner.xml": "280967b579e30810b076b651701f78c04362090a617e63f0778565f7d4018061",
+    "ogbench/manipspace/descriptions/cube_outer.xml": "94d484308fa9d7468a84a0b5b00c53d8801d0c1cb5c80805ea9d101ecd26c86a",
+    "ogbench/manipspace/descriptions/metaworld/drawer/drawercase.stl": "c5df53a728afd63feb684bf408e89d6f379982cc94589f9534af14769b3a331d",
+    "ogbench/manipspace/descriptions/metaworld/drawer/drawer.stl": "f0daf114a1906faef106737c0fc6b51722c70ccaf277f88e1a2e89136162e593",
+    "ogbench/manipspace/descriptions/metaworld/drawer/drawerhandle.stl": "5c9b0e1af0eac443b219cf29883ed857cd1b41f7f867ed481e841a309bb84563",
+    "ogbench/manipspace/descriptions/metaworld/button/metal1.png": "0d25fa8affbb0f579220f0cdad6ee74f875495822ee79bb5afd23d73671f6363",
+    "ogbench/manipspace/descriptions/metaworld/button/stopbuttonrod.stl": "658379479da3cd1449d1d7d547ac75f6b6b6485f1bd84b0443952302c02962f6",
+    "ogbench/manipspace/descriptions/metaworld/button/stopbuttonrim.stl": "e4ada0b3b4c29861a2f01a18889acfcc74163720474170ce1b62485c9957c286",
+    "ogbench/manipspace/descriptions/metaworld/button/buttonring.stl": "ffe37724fc49443ff5ff3465955365ac7da236d5878885e893abde251e40f72f",
+    "ogbench/manipspace/descriptions/metaworld/button/stoptop.stl": "03290b090ec1026caac8f7c25d02cbad9cd6eb7be44e322174338d657239e2bc",
+    "ogbench/manipspace/descriptions/metaworld/button/stopbot.stl": "1138a14c536572739ea82883dacea804b4b2ec65988dea745a9d37b5646e725e",
+    "ogbench/manipspace/descriptions/metaworld/button/stopbutton.stl": "4aa06aabb28827a3b4b1f26c856337ff0145b18a131abe0d032aef32af3cc65b",
+    "ogbench/manipspace/descriptions/metaworld/button/button.stl": "6e0e7be872e114c481638881e8afadbe1c40d0d3cae9c4bd9e8fca6fcb58d7b6",
+    "ogbench/manipspace/descriptions/metaworld/window/windowb_h_glass.stl": "eb4d078f4102767450801631f1285755992946b714b2b70caa7c272a17e2ef97",
+    "ogbench/manipspace/descriptions/metaworld/window/windowa_glass.stl": "9a45b186cf24db33025d394a6944f3a4de0bc148ab39ab9a4482eeb11a3d93fd",
+    "ogbench/manipspace/descriptions/metaworld/window/windowa_h_frame.stl": "fa7ebc69793a2937c59be02f0431dd3d1f6cb3ca634c8a46fd72195973c7a0c4",
+    "ogbench/manipspace/descriptions/metaworld/window/window_h_frame.stl": "38f13ea160357b04c128cd5e1d6569743daceedde74766579ea368522d69784e",
+    "ogbench/manipspace/descriptions/metaworld/window/window_frame.stl": "e895814914e70a5e5acab5aaab8d519bb1882487f48285c4b696a198a38810e8",
+    "ogbench/manipspace/descriptions/metaworld/window/windowb_h_frame.stl": "d8af150ba902822f5d7dd6403df9b5bdbd3cda4a8500a93754e62f40aa1b3c6a",
+    "ogbench/manipspace/descriptions/metaworld/window/windowa_frame.stl": "d27c58927e1ee58b9fdafbb550b5351d7c85f1d75e663d8c36f2786d536bd001",
+    "ogbench/manipspace/descriptions/metaworld/window/window_base.stl": "710a07781ad107d0d34ac84461ddcbaf2011177b47e45088cff6f9383aab79f1",
+    "ogbench/manipspace/descriptions/metaworld/window/windowb_glass.stl": "40dbe651264556eb4c85f0616351fc94308bf4a44f5c52e88896f855dcd5bf66",
+    "ogbench/manipspace/descriptions/metaworld/window/windowa_h_glass.stl": "c4de54e996abf80e9b77e108a168936e389f906c8000275cb2dc9949985dc0d2",
+    "ogbench/manipspace/descriptions/metaworld/window/window_h_base.stl": "88f7cf4f7fcc54106e07572da71d4f92c8248f21d00bdcc52df2834e76ef5bd1",
+    "ogbench/manipspace/descriptions/metaworld/window/windowb_frame.stl": "386c218c5fa3ee2b433e4debf6933ab697ba3ec88de4a3745ed34907a89c0aea",
+    "ogbench/manipspace/descriptions/robotiq_2f85/2f85.png": "cce07123183ffe562768aadcdbaa487336c0c2a485c2a26c47697750630bc912",
+    "ogbench/manipspace/descriptions/robotiq_2f85/2f85.xml": "b8dbdad1a805ed3e2ab67c60fdaec4ca04fc2ea7ae06eb55cd14ab7f957cf953",
+    "ogbench/manipspace/descriptions/robotiq_2f85/LICENSE": "3d5edd18d1e22a17666e9bb84270171ed5ac90b192d24e0177fd171708ea2316",
+    "ogbench/manipspace/descriptions/robotiq_2f85/scene.xml": "7e584c60ba751b6572d66982adbc93923a82a85d7d3880c1242b9d4005ff4493",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/base.stl": "1c7b9f2bd92d705fc4e897c94e905973a3c05f406845e942229433deb7041453",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/driver.stl": "bbd6e868b1778bead60d2516c7ede581d7ad4e431744b1828757d6ea5129c112",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/follower.stl": "633793332c081641ce200df27a40643cc293b29956e3cb5cb29cb811c33ef1c7",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/pad.stl": "4af1fa8d9bb285abecbf5dfc88e74cb30f059a7a074c2030dc35e9ee4316019d",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/coupler.stl": "d5ee95e62f8415bf5b6e503c831a958f5fc1990bf9b2865329ec38a28932727c",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/silicone_pad.stl": "ca20c0fa61e6d3ce7b04bed25360e048e31dfd88ace04187aa6d9e8f4ca3fd0f",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/base_mount.stl": "87971dfdd6e5311b5a723e7b73c4701ebf5c2364df671500f30dfc1c53c8e61a",
+    "ogbench/manipspace/descriptions/robotiq_2f85/assets/spring_link.stl": "4fb74a8a0d76c0e471cf19fd48bc676fd5b19123798e7a39eb6aa56869354283",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/ur5e.xml": "e7d805a7a03c3194ad5992d47661aca34675c93275043aaa66045968043f5a6a",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/ur5e.png": "90310086f1187fcda94252ff68f8c4f8be97f65bec8f4eea449179b0979da795",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/LICENSE": "5ec71ccf66c8d03261448f2441a586765b97f2248c860a1ae19689fb1c45cee6",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/scene.xml": "368d1ebb8453804554156dfd958cd8a00fa84816fb799150687858e8d2bac9ef",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/upperarm_1.obj": "272899e927f4a32b7c25e34560ec70654c0346cc8ed1c616c0555f3f53b32d14",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/forearm_1.obj": "a96fe203015cf532b193f414cd01268c7c36795e51a837dd33afd122334f81f2",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist3.obj": "0e51748f9c93bd66604360a5cf7e2e8a6e754550be64076333ff4fc19ec90c61",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist1_0.obj": "7ef0c59b5c5d56a9902435c9a058b27d2a38c85fe2bae02d00a9284dd1f4d519",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/shoulder_1.obj": "8537bba02804640ddf6e260f79fe66e895b3229ed3d44298a95e8e027eb5d435",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist1_1.obj": "ee6d5c562e6becef94109b0543329080d285d1aef521a01ed98e18a5bf1e8684",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/upperarm_2.obj": "86c05350d60eb0e7e28a81b544267478b7db997baba41cef19088ebbeffecfa1",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/forearm_0.obj": "64c049a55149c2ab355594d52302b53d3e34da3677ceaa1917c427cde7743146",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist2_0.obj": "2ac2e2e39d8f7005bc3b3ab26cd61634be2e14930074615da5318b9ee7c569a8",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/shoulder_2.obj": "291714518416bb8f0bafbf123867db011ecbf5146a05245ca5893ee8c57d4e21",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist2_1.obj": "a721d06dc61d3b3a8ec58c035c9e3358ed30d6991a72e077d8abf3c3c203b633",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/shoulder_0.obj": "477387a7e7312782a6040484a3c2c2fcee33f40109f419076e31b6f6e1692c68",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/upperarm_0.obj": "14143d4f1175a7dbacc8e2f2f98f1cac5a2b2e238cd46cd03654d31f2610eb53",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/upperarm_3.obj": "b257dab441e6fab64ea03b4b87029d8a96554ad1a513cce944d56acba0ad948a",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/forearm_3.obj": "fa31af19cfad7a765b62e8a2d5931cb014b88de84195a7850b4e5ee902112e9a",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/base_1.obj": "cf7d54691a2c1eeda280955ebd6bd83c2dbecfc46fb53c10198f05d107511b50",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist2_2.obj": "6df4335c8bd5e881fda2c224f770115ffe9ddd0cd321ebe3c0a4a310796f0987",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/wrist1_2.obj": "88c66dc64f15391287147d50add37729a3f41dadd80b1f859cf2cb6d45daf32a",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/base_0.obj": "9a3b21f1524baef6af8a52d7af90b6e94b79f7e3c2b04a0f6581f74d22291b0b",
+    "ogbench/manipspace/descriptions/universal_robots_ur5e/assets/forearm_2.obj": "05b436505fc595aeab26675590c2b56b88a65b2d52d6352096fed9f07cb4c4ca",
+    "ogbench/online_locomotion/ant_ball.py": "7bbc95c72fcc19e12c156bbd2e8fa4edcd685c33035799a526b9e2bd6bd54604",
+    "ogbench/online_locomotion/humanoid.py": "06c73978134cca3cbc9c20ca4feb5a167931f765b5c6973211dc717780243add",
+    "ogbench/online_locomotion/ant.py": "4ec264966f2cdbab29831b0d1f8d3ee312188944fe6127ed0bb5753009753456",
+    "ogbench/online_locomotion/wrappers.py": "d7320339affc656e9d183f6dc739dadaad090015f1af11339ad3d52ba2711625",
+    "ogbench/online_locomotion/__init__.py": "627897cdb0c18cd6cb204d31b1850efc6fa75a2fb5f474648812b837855f9bce",
+    "ogbench/online_locomotion/assets/ant.xml": "92f8b73d7e59519b7bad384e213aecf47aac8d8113e2f4b348d8a918737e7756",
+    "ogbench/online_locomotion/assets/humanoid.xml": "6834ba77ec51ab7d69b52461a0b62505c1ff7fb16a231887e55f05ea98ddbc1a"
+  }
+}
