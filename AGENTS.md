@@ -1,0 +1,7 @@
+# OGPC 仓库协作
+
+这里是从 `/home/eai/Research/CoGHP` 独立出来的 OGPC。开始工作时先读[研究交接](docs/PROJECT_HANDOFF.md)。设计、实现、审查实验或更新结果时，使用仓库内的 [OGPC 研究 skill](.agents/skills/ogpc-research/SKILL.md)。只做阅读或准备时，以本次请求为工作范围。
+
+持续开发在本仓库进行。先找到已有入口和负责这个问题的模块，再决定改动位置。实验计划、阶段、结果目录可以带日期；长期维护的运行代码按职责组织。旧项目中的冻结记录保留原身份。
+
+当前主线是离线图构建对冻结目标条件策略的测试时增强，以 EXACT_G4 为固定比较起点。基线算法与恢复接口在 `impls/agents`，图在 `impls/graphs`，执行时目标选择在 `impls/controllers`，评估在 `impls/evaluation`，运行基础设施在 `impls/runtime`。完整职责见 [源码索引](docs/OGPC_SOURCES.md)。历史研究实现在 `impls/legacy`，迁移须保留旧 checkpoint 的配置、状态与动作行为。
