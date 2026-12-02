@@ -20,6 +20,8 @@ python -m unittest discover -s tests/runtime
 
 Simulator experiments additionally use JAX, Flax, MuJoCo and the packages listed in [the training requirements](impls/requirements.txt). Recorded checkpoints require their registered runtime versions. The configurations retain their experiment settings. Copy a configuration and set its input and output paths for your machine. Obtain offline datasets from [OGBench](https://github.com/seohongpark/ogbench) and supply the checkpoints and run artifacts referenced by the protocol.
 
+For the full suite, use `python -m unittest discover -s tests -t .` in the registered runtime. The explicit top-level directory keeps test packages distinct from historical source packages with the same names.
+
 ## Implementation
 
 | Directory | Responsibility |

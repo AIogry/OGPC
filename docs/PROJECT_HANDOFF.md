@@ -17,3 +17,5 @@
 版本二配置与共享 seed 实验组已实现，入口用法见[配置运行指南](../configs/README.md)。真实训练预检完成了三身体的分批 seed、同卡并发、完整状态接续和原实现对照。正式 HIQL／CRL 补训在物理 GPU1 双进程队列中进行，六个实验组关联原 seed 0，12 项新增训练各以百万步为目标。
 
 图侧已通过短时工程评估核验 0.5／1 米网格、4／2 米路标、五／九方法、不同回合数、分批 seed 和不同 checkpoint 步数。复用、明确重跑及损坏产物恢复均保留对应证据。工程检查与正式训练的最终完成状态见 `impls/exp/baseline/project_management_rectification_01_20261202/EXECUTION_STATUS.md`。后续正式网格效果比较另行登记。
+
+整改方案的 16 项工程验收已有逐项证据，保存在同一整改运行根的 `requirements.json` 和 `AUDIT.md`。两份真实并行提交已验证同一 seed 共用一个有效结果。登记失败保留原因及目录，最近有效请求保持可用；无显示环境的图登记也已通过。最终全库回归为 334 项测试、35 项跳过。完成的训练可通过 `baseline-study report` 独立读回模型、优化器、数据和实际源码，保存 `analysis/completion_audit.json`。正式百万步任务的最终验收仍待训练完成。
