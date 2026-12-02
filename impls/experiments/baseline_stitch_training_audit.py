@@ -424,6 +424,89 @@ def _optional(path):
     return read(path) if path.is_file() else {}
 
 
+def audit_grouped_completion(root):
+    """Read signed models, native receipts and frozen sources after a grouped run."""
+    root, _ = training.grouped_request(root)
+    plan = read(root/'training_plan.json')
+    tasks = read(root/'tasks.json')['tasks']
+    checked_data, checked_sources, outcomes = {}, {}, []
+    for task in tasks:
+        body, method, seed, step = (task[k] for k in ('body', 'method', 'seed', 'updates'))
+        name = '__'.join(('train', body, method, str(seed)))
+        receipt_path = root/'task_results'/(name+'.json')
+        receipt = read(receipt_path)
+        if receipt['task'] != task or any(sha(p) != digest for p, digest in receipt['files'].items()):
+            raise ValueError(f'Grouped training receipt or its artifacts changed: {name}')
+        result = receipt['result']
+        if result['status'] != 'completed':
+            raise ValueError(f'Training has no completed model: {name}')
+        checkpoint = Path(result['checkpoint'])
+        artifacts = checkpoint.parent
+        payload, digest = _signed_state(checkpoint)
+        metadata = payload['metadata']
+        if (payload['step'], metadata['seed'], metadata['environment'], metadata['config']['agent_name'], digest) != (
+                step, seed, f'{body}maze-giant-stitch-v0', method, result['checkpoint_sha256']):
+            raise ValueError(f'Checkpoint payload differs from the requested task: {name}')
+        template = plan['templates'][f'{body}/{method}']
+        imported = result.get('origin_kind') == 'imported_parent'
+        if imported:
+            template = dict(template, maintained_trainer=False)
+        data = plan['dataset_identity'][body]
+        training.record_for(body, method, template, data, artifacts, seed=seed, steps=step)
+        for split, part in data.items():
+            path = part['path']
+            if path not in checked_data:
+                checked_data[path] = sha(path)
+            if checked_data[path] != part['sha256']:
+                raise ValueError(f'Registered {body} {split} dataset changed')
+        runtime = read(artifacts/'reproducibility.json')
+        outcome = dict(model_id=task['model_id'], body=body, method=method, seed=seed, updates=step,
+                       checkpoint=str(checkpoint), checkpoint_sha256=digest,
+                       network_step=int(payload['agent']['network']['step']),
+                       optimizer_counts=_optimizer_counts(payload['agent']['network']['opt_state']),
+                       imported=imported, reused=result.get('reused', False),
+                       receipt=str(receipt_path), receipt_sha256=sha(receipt_path),
+                       completion=str(artifacts/'completion.json'),
+                       completion_sha256=sha(artifacts/'completion.json'))
+        if not imported:
+            attempt = artifacts.parent
+            launch, worker, exit_record = [read(attempt/name) for name in
+                                          ('invocation.json', 'worker.json', 'exit.json')]
+            source_request, source_cfg = training.grouped_request(launch['request'])
+            source = source_request/'source'
+            if (exit_record['exit_code'] != 0
+                    or runtime['agent_class_module'] != 'impls.agents.'+method
+                    or Path(runtime['training_entry_file']).resolve() != source/'impls/experiments/baseline_trainer.py'
+                    or worker['physical_gpu'] not in source_cfg['physical_gpus']
+                    or worker['physical_gpu'] != launch['physical_gpu']
+                    or worker['gpu'] != runtime['cuda_visible_devices']):
+                raise ValueError(f'Native implementation, completion or device differs: {name}')
+            if str(source) not in checked_sources:
+                manifest = source/'manifest.json'
+                files = read(manifest)
+                if any(sha(source/path) != expected for path, expected in files.items()):
+                    raise ValueError(f'Executed frozen source changed: {source}')
+                signature = training.training_execution_signature(source)
+                if source_cfg['purpose'] == 'formal':
+                    gate = source_request/'accepted_preflight.json'
+                    if (sha(gate) != read(source_request/'accepted_preflight_identity.json')['sha256']
+                            or signature != read(gate)['training_execution_signature']):
+                        raise ValueError(f'Executed source differs from accepted preflight: {source}')
+                checked_sources[str(source)] = dict(manifest_sha256=sha(manifest), files=len(files),
+                                                    execution_signature=signature)
+            outcome.update(attempt=str(attempt), source=str(source), native_pid=worker['pid'],
+                           physical_gpu=worker['physical_gpu'], gpu_uuid=worker['gpu'],
+                           runtime_sha256=sha(artifacts/'reproducibility.json'),
+                           invocation_sha256=sha(attempt/'invocation.json'))
+        outcomes.append(outcome)
+    audit = dict(passed=True, at=stamp(), planned=len(tasks), completed=len(outcomes),
+                 verified_updates=sum(row['updates'] for row in outcomes),
+                 tasks_sha256=sha(root/'tasks.json'), training_plan_sha256=sha(root/'training_plan.json'),
+                 datasets=checked_data, sources=checked_sources, models=outcomes)
+    write(root/'analysis/completion_audit.json', audit)
+    return audit
+
+
 def _training_attempts(root, task, base):
     job = Job(('train', task['body'], task['method'], str(task['seed'])))
     worker_attempts = sorted((root/'workers'/job.name).glob('attempt_[0-9]*'))

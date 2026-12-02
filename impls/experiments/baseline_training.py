@@ -1117,6 +1117,9 @@ def grouped_main(action, root, config=None, job=None):
         print((root/'status.json').read_text())
     elif action == 'report':
         summary = grouped_report(root)
+        if summary['status'] == 'completed':
+            from impls.experiments.baseline_stitch_training_audit import audit_grouped_completion
+            audit_grouped_completion(root)
         print(json.dumps(dict(status=summary['status'],completed=summary['completed'],planned=summary['planned'])))
     elif action == 'execute':
         return execute_grouped(root)

@@ -25,6 +25,8 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/giant_sti
 
 `preflight` 验证输入、分批 seed、同卡进程数、保存、停止恢复和原训练实现的一致性。正式训练使用验收回执指向的源码副本。每次执行保留完整命令、运行库、设备和源码证据。
 
+全部任务完成后，`report` 还会直接读回签名 checkpoint，核对参数、优化器计数、随机流、数据哈希、原生完成回执及实际执行的冻结源码，保存 `analysis/completion_audit.json`。复用的模型按其原执行记录检查。
+
 训练配方由 `training_parent` 指定的已核验模板提供。`training_overrides` 可明确指定更新预算、保存及评估周期，`agent_overrides` 可覆盖模板中已有的算法参数。未知字段、错误类型和不合法的预算会在启动任务前报错。数据、模板和实际保存的参数会再次核对。
 
 ## 图评估
