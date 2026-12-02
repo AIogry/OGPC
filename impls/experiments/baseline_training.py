@@ -749,11 +749,7 @@ def register_grouped(root, config):
         if any('Conflicting verified checkpoints' in reason for reasons in rejected.values() for reason in reasons):
             raise ValueError(f'Conflicting completed checkpoints require an explicit source choice: {rejected}')
         discovery = dict(scan=scan,rejected=rejected,selected=discovered)
-    with groups.locked(root/'registration.lock'):
-        requests = root/'requests'
-        requests.mkdir(exist_ok=True)
-        request = requests/f'request_{len(list(requests.glob("request_*"))):04d}'
-        request.mkdir()
+    with groups.submission(root) as request:
         if discovery is not None:
             write(request/'checkpoint_discovery.json',discovery)
         plan = dict(schema_version=2, dataset_identity=data, templates=templates, seeds=cfg['seeds'],
@@ -803,8 +799,6 @@ def register_grouped(root, config):
               registered_at=stamp(),source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ogpc_root(),text=True).strip(),
               files={name:sha(request/name) for name in
                                          ('config.json','training_plan.json','tasks.json','plan.md')}))
-        write(request/'request.json',dict(campaign_root=str(root),request=str(request)))
-        write(root/'active_request.json',dict(request=str(request)))
         write(request/'status.json',dict(status='registered',planned=len(tasks)))
     print(f'Registered {len(tasks)} tasks in {len(plan["groups"])} shared experiment groups at {request}',flush=True)
     return request

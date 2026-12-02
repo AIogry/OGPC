@@ -12,6 +12,31 @@ from impls.runtime.queue import Job, _completed, _fixed_gpu_slots
 
 
 class ExperimentGroups(unittest.TestCase):
+    def test_failed_registration_preserves_active_request_and_can_be_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with groups.submission(root) as first:
+                write(first/'config.json',dict(schema_version=2))
+                write(first/'protocol.json',dict(files={'config.json':sha(first/'config.json')}))
+                write(first/'tasks.json',dict(tasks=[]))
+                write(first/'status.json',dict(status='registered'))
+            with self.assertRaisesRegex(RuntimeError,'fixture input failure'):
+                with groups.submission(root) as failed:
+                    raise RuntimeError('fixture input failure')
+            self.assertEqual(read(root/'active_request.json')['request'],str(first))
+            self.assertEqual(read(failed/'status.json')['status'],'registration_failed')
+            with self.assertRaisesRegex(ValueError,'Incomplete request registration'):
+                groups.registered_request(failed)
+            with groups.submission(root) as retry:
+                write(retry/'config.json',dict(schema_version=2))
+                write(retry/'protocol.json',dict(files={'config.json':sha(retry/'config.json')}))
+                write(retry/'tasks.json',dict(tasks=[]))
+                write(retry/'status.json',dict(status='registered'))
+            self.assertEqual(retry.name,'request_0002')
+            self.assertEqual(read(root/'active_request.json')['request'],str(retry))
+            groups.campaign_index(root)
+            self.assertEqual(len(read(root/'groups.json')['incomplete_registrations']),1)
+
     def test_historical_run_cannot_become_a_new_campaign(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

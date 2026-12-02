@@ -93,13 +93,13 @@ def register_graph(root, configuration):
     from impls.evaluation.giant_tasks import prepare_configured_bank
 
     cfg=resolve(configuration)
+    os.environ.setdefault('MUJOCO_GL', 'egl')
+    os.environ.setdefault('PYOPENGL_PLATFORM', os.environ['MUJOCO_GL'])
     root=Path(root).resolve();cfg['run_root']=str(root)
     groups.ensure_campaign_root(root)
     records=graph_inventory(cfg)
     data={body:dataset_identity(Path(cfg['raw_directory']),body) for body in cfg['bodies']}
-    with groups.locked(root/'registration.lock'):
-        folder=root/'requests';folder.mkdir(exist_ok=True)
-        request=folder/f'request_{len(list(folder.glob("request_*"))):04d}';request.mkdir()
+    with groups.submission(root) as request:
         write(request/'config.json',cfg)
         bank=prepare_configured_bank(request,cfg)
         if cfg['reference_root'] is not None:
@@ -142,8 +142,6 @@ def register_graph(root, configuration):
         write(request/'protocol.json',dict(schema_version=2,study_kind='graph_evaluation',registered_at=stamp(),
             source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
             files={name:sha(request/name) for name in ('config.json','tasks.json','inventory.json','graphs.json','official_bank.json','plan.md')}))
-        write(request/'request.json',dict(campaign_root=str(root),request=str(request)))
-        write(root/'active_request.json',dict(request=str(request)))
         write(request/'status.json',dict(status='registered',planned=len(tasks),episodes=sum(t['episodes'] for t in tasks)))
     print(f'Registered {len(records)} weights and {len(tasks)} graph conditions at {request}',flush=True)
 

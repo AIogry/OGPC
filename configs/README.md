@@ -61,7 +61,7 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/configure
 └── FINDINGS.md
 ```
 
-原 seed 0 可以通过已验证的来源记录接入。`reference.json` 指向原产物，已有 checkpoint 保持可追溯。每次提交的配置、任务清单和日志保存在 `run_root/requests/request_XXXX`，任务引用对应实验组。`run_root/FINDINGS.md` 是各实验组的共同入口，`active_request.json` 标明最近一次提交。
+原 seed 0 可以通过已验证的来源记录接入。`reference.json` 指向原产物，已有 checkpoint 保持可追溯。每次提交的配置、任务清单和日志保存在 `run_root/requests/request_XXXX`，任务引用对应实验组。`run_root/FINDINGS.md` 是各实验组的共同入口，`active_request.json` 标明最近成功登记的提交。登记失败会保留目录、状态和原因，下一次登记使用新的请求编号。
 
 补 seed 时使用相同配置和 `groups_root`，通过 `prepare --seeds ...` 指定本次要运行的 seed。同一组的科学配置有内容标识，改变数据、训练配方、控制条件等设置会登记相应的新组。报告与进程数量等执行设置分别记录。
 

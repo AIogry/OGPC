@@ -29,6 +29,30 @@ def locked(path):
         yield stream
 
 
+@contextmanager
+def submission(root):
+    """Preserve failed registrations without replacing the last usable request."""
+    root = Path(root).resolve()
+    ensure_campaign_root(root)
+    with locked(root/'registration.lock'):
+        folder = root/'requests'
+        folder.mkdir(exist_ok=True)
+        numbers = [int(p.name.removeprefix('request_')) for p in folder.glob('request_*')
+                   if p.name.removeprefix('request_').isdigit()]
+        request = folder/f'request_{max(numbers, default=-1)+1:04d}'
+        request.mkdir()
+        write(request/'request.json', dict(campaign_root=str(root), request=str(request)))
+        write(request/'status.json', dict(status='registering', started=stamp()))
+        try:
+            yield request
+            registered_request(request)
+        except BaseException as error:
+            write(request/'status.json', dict(status='registration_failed', at=stamp(),
+                                             error=f'{type(error).__name__}: {error}'))
+            raise
+        write(root/'active_request.json', dict(request=str(request)))
+
+
 def register(directory, scientific, seeds, *, request):
     digest = config_identity(scientific)
     label = f"{scientific['body']}_{scientific['method']}_{digest}"
@@ -63,6 +87,9 @@ def registered_request(root):
     root=Path(root).resolve()
     if (root/'active_request.json').exists():
         root=Path(read(root/'active_request.json')['request'])
+    if not (root/'protocol.json').is_file():
+        status = read(root/'status.json') if (root/'status.json').is_file() else {}
+        raise ValueError(f'Incomplete request registration at {root}: {status}')
     protocol=read(root/'protocol.json')
     for name,digest in protocol['files'].items():
         if sha(root/name)!=digest:
@@ -138,8 +165,13 @@ def campaign_index(root):
     with locked(root/'index.lock'):
         grouped={}
         superseded=[]
+        incomplete=[]
         for request in sorted((root/'requests').glob('request_*')):
             status=request/'status.json'
+            state=read(status) if status.exists() else {}
+            if state.get('status') in ('registering','registration_failed') or not (request/'protocol.json').exists():
+                incomplete.append(dict(request=str(request), **state))
+                continue
             if status.exists() and read(status).get('status')=='superseded_before_execution':
                 superseded.append(str(request))
                 continue
@@ -154,5 +186,10 @@ def campaign_index(root):
             science=verify(group)
             state=summarize(group['path'])
             lines.append(f"| {science['body']} | {science['method']} | {ident[:12]} | {state['completed']}/{state['planned']} | [结果]({group['path']}/FINDINGS.md) |")
+        if incomplete:
+            lines.extend(('', '## 未完成的登记', ''))
+            lines.extend(f"- [{Path(row['request']).name}]({row['request']}): {row.get('error', row.get('status', 'incomplete'))}"
+                         for row in incomplete)
         (root/'FINDINGS.md').write_text('\n'.join(lines)+'\n')
-        write(root/'groups.json',dict(groups=list(grouped.values()),superseded_before_execution=superseded))
+        write(root/'groups.json',dict(groups=list(grouped.values()),superseded_before_execution=superseded,
+                                     incomplete_registrations=incomplete))
