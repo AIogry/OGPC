@@ -38,6 +38,12 @@ Simulator experiments additionally use JAX, Flax, MuJoCo and the packages listed
 
 GCBC, GCIVL, GCIQL, HIQL, CRL, QRL, OTA, CoGHP and MQE share the maintained algorithm registry. The frozen adapter preserves each checkpoint's original configuration and training identity. `vendor/teachers` retains the historical source and environment witnesses used for verification.
 
+## Configuration-driven execution
+
+The maintained training and graph-evaluation interfaces use `schema_version: 2` and the existing `baseline-study` command. Methods, bodies, seeds, graph resolution, lookahead distance, episode counts and checkpoint steps are explicit configuration values. Repeated seed submissions reference shared experiment groups. See the [configuration and execution guide](configs/README.md).
+
+The [graph evaluation configuration](configs/graph_evaluation.json) is a short engineering acceptance example. The [HIQL/CRL configuration](configs/giant_stitch_hiql_crl.json) registers the approved seed-completion batch. Input data and checkpoints are resolved from their recorded identities.
+
 ## Experiments
 
 | Question | Entry point | Configuration |
@@ -52,7 +58,7 @@ GCBC, GCIVL, GCIQL, HIQL, CRL, QRL, OTA, CoGHP and MQE share the maintained algo
 
 The implementation was synchronized from development commit `964cd582caa662cfb2e88289569c12d6393bca38`. This public repository continues its existing publication history. The previous public state is identified by `publication-before-graph-construction-20261202`.
 
-The [source mapping](experiment_records/graph_source_layout.json) verifies the original and relocated baseline implementations. The [validation summary](experiment_records/graph_migration_validation.json) records checks on 126 existing checkpoints, three rebuilt graphs, 5,400 historical episodes, 18 complete trajectory replays and 54 paired preflight episodes. Two historical source-layout tests already failed in the development baseline and remain documented in the summary.
+The [source mapping](experiment_records/graph_source_layout.json) verifies the original and relocated baseline implementations. The [validation summary](experiment_records/graph_migration_validation.json) records checks on 126 existing checkpoints, three rebuilt graphs, 5,400 historical episodes, 18 complete trajectory replays and 54 paired preflight episodes. The historical source-layout limitations and their original checks remain documented in that migration summary. The first project rectification subsequently tests the frozen-layout contract with isolated fixtures and retains the archived numerical update comparison.
 
 The public repository contains source, configurations and selected aggregate evidence. Raw datasets, pretrained checkpoints and full rollout ledgers are external inputs. Set `OGPC_BASELINE_ARTIFACTS` to your compatible historical result archive when required by a protocol.
 

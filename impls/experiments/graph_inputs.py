@@ -9,6 +9,7 @@ from impls.graphs.paths import canonical_paths, recover_path, read_route
 from impls.data.episodes import episode_layout
 from impls.utils.numeric import statistics
 from impls.runtime.artifacts import baseline_artifact, read, sha, write
+from impls.runtime.groups import config_identity, locked
 STITCH_DIMS = {'point': (2, 2), 'ant': (29, 8), 'humanoid': (69, 21)}
 STITCH_GRAPH_FILES = tuple(f'data_graph/{name}' for name in (
     'graph.npz', 'representatives.npy', 'distance_by_goal.npy', 'next_by_goal.npy'))
@@ -28,17 +29,17 @@ def _stitch_input(root, body):
     return cfg, raw
 
 
-def _verify_route_samples(routes, obs, terminals):
+def _verify_route_samples(routes, obs, terminals, lookahead=4.):
     rng = np.random.default_rng(20261124)
     starts = rng.choice(np.flatnonzero(~terminals), 256, replace=False)
     pairs = np.vstack((np.column_stack((starts, starts + 1)), rng.integers(len(obs), size=(256, 2))))
     states, goals = obs[pairs[:, 0]], obs[pairs[:, 1]]
     graph = routes.graph
     outside = obs[[0]].copy()
-    outside[0, :2] = graph.nodes.min(axis=0) - 10
+    outside[0, :2] = graph.nodes.min(axis=0) - 2*(graph.bin_width+graph.attach_limit)
     states, goals = (np.concatenate((states, outside, goals[:1], outside, goals[:1])),
                      np.concatenate((goals, goals[:1], outside, outside, goals[:1])))
-    commands, info = routes.commands(states, goals)
+    commands, info = routes.commands(states, goals,lookahead=lookahead)
     if (np.any(info['start_status'][:len(pairs)]) or np.any(info['goal_status'][:len(pairs)])
             or np.any(info['fallback'][:len(starts)])
             or not np.array_equal(info['start_status'][-4:], [2, 0, 2, 0])
@@ -50,16 +51,16 @@ def _verify_route_samples(routes, obs, terminals):
         path = recover_path(graph.hop[v], u, v) if min(u, v) >= 0 else ()
         command, node, span = goal, -1, 0.
         if len(path):
-            _, node, span, _ = read_route(state[:2], goal[:2], path, graph.nodes)
+            _, node, span, _ = read_route(state[:2], goal[:2], path, graph.nodes,lookahead=lookahead)
             if node != v:
                 command = routes.representatives[node]
         if (not np.array_equal(command, commands[k]) or info['landmark_node'][k] != node
                 or bool(info['fallback'][k]) != (not len(path))
                 or abs(span-info['route_span_m'][k]) > 1e-5):
             raise ValueError('Scalar route verification differs from batched Giant-Stitch lookup')
-    empty = .5 * (np.argwhere(graph.lookup < 0) + graph.lower) + .25
+    empty = graph.bin_width * (np.argwhere(graph.lookup < 0) + graph.lower + .5)
     distance, nearest = graph.tree.query(empty)
-    near = np.flatnonzero(distance <= 1)
+    near = np.flatnonzero(distance <= graph.attach_limit)
     if len(near):
         attached = obs[[0]].copy()
         attached[0, :2] = empty[near[0]]
@@ -147,8 +148,10 @@ def _prepare_stitch_graph(folder, body, cfg, raw):
     starts, ends, _ = episode_layout(terminals)
     if len(ends) != raw['episodes'] or (ends-starts).sum() != raw['transitions']:
         raise ValueError('Stitch training records disagree with the registered episode boundaries')
-    graph = _build_edges(obs, terminals)
-    _verify_edges(graph, obs, terminals)
+    width = cfg['graph_bin_m']
+    attachment = cfg['attach_limit_m']
+    graph = _build_edges(obs, terminals,width)
+    _verify_edges(graph, obs, terminals,width)
     n = len(graph['nodes'])
     data = folder/'data_graph'
     data.mkdir()
@@ -163,9 +166,9 @@ def _prepare_stitch_graph(folder, body, cfg, raw):
     finite_pairs = int(np.isfinite(distance).sum())
     del distance, hops
     routes = RouteGraph.__new__(RouteGraph)
-    routes._load(folder)
-    verification = _verify_route_samples(routes, obs, terminals)
-    history = _historical_point_graph(cfg, raw, graph, routes, obs) if body == 'point' else None
+    routes._load(folder,bin_width=width,attach_limit=attachment)
+    verification = _verify_route_samples(routes, obs, terminals,cfg['lookahead_m'])
+    history = _historical_point_graph(cfg, raw, graph, routes, obs) if body == 'point' and width == .5 and attachment == 1. else None
     components, labels = connected_components(csr_matrix((costs, (a, b)), shape=(n, n)),
                                               directed=True, connection='strong')
     summary = {'body': body, 'experiment': cfg['study_kind'], 'training_file': raw,
@@ -173,11 +176,14 @@ def _prepare_stitch_graph(folder, body, cfg, raw):
                'episode_transition_lengths': statistics(ends-starts),
                'excluded_reset_transitions': len(ends)-1, 'nodes': n, 'directed_edges': len(a),
                'strong_components': components, 'largest_strong_component_nodes': int(np.bincount(labels).max()),
-               'finite_directed_pairs': finite_pairs, 'max_edge_m': float(costs.max()),
-               'independently_witnessed_edges': len(a), 'graph_bin_m': .5, 'attach_limit_m': 1, 'lookahead_m': 4,
+               'finite_directed_pairs': finite_pairs, 'max_edge_m': float(costs.max(initial=0)),
+               'independently_witnessed_edges': len(a), 'graph_bin_m': width, 'attach_limit_m': attachment, 'lookahead_m': cfg['lookahead_m'],
                'tie_rule': 'Smallest original observation row for representative ties. Directed SciPy Dijkstra on sorted reverse CSR.',
                'verification': verification, 'point_historical_comparison': history,
                'files': {name: sha(folder/name) for name in STITCH_GRAPH_FILES}}
+    if cfg.get('schema_version') == 2:
+        summary['validation_readout'] = dict(lookahead_m=summary.pop('lookahead_m'),
+                                             attach_limit_m=summary.pop('attach_limit_m'))
     write(folder/'summary.json', summary)
     return summary
 
@@ -219,3 +225,36 @@ def load_stitch_graph(root, body):
         raise ValueError(f'Giant-Stitch {body} graph cached array dimensions differ')
     routes.identity = sha(manifest)
     return routes
+
+
+def prepare_variant(cache_root, body, condition, raw):
+    """Cache only the construction settings; control distances belong to evaluations."""
+    import inspect
+    from impls.graphs import empirical, paths
+    from impls.data import episodes
+
+    construction = dict(body=body,training_sha256=raw['sha256'],graph_bin_m=float(condition['graph_bin_m']),
+                        representative='nearest observed XY to within-bin observation mean, then earliest row',
+                        edges='observed nonterminal directed transitions',cost='representative Euclidean distance',
+                        implementation={module.__name__:sha(inspect.getfile(module))
+                                        for module in (empirical,paths,episodes)},builder_sha256=sha(__file__))
+    ident = config_identity(construction)
+    root = Path(cache_root)/body/ident
+    with locked(root.parent/(ident+'.lock')):
+        if not root.exists():
+            with tempfile.TemporaryDirectory(dir=root.parent,prefix='.graph-') as temporary:
+                folder=Path(temporary)/'graph';folder.mkdir()
+                # This fixed probe is graph validation; actual controls are recorded by each condition.
+                settings=dict(schema_version=2,study_kind='graph_evaluation',graph_bin_m=construction['graph_bin_m'],
+                              attach_limit_m=1.,lookahead_m=4.)
+                _prepare_stitch_graph(folder,body,settings,raw)
+                write(folder/'construction.json',construction)
+                folder.rename(root)
+        if read(root/'construction.json') != construction:
+            raise ValueError('Cached graph construction identity changed')
+        summary=read(root/'summary.json')
+        if (summary['graph_bin_m'] != construction['graph_bin_m'] or summary['training_file']['sha256'] != raw['sha256']
+                or any(sha(root/name)!=digest for name,digest in summary['files'].items())):
+            raise ValueError(f'Cached graph files changed: {root}')
+    return dict(path=str(root.resolve()),construction_id=ident,graph_bin_m=construction['graph_bin_m'],
+                summary_sha256=sha(root/'summary.json'),construction_sha256=sha(root/'construction.json'))

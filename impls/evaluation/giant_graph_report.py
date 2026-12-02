@@ -19,6 +19,186 @@ GRAPH_DIAGNOSTICS = ('initial_graph_reachable', 'graph_fallback_steps', 'graph_f
                      'graph_waypoint_steps', 'graph_waypoint_switches', 'graph_command_switches',
                      'graph_waypoint_route_span_sum_m', 'graph_waypoint_euclidean_span_sum_m',
                      'graph_normal_final_goal_steps')
+
+
+def configured_evaluation(task, receipt):
+    """Load one condition using its registered cohort and actual physical budget."""
+    from impls.evaluation.baseline_campaign_report import Evaluation, key_for
+    from impls.runtime import groups
+
+    groups.verify(task['group'])
+    result=receipt['result']
+    source=Path(result['execution_source'])
+    if sha(source/'manifest.json')!=result['execution_manifest_sha256']:
+        raise ValueError('Evaluation source manifest differs from its receipt')
+    scientific=groups.verify(task['group'])
+    if any(sha(source/name)!=digest for name,digest in scientific['implementation'].items()):
+        raise ValueError('Executed source differs from the declared scientific implementation')
+    for path,digest in receipt['files'].items():
+        if sha(path)!=digest:
+            raise ValueError(f'Configured evaluation artifact changed: {path}')
+    origin,_=groups.registered_request(result['request'])
+    summary_path=Path(result['summary']);summary=read(summary_path)
+    spec={k:v for k,v in task['condition'].items() if k!='id'}
+    actual={k:v for k,v in summary['condition_spec'].items() if k!='id'}
+    if (spec!=actual or summary['preflight'] or summary['checkpoint_sha256']!=task['model']['checkpoint_sha256']
+            or summary['protocol_sha256']!=sha(origin/'protocol.json')):
+        raise ValueError('Actual controller, checkpoint or protocol differs from its registered condition')
+    ledger=summary_path.parent/'records.json'
+    if sha(ledger)!=summary['records_sha256'] or sha(summary_path.parent/'trajectories.npz')!=summary['trajectory_sha256']:
+        raise ValueError('Configured evaluation ledger or trajectory changed')
+    rows=sorted(read(ledger),key=lambda row:key_for(row,'official'))
+    keys=[key_for(row,'official') for row in rows]
+    bank=read(origin/'official_bank.json')
+    cohort=bank['cohorts'][task['body']+'maze/official']
+    cohort_file=origin/cohort['file']
+    if (summary['bank_sha256']!=sha(origin/'official_bank.json') or summary['cohort_sha256']!=cohort['sha256']
+            or sha(cohort_file)!=cohort['sha256'] or sha(cohort_file.with_suffix('.npz'))!=cohort['physics_sha256']):
+        raise ValueError('Registered physical task-bank fingerprints changed')
+    expected=read(origin/cohort['file'])
+    expected=sorted(expected,key=lambda row:key_for(row,'official'))
+    if (len(rows)!=task['episodes'] or len(rows)!=summary['episodes'] or len(set(keys))!=len(keys)
+            or keys!=[key_for(row,'official') for row in expected]
+            or (summary['max_episode_steps'],summary['radius'],summary['step_seconds'])!=
+               (cohort['cap'],cohort['radius'],cohort['step_seconds'])):
+        raise ValueError('Actual cases, denominator or control budget differ from the registered cohort')
+    for row,case in zip(rows,expected):
+        if any(row[field]!=case[field] for field in ('initial_state','goal','physical_goal','env_seed','actor_seed')):
+            raise ValueError('Actual case differs from its frozen physical reset or random streams')
+        if row['paired_physics_sha256']!=case['integration_sha256']:
+            raise ValueError('Physical initial-state fingerprint changed')
+    view=Evaluation(origin,task['model'],'official',dict(records=str(ledger)),summary,rows,keys)
+    replay=replay_trajectory(view,cohort['cap']*cohort['step_seconds'],result.get('reused',False),motion_diagnostics=True)
+    graph={}
+    if task['graph']:
+        representatives=np.load(Path(task['graph']['path'])/'data_graph/representatives.npy',mmap_mode='r')
+        graph=graph_replay(view,task['graph']['summary_sha256'],task['condition']['lookahead_m'],representatives)
+        _recompute_configured_commands(task,view)
+    if sum(row['native_success'] for row in replay.values())!=summary['successes']:
+        raise ValueError('Independent success count differs from the saved summary')
+    return view,replay,graph
+
+
+def _recompute_configured_commands(task, view):
+    """Re-query every recorded physical XY, catching a parameter ignored by the rollout."""
+    from impls.graphs.empirical import load_variant
+
+    routes=load_variant(task['graph'],task['condition'])
+    folder=Path(view.result['records']).parent
+    raw_rows=read(folder/'records.json')
+    with np.load(folder/'trajectories.npz') as physical,np.load(folder/'graph_trace.npz') as recorded:
+        for i,row in enumerate(raw_rows):
+            start,end=physical['action_offsets'][i:i+2]
+            begin=physical['observation_offsets'][i]
+            for offset in range(0,end-start,256):
+                size=min(256,end-start-offset)
+                states=np.zeros((size,len(row['goal'])),np.float64)
+                states[:,:2]=physical['physical_xy'][begin+offset:begin+offset+size]
+                goals=np.broadcast_to(np.asarray(row['goal']),states.shape)
+                _,expected=routes.commands(states,goals,lookahead=task['condition']['lookahead_m'])
+                reason=np.where(expected['landmark_node']==expected['goal_node'],1,0).astype(np.uint8)
+                reason[expected['no_path']]=4;reason[expected['goal_status']==2]=3;reason[expected['start_status']==2]=2
+                expected['reason']=reason
+                expected['landmark_node']=np.where(reason!=0,-1,expected['landmark_node'])
+                selected=slice(start+offset,start+offset+size)
+                for key in ('start_node','goal_node','landmark_node','start_status','goal_status','reason'):
+                    if not np.array_equal(expected[key],recorded[key][selected]):
+                        raise ValueError(f'Executed graph decisions differ from configured parameters: {key}')
+                if not np.allclose(expected['route_span_m'],recorded['route_span_m'][selected],rtol=0,atol=1e-10):
+                    raise ValueError('Executed landmark distance differs from configured query')
+
+
+def _match_configured(evaluations):
+    first=evaluations[0]
+    for current in evaluations[1:]:
+        if first.keys!=current.keys or first.summary['cohort_sha256']!=current.summary['cohort_sha256']:
+            raise ValueError('Configured conditions have different paired cases')
+        for left,right in zip(first.rows,current.rows):
+            if any(left[key]!=right[key] for key in ('initial_state','goal','physical_goal','env_seed','actor_seed','paired_physics_sha256')):
+                raise ValueError('Configured conditions have different physical states or random streams')
+
+
+def configured_report(root):
+    from impls.runtime import groups
+    from impls.evaluation.baseline_campaign_report import pair_rates, pair_intervals, task_draws
+    from impls.evaluation.statistics import write_csv
+
+    root,cfg=groups.registered_request(root)
+    tasks=read(root/'tasks.json')['tasks']
+    scores=[];episodes=[];views={};failures=[]
+    for task in tasks:
+        path=root/'task_results'/('__'.join(('eval-graph',task['id']))+'.json')
+        if not path.exists():
+            failures.append(dict(task=task['id'],reason='missing result receipt'))
+            continue
+        receipt=read(path)
+        view,replay,graph=configured_evaluation(task,receipt)
+        key=(task['body'],task['method'],task['seed'],task['condition']['id'])
+        views[key]=view
+        record=dict(body=task['body'],method=task['method'],seed=task['seed'],condition=task['condition']['id'],
+                    episodes=len(view.rows),successes=sum(row['native_success'] for row in replay.values()),
+                    checkpoint_sha256=task['model']['checkpoint_sha256'],checkpoint_step=task['model']['updates'],
+                    reused=receipt['result'].get('reused',False),summary=receipt['result']['summary'],
+                    **{k:v for k,v in task['condition'].items() if k not in ('id','controller')})
+        scores.append(record)
+        for pair_id,row in replay.items():
+            episodes.append(dict(body=task['body'],method=task['method'],seed=task['seed'],condition=task['condition']['id'],
+                                 task=pair_id[0],episode=pair_id[1],success=row['native_success'],steps=row['steps'],
+                                 **{name:row[name] for name in ('env_seed','actor_seed','physics_sha256')},
+                                 **graph.get(pair_id,{})))
+    pairs=[];by_task=[];seed_summary=[]
+    left_id,right_id=cfg['primary_comparison']
+    for body in cfg['bodies']:
+        for method in cfg['methods']:
+            left_all=[];right_all=[];seeds=[];reference=None
+            for seed in cfg['seeds']:
+                left=views.get((body,method,seed,left_id));right=views.get((body,method,seed,right_id))
+                if left is None or right is None:
+                    continue
+                _match_configured([left,right])
+                if reference is not None:_match_configured([reference,left])
+                reference=left
+                draws=task_draws(left,cfg)
+                rates=pair_rates(left.success,right.success,names=('left','right'))
+                intervals,_=pair_intervals(left.success,right.success,draws,names=('left','right'))
+                pairs.append(dict(body=body,method=method,seed=seed,left=left_id,right=right_id,**rates,**intervals))
+                for task_id in sorted({row['task'] for row in left.rows}):
+                    indices=np.array([i for i,row in enumerate(left.rows) if row['task']==task_id])
+                    rng=np.random.default_rng(np.random.SeedSequence([cfg['bootstrap_seed'],task_id]))
+                    sample=rng.integers(len(indices),size=(cfg['bootstrap_replicates'],len(indices)))
+                    a,b=left.success[indices],right.success[indices]
+                    rates=pair_rates(a,b,names=('left','right'))
+                    intervals,_=pair_intervals(a,b,sample,names=('left','right'))
+                    by_task.append(dict(body=body,method=method,seed=seed,task=task_id,left=left_id,right=right_id,**rates,**intervals))
+                left_all.append(left.success);right_all.append(right.success);seeds.append(seed)
+            if seeds:
+                a,b=np.stack(left_all),np.stack(right_all)
+                rates=pair_rates(a,b,names=('left','right'))
+                intervals,_=pair_intervals(a,b,task_draws(reference,cfg),names=('left','right'))
+                seed_summary.append(dict(body=body,method=method,seeds=seeds,left=left_id,right=right_id,**rates,**intervals))
+    analysis=root/'analysis';analysis.mkdir(exist_ok=True)
+    for name,rows in [('conditions',scores),('paired',pairs),('by_task',by_task),('seed_summary',seed_summary),('episodes',episodes)]:
+        write_csv(analysis/(name+'.csv'),rows)
+    reused=sum(row['episodes'] for row in scores if row['reused'])
+    total=sum(row['episodes'] for row in scores)
+    summary=dict(status='completed' if not failures else 'incomplete',planned_conditions=len(tasks),
+                 completed_conditions=len(scores),planned_episodes=sum(t['episodes'] for t in tasks),
+                 episodes=total,new_episodes=total-reused,reused_episodes=reused,failures=failures,
+                 primary_comparison=cfg['primary_comparison'],source_receipts=len(scores))
+    write(analysis/'independent_replay.json',dict(passed=not failures,**summary))
+    lines=['# 图条件配对评估','',f'已完成 {len(scores)}/{len(tasks)} 个条件，共 {total} 回合。',
+           f'主要比较为 {left_id} 减去 {right_id}。新增 {total-reused} 回合，复用 {reused} 回合。','',
+           '| 身体 | 方法 | Seed | 左条件成功 | 右条件成功 | 配对差（百分点） | 95% 区间 | 救回 / 损害 |',
+           '|---|---|---:|---|---|---:|---|---|']
+    for row in pairs:
+        n=row['episodes']
+        lines.append(f"| {row['body']} | {row['method']} | {row['seed']} | {row['left_successes']}/{n} | {row['right_successes']}/{n} | {row['delta_pp']:+.2f} | [{row['ci_lo_pp']:+.2f}, {row['ci_hi_pp']:+.2f}] | {row['rescued']} / {row['harmed']} |")
+    lines+=['','区间在每个官方任务内配对重采样。跨训练 seed 汇总共享同一题目的抽样，条件于已登记的训练 seed。',
+            '[逐条件结果](analysis/conditions.csv) · [逐任务配对](analysis/by_task.csv) · [跨 seed 汇总](analysis/seed_summary.csv) · [逐回合复算](analysis/episodes.csv)']
+    (root/'FINDINGS.md').write_text('\n'.join(lines)+'\n')
+    write(root/'status.json',summary)
+    groups.campaign_index(read(root/'request.json')['campaign_root'])
+    return summary
 OFFICIAL_KEYS = [(task, episode) for task in range(1, 6) for episode in range(660, 680)]
 INTERFACE_DIMS = {'point': (2, 2), 'ant': (29, 8), 'humanoid': (69, 21)}
 
@@ -75,7 +255,8 @@ def graph_replay(ev, graph_hash, lookahead, representatives=None):
     rows = read(ledger)
     trace = ledger.parent/ev.summary['graph_trace']
     if (sha(trace) != ev.summary['graph_trace_sha256'] or ev.summary['graph_manifest_sha256'] != graph_hash or
-            tuple(ev.summary['graph_reason_codes']) != GRAPH_REASONS or ev.summary['loaded_checkpoint_steps'] != 1_000_000):
+            tuple(ev.summary['graph_reason_codes']) != GRAPH_REASONS
+            or ev.summary['loaded_checkpoint_steps'] != ev.record.get('updates',1_000_000)):
         raise ValueError(f'Recorded graph or per-step graph trace differs at {ledger}')
     names = ('start_node', 'goal_node', 'start_status', 'goal_status', 'landmark_node',
              'route_span_m', 'euclidean_span_m', 'reason')

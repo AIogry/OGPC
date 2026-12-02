@@ -58,6 +58,17 @@ def _gpu_devices():
 
 
 def _fixed_gpu_slots(cfg, count):
+    if 'gpu_slots' in cfg:
+        slots = cfg['gpu_slots']
+        devices = {dev['gpu_uuid']:dev['physical_gpu'] for dev in _gpu_devices()}
+        if len(slots) != count or len({(s['gpu_uuid'],s['slot']) for s in slots}) != count:
+            raise ValueError('GPU slots must have distinct device/slot identities')
+        if any(devices.get(s['gpu_uuid']) != s['physical_gpu'] for s in slots):
+            raise ValueError('Physical GPU mapping changed')
+        fds = cfg.get('_device_lock_fds', {})
+        if any(s['gpu_uuid'] not in fds for s in slots):
+            raise ValueError('Shared GPU slots require a held device ownership lock')
+        return {cfg['cpu_workers']+i:dict(s,device_lock_fd=fds[s['gpu_uuid']]) for i,s in enumerate(slots)}
     if 'gpu_uuids' not in cfg:
         return {}
     uuids = cfg['gpu_uuids']
@@ -123,10 +134,12 @@ def invoke(root,source,job,slot,cores,cfg,gpu=None):
     folder.mkdir(parents=True,exist_ok=True)
     with (folder/'worker.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        if (folder/'completed.json').exists():
+        if _completed(root,job,cfg):
             return
         if gpu is None:
             run_process(root,source,job,slot,cores,cfg,folder)
+        elif 'device_lock_fd' in gpu:
+            run_process(root,source,job,slot,cores,cfg,folder,gpu=gpu,gpu_fd=gpu['device_lock_fd'])
         else:
             with gpu_lock(gpu['gpu_uuid'],hold_inherited=True) as gpu_fd:
                 run_process(root,source,job,slot,cores,cfg,folder,gpu=gpu,gpu_fd=gpu_fd)
@@ -172,7 +185,26 @@ def run_process(root,source,job,slot,cores,cfg,folder,*,gpu=None,gpu_fd=None):
         raise RuntimeError(f'{job.name} exited {result}. See {attempt}/stdout.log')
     if gpu is not None and set(info['observed_gpu_uuids']) - {accelerator}:
         raise RuntimeError(f'{job.name} reached an unexpected GPU: {info["observed_gpu_uuids"]}')
-    write(folder/'completed.json',dict(at=stamp(),attempt=attempt.name))
+    files = {}
+    if cfg.get('schema_version') == 2:
+        receipt = root/'task_results'/(job.name+'.json')
+        files = {str(receipt):sha(receipt),**read(receipt)['files']}
+        if any(sha(path) != expected for path,expected in files.items()):
+            raise ValueError(f'Worker receipt does not match its artifacts: {job.name}')
+    write(folder/'completed.json',dict(at=stamp(),attempt=attempt.name,files=files))
+
+
+def _completed(root, job, cfg):
+    path = root/'workers'/job.name/'completed.json'
+    if not path.exists():
+        return False
+    if cfg.get('schema_version') != 2:
+        return True
+    try:
+        files = read(path)['files']
+        return bool(files) and all(sha(name)==expected for name,expected in files.items())
+    except (OSError,ValueError,KeyError):
+        return False
 
 
 def run_wave(root,source,plan,cfg,name):
@@ -189,7 +221,7 @@ def run_wave(root,source,plan,cfg,name):
         slots=[spread(cfg['cpu_core_offset']+i*c,c) for i in range(n)]+[spread(i*a,a) for i in range(g)]
     else:
         slots=[cpus[i::n+g][:cfg['cpu_cores_per_worker']] or cpus[:1] for i in range(n+g)]
-    done={j.name for j in plan if (root/'workers'/j.name/'completed.json').exists()}
+    done={j.name for j in plan if _completed(root,j,cfg)}
     active={}
     failures={}
     with ThreadPoolExecutor(n+g) as pool:

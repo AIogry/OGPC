@@ -1,17 +1,78 @@
-# OGPC 实验配置
+# OGPC 实验配置与运行
 
-当前研究入口为 `python scripts/ogpc.py baseline-study`。配置固定研究问题对应的身体、方法、训练 seed、数据域、图规则、配对题库、运行根和设备预算。
+日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py baseline-study`。使用项目的 Python 3.11 数值环境。在本机可激活 `brain_nav`。
+
+## 当前配置
 
 | 配置 | 用途 |
 |---|---|
-| `giant_stitch_exact_g4.json` | 三身体九方法的 seed 0 直达与精确图配对 |
-| `giant_stitch_exact_g4_three_seeds.json` | 相同题库与图的多 seed 扩展 |
-| `giant_stitch_scale_extension.json` | Giant 上三档尺度配对 |
-| `giant_stitch_baselines_seed12.json` | 已完成的 18 项基线补训配方 |
-| `ant_stitch_handoff_radius.json` | 图接缝与串联诊断 |
-| `ant_local_policy_range.json` | 局部策略适用范围 |
-| `giant_stitch_segment_recurrence.json` | 原始轨迹片段复现统计 |
+| [giant_stitch_hiql_crl.json](giant_stitch_hiql_crl.json) | HIQL／CRL 三身体 seed 1、2 的百万步补训，物理 GPU1 双进程 |
+| [graph_evaluation.json](graph_evaluation.json) | 配置贯通的工程验收示例，五方法、三身体、少量回合和短时限 |
 
-已有配置属于各自登记协议。新研究使用新的运行根，在计划中说明相对 EXACT_G4 的科学变化。登记后的源码、输入身份和结果由运行根保存。
+这两份配置使用 `schema_version: 2`。其他日期实验的配置保留各自历史协议，已有运行按其冻结版本复核。
 
-此前蒸馏、续训及导航学习配置仍供 [历史实现](../impls/legacy/README.md) 复现使用。完整研究索引见[项目交接](../docs/PROJECT_HANDOFF.md)，各目录职责见[源码说明](../docs/OGPC_SOURCES.md)。
+## 训练
+
+以下命令会执行真实预检或训练，应先核对配置中的输入、设备和输出位置。
+
+```bash
+python scripts/ogpc.py baseline-study preflight --config configs/giant_stitch_hiql_crl.json
+python scripts/ogpc.py baseline-study prepare --config configs/giant_stitch_hiql_crl.json --seeds 1 2
+python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/giant_stitch_hiql_crl --phase train
+python scripts/ogpc.py baseline-study status --root impls/exp/baseline/giant_stitch_hiql_crl
+python scripts/ogpc.py baseline-study report --root impls/exp/baseline/giant_stitch_hiql_crl
+```
+
+`preflight` 验证输入、分批 seed、同卡进程数、保存、停止恢复和原训练实现的一致性。正式训练使用验收回执指向的源码副本。每次执行保留完整命令、运行库、设备和源码证据。
+
+训练配方由 `training_parent` 指定的已核验模板提供。`training_overrides` 可明确指定更新预算、保存及评估周期，`agent_overrides` 可覆盖模板中已有的算法参数。未知字段、错误类型和不合法的预算会在启动任务前报错。数据、模板和实际保存的参数会再次核对。
+
+## 图评估
+
+```bash
+python scripts/ogpc.py baseline-study prepare --config configs/graph_evaluation.json
+python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/configured_graph_evaluation --phase preflight
+python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/configured_graph_evaluation
+python scripts/ogpc.py baseline-study report --root impls/exp/baseline/configured_graph_evaluation
+```
+
+`methods`、`bodies`、`seeds` 定义权重清单。`conditions` 定义每个控制条件，`primary_comparison` 按“左条件减右条件”指定主要比较。图条件使用 `controller: exact_graph`，并明确填写 `graph_bin_m`、`lookahead_m` 和 `attach_limit_m`。直达条件使用 `controller: native`。
+
+`weight_inventories` 指定现有权重清单，`checkpoint_step` 指定实际加载步数。`episodes_per_task`、`episode_start`、`task_seed` 和 `max_steps` 决定任务及预算。图评估使用 CPU，成功判定沿用官方环境，时限可设置到官方上限以内。统计使用 `bootstrap_seed` 和 `bootstrap_replicates`。
+
+图缓存依据身体、训练文件内容、网格规则和构图实现标识。同一张图可以用于多个路标距离。每个回合记录实际控制参数、图和权重身份。报告从物理轨迹复算成功，并按实际状态逐步重新查询图，核对执行时的路标。
+
+## 分批补 seed 与结果位置
+
+一份科学配置对应一个稳定实验组。训练 seed 清单单独登记，补 seed 时程序会找到原来的组。`groups_root` 默认为 `impls/exp/baseline/experiment_groups`。
+
+```text
+<groups_root>/<身体>_<方法>_<配置编号>/
+├── config.json
+├── tasks.json
+├── seed_000/
+│   ├── result.json
+│   └── attempt_000/
+├── seed_001/
+├── seed_002/
+├── status.json
+└── FINDINGS.md
+```
+
+原 seed 0 可以通过已验证的来源记录接入。`reference.json` 指向原产物，已有 checkpoint 保持可追溯。每次提交的配置、任务清单和日志保存在 `run_root/requests/request_XXXX`，任务引用对应实验组。`run_root/FINDINGS.md` 是各实验组的共同入口，`active_request.json` 标明最近一次提交。
+
+补 seed 时使用相同配置和 `groups_root`，通过 `prepare --seeds ...` 指定本次要运行的 seed。同一组的科学配置有内容标识，改变数据、训练配方、控制条件等设置会登记相应的新组。报告与进程数量等执行设置分别记录。
+
+| `mode` | 行为 |
+|---|---|
+| `resume` | 核验已完成结果，有有效断点时接续，缺少产物时执行对应任务 |
+| `reuse` | 只接受已经通过核验的完成产物，缺失或损坏时明确报错 |
+| `fresh` | 新提交在相同 seed 目录下建立新的 attempt，保留旧尝试 |
+
+重复执行同一个已完成提交会核验并返回结果。明确重跑时，先用 `prepare --mode fresh` 创建新提交。中途停止的工程验收可使用 `stop_after_step`，总训练预算仍由 `train_steps` 指定。
+
+## 冻结与复核
+
+登记后的配置、任务和输入身份固定保存。运行进程使用独立源码副本。恢复会核对产物哈希、算法、数据、seed、步数和必要的优化器／随机流状态。观察训练时结合状态页、真实进程和日志，周期评估阶段的 GPU 利用率可以降低。
+
+完整研究安排见[项目交接](../docs/PROJECT_HANDOFF.md)，源码职责见[源码说明](../docs/OGPC_SOURCES.md)，本次验收要求见[第一次项目整改方案](../docs/project-management/第一次项目整改_2026-12-02.md)。

@@ -50,13 +50,13 @@ def training_inventory(root):
             if p.is_file() and training_file(str(p.relative_to(root)))}
 
 
-def verify_files(root, expected, *, exact_training=False, allowed_additions=()):
+def verify_files(root, expected, *, exact_training=False, allowed_additions=(), require_migration=False):
     root = Path(root)
     layout = None
     migrated = []
     for name, sha in expected.items():
         p = source_path(root, name)
-        if p.is_file() and digest(p) == sha:
+        if not require_migration and p.is_file() and digest(p) == sha:
             continue
         if layout is None:
             layout_path = root / LAYOUT
@@ -101,7 +101,12 @@ def equivalent_data_contract(previous, requested, root):
     if set(new_code) != set(names.values()):
         return False
     try:
-        verify_files(root, {'impls/round1/' + name: sha for name, sha in old_code.items()})
-        return all(digest(Path(root) / 'impls/utils' / name) == sha for name, sha in new_code.items())
-    except ValueError:
+        verify_files(root, {'impls/round1/' + name: sha for name, sha in old_code.items()},require_migration=True)
+        layout=json.loads((Path(root)/LAYOUT).read_text())
+        for previous_name,current_name in names.items():
+            target=layout['mappings']['impls/round1/'+previous_name]['path']
+            if not target or digest(source_path(root,target))!=new_code[current_name]:
+                return False
+        return True
+    except (ValueError,KeyError,OSError):
         return False

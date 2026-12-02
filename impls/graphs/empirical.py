@@ -1,14 +1,20 @@
 """Empirical XY graph lookup and observed directed-edge construction."""
 from pathlib import Path
+import math
 import numpy as np
 from scipy.spatial import cKDTree
 from impls.graphs.paths import map_observations
+from impls.runtime.artifacts import read, sha
 
 class EmpiricalGraph:
-    def __init__(self,root):
+    def __init__(self,root, *, bin_width=.5, attach_limit=1.):
+        if not math.isfinite(bin_width) or bin_width <= 0 or not math.isfinite(attach_limit) or attach_limit <= 0:
+            raise ValueError('Graph width and attachment limit must be finite and positive')
+        self.bin_width = float(bin_width)
+        self.attach_limit = float(attach_limit)
         folder = Path(root)/'data_graph'
         with np.load(folder/'graph.npz') as data:
-            self.nodes=data['nodes']; self.bins=data['node_bins']; self.max_edge=float(data['edge_cost'].max())
+            self.nodes=data['nodes']; self.bins=data['node_bins']; self.max_edge=float(data['edge_cost'].max(initial=0))
         self.distance=np.load(folder/'distance_by_goal.npy',mmap_mode='r')
         self.hop=np.load(folder/'next_by_goal.npy',mmap_mode='r')
         self.tree=cKDTree(self.nodes)
@@ -16,9 +22,10 @@ class EmpiricalGraph:
         self.lookup[tuple((self.bins-self.lower).T)]=np.arange(len(self.nodes))
 
 
-    def attach(self, xy, limit=1.):
+    def attach(self, xy, limit=None):
+        limit = self.attach_limit if limit is None else limit
         xy=np.asarray(xy)
-        bins=np.floor(xy/.5).astype(np.int64); inside=np.all((bins>=self.lower)&(bins<=self.upper),axis=1)
+        bins=np.floor(xy/self.bin_width).astype(np.int64); inside=np.all((bins>=self.lower)&(bins<=self.upper),axis=1)
         ids=np.full(len(xy),-1,np.int32); ids[inside]=self.lookup[tuple((bins[inside]-self.lower).T)]
         status=np.zeros(len(xy),np.uint8)  # 0 actual bin, 1 nearest accepted, 2 unavailable
         empty=np.flatnonzero(ids<0)
@@ -54,11 +61,11 @@ class EmpiricalGraph:
 class RouteGraph:
     """Geometry and all-pairs distances stay in XY. Commands retain full observations."""
 
-    def __init__(self, root, body):
-        self._load(Path(root) / 'inputs' / body)
+    def __init__(self, root, body, *, bin_width=.5, attach_limit=1.):
+        self._load(Path(root) / 'inputs' / body,bin_width=bin_width,attach_limit=attach_limit)
 
-    def _load(self, inputs):
-        self.graph = EmpiricalGraph(inputs)
+    def _load(self, inputs, *, bin_width=.5, attach_limit=1.):
+        self.graph = EmpiricalGraph(inputs,bin_width=bin_width,attach_limit=attach_limit)
         self.representatives = np.load(inputs / 'data_graph/representatives.npy', mmap_mode='r')
         if not np.array_equal(self.representatives[:, :2], self.graph.nodes):
             raise ValueError('XY and full observation representatives differ')
@@ -82,9 +89,11 @@ class RouteGraph:
         }
 
 
-def _build_edges(states, terminals):
+def _build_edges(states, terminals, bin_width=.5):
+    if not math.isfinite(bin_width) or bin_width <= 0:
+        raise ValueError('Graph width must be finite and positive')
     xy = states[:, :2]
-    boxes, inverse, counts = np.unique(np.floor(xy / .5).astype(np.int32), axis=0,
+    boxes, inverse, counts = np.unique(np.floor(xy / bin_width).astype(np.int32), axis=0,
                                        return_inverse=True, return_counts=True)
     inverse = inverse.reshape(-1)
     n = len(boxes)
@@ -103,8 +112,8 @@ def _build_edges(states, terminals):
                 edge_from=a, edge_to=b, edge_cost=costs, edge_observations=support)
 
 
-def _verify_edges(graph, states, terminals):
-    ids = map_observations(states[:, :2], graph['node_bins'], .5)
+def _verify_edges(graph, states, terminals, bin_width=.5):
+    ids = map_observations(states[:, :2], graph['node_bins'], bin_width)
     n = len(graph['nodes'])
     adjacent = (~terminals[:-1]) & (ids[:-1] != ids[1:])
     witnesses = np.flatnonzero(adjacent)
@@ -115,3 +124,18 @@ def _verify_edges(graph, states, terminals):
         raise ValueError('Observed nonterminal transitions do not reproduce edge identities and counts')
     if not np.array_equal(states[graph['representative_indices'], :2], graph['nodes']):
         raise ValueError('Representative rows differ from graph coordinates')
+
+
+def load_variant(descriptor, condition):
+    root=Path(descriptor['path'])
+    if (sha(root/'summary.json')!=descriptor['summary_sha256']
+            or sha(root/'construction.json')!=descriptor['construction_sha256']):
+        raise ValueError('Graph metadata differs from the registered descriptor')
+    summary=read(root/'summary.json')
+    if summary['graph_bin_m'] != condition['graph_bin_m'] or any(
+            sha(root/name)!=digest for name,digest in summary['files'].items()):
+        raise ValueError('Graph resolution or arrays differ from the selected condition')
+    route=RouteGraph.__new__(RouteGraph)
+    route._load(root,bin_width=condition['graph_bin_m'],attach_limit=condition['attach_limit_m'])
+    route.identity=descriptor['summary_sha256']
+    return route

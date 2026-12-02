@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "study_kind": "graph_evaluation",
+  "run_root": "impls/exp/baseline/configured_graph_evaluation",
+  "groups_root": "impls/exp/baseline/experiment_groups",
+  "design": "docs/project-management/第一次项目整改_2026-12-02.md",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "bodies": ["point", "ant", "humanoid"],
+  "methods": ["gcbc", "gciql", "gcivl", "hiql", "crl"],
+  "seeds": [0],
+  "checkpoint_step": 1000000,
+  "conditions": [
+    {"id": "native", "controller": "native"},
+    {"id": "grid_0p5_g4", "controller": "exact_graph", "graph_bin_m": 0.5, "lookahead_m": 4.0, "attach_limit_m": 1.0},
+    {"id": "grid_1p0_g2", "controller": "exact_graph", "graph_bin_m": 1.0, "lookahead_m": 2.0, "attach_limit_m": 1.0}
+  ],
+  "primary_comparison": ["grid_1p0_g2", "grid_0p5_g4"],
+  "episodes_per_task": 2,
+  "episode_start": 900,
+  "task_seed": 20261202,
+  "max_steps": {"point": 10, "ant": 10, "humanoid": 10},
+  "bootstrap_seed": 20261202,
+  "bootstrap_replicates": 1000,
+  "mode": "resume",
+  "cpu_workers": 2,
+  "cpu_cores_per_worker": 2,
+  "cpu_core_offset": 8,
+  "rollout_batch_size": 4,
+  "weight_inventories": [
+    "impls/exp/baseline/giant_stitch_baselines_seed0_20261123/stitch_inventory.json",
+    "impls/exp/baseline/giant_stitch_baselines_seed12_20261125/stitch_inventory.json",
+    "impls/exp/baseline/giant_stitch_hiql_crl/requests/request_0000/stitch_inventory.json"
+  ]
+}

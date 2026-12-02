@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "study_kind": "stitch_baselines",
+  "training_only": true,
+  "purpose": "formal",
+  "run_root": "impls/exp/baseline/giant_stitch_hiql_crl",
+  "groups_root": "impls/exp/baseline/experiment_groups",
+  "design": "docs/plans/12-02/giant_stitch_hiql_crl_seed_completion.md",
+  "training_parent": "impls/exp/baseline/giant_stitch_baselines_seed0_20261123",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "bodies": ["humanoid", "ant", "point"],
+  "methods": ["hiql", "crl"],
+  "seeds": [1, 2],
+  "import_parent_seeds": [0],
+  "mode": "resume",
+  "physical_gpus": [1],
+  "processes_per_gpu": 2,
+  "cpu_workers": 1,
+  "cpu_cores_per_worker": 2,
+  "gpu_cores_per_worker": 4,
+  "cpu_core_offset": 24,
+  "preflight_steps": 2000,
+  "preflight_split_step": 1000,
+  "preflight_cases": [
+    {"body": "humanoid", "method": "hiql", "seed": 1},
+    {"body": "humanoid", "method": "crl", "seed": 2}
+  ],
+  "validation_receipt": "impls/exp/baseline/project_management_rectification_01_20261202/training_preflight.json",
+  "training_search_roots": [
+    "impls/exp/baseline",
+    "/home/eai/Research/CoGHP/impls/exp/baseline",
+    "/data/qijunrong/06-RL/offline-rl/exp/baseline"
+  ]
+}

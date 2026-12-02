@@ -1,8 +1,13 @@
 """Readback and reporting for registered Giant-Stitch training campaigns."""
 import os
+import copy
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 import pickle
 import re
+import subprocess
+import threading
 
 import numpy as np
 
@@ -12,6 +17,216 @@ from impls.runtime.artifacts import baseline_artifact, read, sha, stamp, write
 
 
 PARITY_STANDARD = 'bitwise equality for every persisted state leaf'
+
+
+def run_training_preflight(config, campaign_root):
+    """Exercise the public group lifecycle, then compare against frozen native training."""
+    from impls.runtime.configuration import resolve
+    from impls.runtime.groups import verify_result
+
+    cfg = resolve(config)
+    root = Path(campaign_root)/'preflight'
+    root.mkdir(parents=True,exist_ok=True)
+    probe = copy.deepcopy(cfg)
+    steps,boundary = cfg['preflight_steps'],cfg['preflight_split_step']
+    probe.update(purpose='preflight',run_root=str(root),validation_receipt=None,
+                 import_parent_seeds=[],training_search_roots=[],preflight_cases=[],stop_after_step=None,mode='resume')
+    probe['training_overrides'].update(train_steps=steps,save_interval=steps,save_steps=[boundary,steps],
+                                      log_interval=min(250,boundary),eval_interval=steps+1,eval_tasks=1,eval_episodes=1)
+    phases = read(root/'phases.json') if (root/'phases.json').exists() else {}
+    probe_seeds=sorted(set(cfg['seeds'])|{case['seed'] for case in cfg['preflight_cases']})
+    phase_specs = [('initial',[0],'resume',None),('continuous',probe_seeds,'fresh',None),
+                   ('stopped',probe_seeds,'fresh',boundary),('resumed',probe_seeds,'resume',None)]
+    for name,seeds,mode,stop in phase_specs:
+        if name in phases:
+            request = Path(phases[name])
+        else:
+            settings = dict(probe,seeds=seeds,mode=mode,stop_after_step=stop)
+            request = training.register_grouped(root,settings)
+            phases[name] = str(request)
+            write(root/'phases.json',phases)
+        receipt = request/'analysis/training_status.json'
+        if receipt.exists():
+            prior = read(receipt)
+            expected = 'paused' if stop is not None else 'completed'
+            valid = all(row['status']==expected for row in prior['results'])
+            if valid:
+                for task in read(request/'tasks.json')['tasks']:
+                    result_path=request/'task_results'/('__'.join(('train',task['body'],task['method'],str(task['seed'])))+'.json')
+                    saved=read(result_path)
+                    if any(sha(p)!=h for p,h in saved['files'].items()):
+                        raise ValueError(f'Preflight artifact changed in phase {name}')
+                continue
+        training.execute_grouped(request)
+    continuous = read(Path(phases['continuous'])/'analysis/training_status.json')['results']
+    resumed = read(Path(phases['resumed'])/'analysis/training_status.json')['results']
+    original = {row['model_id']:row for row in continuous}
+    parity = [audit_resume_parity(original[row['model_id']]['checkpoint'],row['checkpoint']) for row in resumed]
+    rejections = []
+    resume_root = Path(phases['resumed'])
+    for row in resumed:
+        wrong_seed = next((seed for seed in cfg['seeds'] if seed != row['seed']), row['seed']+1)
+        rejections.append(audit_cross_seed_rejection(resume_root,Path(row['checkpoint']),row['body'],row['method'],wrong_seed))
+    initial_groups = read(Path(phases['initial'])/'training_plan.json')['groups']
+    current_groups = read(resume_root/'training_plan.json')['groups']
+    if initial_groups != current_groups:
+        raise ValueError('Split seed submissions did not join the same scientific groups')
+    for group in current_groups.values():
+        seed_rows = read(Path(group['path'])/'tasks.json')['seeds']
+        if not set([0,*cfg['seeds']]) <= set(seed_rows):
+            raise ValueError('A seed was omitted from the shared experiment group')
+    before = {row['model_id']:row['checkpoint_sha256'] for row in resumed}
+    # Repeated execution of a finished submission must verify its results without new attempts.
+    attempts_before = {str(Path(row['group']['path'])/f"seed_{row['seed']:03d}"):
+                       len(list((Path(row['group']['path'])/f"seed_{row['seed']:03d}").glob('attempt_*')))
+                       for row in resumed}
+    training.execute_grouped(resume_root)
+    repeated = read(resume_root/'analysis/training_status.json')['results']
+    if before != {row['model_id']:row['checkpoint_sha256'] for row in repeated} or any(
+            len(list(Path(path).glob('attempt_*'))) != count for path,count in attempts_before.items()):
+        raise ValueError('Repeated submission retrained a completed seed')
+    workers = [read(Path(row['attempt'])/'worker.json') for row in resumed]
+    samples = [sample for path in resume_root.glob('workers/*/attempt_*/gpu_telemetry.json') for sample in read(path)]
+    devices = []
+    for index in cfg['physical_gpus']:
+        subset = [worker for worker in workers if worker['physical_gpu']==index]
+        if subset:
+            devices.append(audit_shared_gpu(samples,subset,physical_gpu=index,
+                           processes=min(cfg['processes_per_gpu'],len(subset))))
+    cases = cfg['preflight_cases'] or [dict(body=cfg['bodies'][0],method=method,seed=cfg['seeds'][0]) for method in cfg['methods']]
+    source_parity = _source_preflight(root,cfg,Path(phases['continuous']),cases)
+    executed_sources = {name:dict(path=str(Path(path)/'source'),
+                                  manifest_sha256=sha(Path(path)/'source/manifest.json'),
+                                  execution_signature=training.training_execution_signature(Path(path)/'source'))
+                        for name,path in phases.items()}
+    signatures={source['execution_signature'] for source in executed_sources.values()}
+    if len(signatures)!=1:
+        raise ValueError('Training dependencies changed between preflight phases; validate one frozen version')
+    execution_signature,=signatures
+    result = dict(passed=True,at=stamp(),methods=cfg['methods'],bodies=cfg['bodies'],seeds=cfg['seeds'],
+                  physical_gpus=cfg['physical_gpus'],processes_per_gpu=cfg['processes_per_gpu'],
+                  phases=phases,groups=current_groups,resume_parity=parity,cross_seed_rejections=rejections,
+                  device_overlap=devices,source_parity=source_parity,repeat_completed=True,
+                  training_execution_signature=execution_signature,executed_sources=executed_sources,
+                  training_parent_sha256=sha(Path(cfg['training_parent'])/'training_plan.json'))
+    parent = read(Path(cfg['training_parent'])/'training_plan.json')
+    result['formal_recipes'] = {}
+    for body in cfg['bodies']:
+        for method in cfg['methods']:
+            key=f'{body}/{method}'
+            template=dict(parent['templates'][key],training_overrides=cfg['training_overrides'],
+                          agent_overrides=cfg['agent_overrides'])
+            flags=training.effective_flags(template,0)
+            result['formal_recipes'][key]={k:flags[k] for k in training.SCIENTIFIC_FLAGS if k!='seed'}
+    result['dataset_sha256']={body:{split:part['sha256'] for split,part in rows.items()}
+                              for body,rows in read(resume_root/'training_plan.json')['dataset_identity'].items()}
+    path = Path(cfg['validation_receipt']) if cfg['validation_receipt'] else root/'receipt.json'
+    if path.exists():
+        history=path.parent/(path.stem+'_history')
+        history.mkdir(exist_ok=True)
+        previous=history/f'receipt_{len(list(history.glob("receipt_*.json"))):04d}.json'
+        previous.write_bytes(path.read_bytes())
+    write(path,result)
+    print(f'Training preflight passed; receipt at {path}',flush=True)
+    return result
+
+
+def _source_preflight(root, cfg, continuous_root, cases):
+    from impls.runtime.execution import gpu_lock, gpu_inventory
+
+    plan = read(continuous_root/'training_plan.json')
+    continuous = {row['model_id']:row for row in read(continuous_root/'analysis/training_status.json')['results']}
+    devices = {index:gpu_inventory(index) for index in cfg['physical_gpus']}
+    slots = {index:threading.Semaphore(cfg['processes_per_gpu']) for index in devices}
+    with ExitStack() as ownership:
+        fds = {index:ownership.enter_context(gpu_lock(device['uuid'],hold_inherited=True)) for index,device in devices.items()}
+
+        def compare_case(case):
+            body,method,seed = case['body'],case['method'],case['seed']
+            ident = f'{method}__{body}maze-giant-stitch-v0__s{seed}'
+            maintained = continuous[ident]
+            worker = read(Path(maintained['attempt'])/'worker.json')
+            index = worker['physical_gpu']
+            gpu = devices[index]['uuid']
+            template = dict(plan['templates'][f'{body}/{method}'],maintained_trainer=False)
+            data = plan['dataset_identity'][body]
+            base = root/'source_reference'/ident
+            base.mkdir(parents=True,exist_ok=True)
+            receipt = base/'parity.json'
+            if receipt.exists():
+                result = read(receipt)
+                if sha(result['reference']) != result['reference_sha256'] or sha(result['maintained']) != result['maintained_sha256']:
+                    raise ValueError('Reference training comparison changed')
+                return result
+            out=base/f'attempt_{len(list(base.glob("attempt_*"))):03d}'
+            out.mkdir()
+            command,cwd,environment = training._command(body,seed,template,data,out,gpu,index,None,None)
+            environment.update(JAX_PLATFORMS='cuda,cpu',XLA_FLAGS='--xla_gpu_deterministic_ops',
+                               PYTHONHASHSEED='0',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1')
+            write(out/'invocation.json',dict(command=command,cwd=str(cwd),environment=environment,
+                  purpose='source_parity',preflight=False,seed=seed,dataset=data['train']['path'].split('/')[-1].removesuffix('.npz'),
+                  dataset_sha256={key:part['sha256'] for key,part in data.items()},resume=None))
+            with slots[index],(out/'stdout.log').open('w') as log:
+                process=subprocess.Popen(command,cwd=cwd,env={**os.environ,**environment},stdout=log,
+                                         stderr=subprocess.STDOUT,pass_fds=(fds[index],))
+                write(out/'worker.json',dict(pid=process.pid,gpu=gpu,physical_gpu=index,seed=seed,body=body,method=method))
+                code=process.wait()
+            write(out/'exit.json',dict(exit_code=code,at=stamp()))
+            if code:
+                raise RuntimeError(f'Native reference failed: {out}/stdout.log')
+            flags=training.effective_flags(template,seed)
+            original=training.record_for(body,method,template,data,out/'artifacts',seed=seed,steps=flags['train_steps'],gpu=gpu)
+            result=audit_source_parity(original['checkpoint'],maintained['checkpoint'])
+            write(receipt,result)
+            return result
+
+        with ThreadPoolExecutor(max_workers=len(devices)*cfg['processes_per_gpu']) as pool:
+            return list(pool.map(compare_case,cases))
+
+
+def audit_shared_gpu(samples, workers, *, physical_gpu, processes):
+    """Verify actual native PIDs, shared-device overlap and the configured concurrency limit."""
+    pids = {int(worker['pid']) for worker in workers}
+    if len(pids) != len(workers):
+        raise ValueError('Native trainer PID identities must be distinct')
+    expected = {worker['gpu'] for worker in workers}
+    if len(expected) != 1 or any(worker['physical_gpu'] != physical_gpu for worker in workers):
+        raise ValueError('Native workers disagree on the physical GPU')
+    uuid, = expected
+    overlap = []
+    observed = set()
+    peak = 0
+    for sample in samples:
+        mapping = {device['gpu_uuid']:device['physical_gpu'] for device in sample.get('devices',[])}
+        actual = [row for row in sample.get('compute',[]) if row['pid'] in pids]
+        if any(row['gpu_uuid'] != uuid or mapping.get(uuid) != physical_gpu for row in actual):
+            raise ValueError('A native trainer executed on an unregistered physical GPU')
+        live = {row['pid'] for row in actual}
+        observed.update(live)
+        peak = max(peak,len(live))
+        if len(live) > processes:
+            raise ValueError('Native training concurrency exceeded the registered allocation')
+        if len(live) == processes:
+            overlap.append(dict(at=sample['at'],pids=sorted(live)))
+    if not overlap or observed != pids:
+        raise ValueError('Telemetry did not witness every trainer and the requested overlap')
+    return dict(passed=True,physical_gpu=physical_gpu,gpu_uuid=uuid,trainer_pids=sorted(pids),
+                peak_concurrency=peak,overlap_samples=overlap)
+
+
+def audit_source_parity(reference_file, maintained_file):
+    """Read both signed checkpoints and compare every persisted numerical and random state."""
+    original,original_hash = _signed_state(reference_file)
+    current,current_hash = _signed_state(maintained_file)
+    matched = _equal_leaves(original,current,'checkpoint')
+    first = read(Path(reference_file).parent/'reproducibility.json')
+    second = read(Path(maintained_file).parent/'reproducibility.json')
+    for key in ('seed','package_versions','jax_backend','cuda_visible_devices','xla_flags',
+                'train_dataset_seed','validation_dataset_seed','environment_seed','eval_seed'):
+        if first[key] != second[key]:
+            raise ValueError(f'Original and maintained training runtime differ at {key}')
+    return dict(passed=True,reference=str(reference_file),reference_sha256=original_hash,
+                maintained=str(maintained_file),maintained_sha256=current_hash,matched_leaves=matched)
 
 
 def _signed_state(checkpoint):
@@ -95,7 +310,10 @@ def audit_resume_parity(reference_file, resumed_file, *, restore_file=None):
             split_flags['restore_path'], ref_updates[0], split_updates[0], res_updates[0]) != (
             None, None, None, None, 1, 1, boundary+1):
         raise ValueError('Probe logs do not prove scratch initialization and the first resumed update')
-    if (split['step'], split['metadata'], ref_flags['train_steps'], split_flags['train_steps'],
+    split_limit = split_flags.get('stop_after_step') or split_flags['train_steps']
+    if split_flags.get('stop_after_step') is not None and split_flags['train_steps'] != budget:
+        raise ValueError('Execution-only stop changed the registered total update budget')
+    if (split['step'], split['metadata'], ref_flags['train_steps'], split_limit,
             res_flags['train_steps']) != (boundary, reference['metadata'], budget, boundary, budget):
         raise ValueError('Probe budgets or checkpoint identities differ')
     runtime_fields = ('seed', 'python_version', 'package_versions', 'platform', 'jax_backend',

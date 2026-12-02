@@ -169,6 +169,11 @@ def navigate_models(root):
 
 def choose_scales(root):
     root=Path(root)
+    config=read(root/'config.json')
+    average=config.get('promotion_average',.90)
+    minimum=config.get('promotion_min_seed',.80)
+    if not 0 <= average <= 1 or not 0 <= minimum <= 1:
+        raise ValueError('Scale promotion thresholds must lie between zero and one')
     rows=[]; assignment={}; references={}
     for (body,method),models in navigate_models(root).items():
         runs=[load_evaluation(root,m,'medium') for m in models]
@@ -176,17 +181,26 @@ def choose_scales(root):
             verify_context(ev,root)
         check_pairing([references.setdefault(body,runs[0]),*runs],match_reset=True)
         successes=[ev.result['successes'] for ev in runs]
-        promoted=sum(successes)>=270 and min(successes)>=80
+        denominators=[len(ev.rows) for ev in runs]
+        percentages=[count*100/denominator for count,denominator in zip(successes,denominators)]
+        mean_percent=sum(percentages)/len(percentages)
+        promoted=mean_percent>=100*average and min(percentages)>=100*minimum
         target='large' if promoted else 'half_medium'
-        rows.append(dict(body=body,method=method,successes_by_seed=successes,episodes_by_seed=[100]*3,
-                         medium_mean_percent=sum(successes)/3,medium_min_percent=min(successes),
+        rows.append(dict(body=body,method=method,successes_by_seed=successes,episodes_by_seed=denominators,
+                         medium_mean_percent=mean_percent,medium_min_percent=min(percentages),
                          decisions_from_records=[r.result['records_sha256'] for r in runs],next_bank=target))
         assignment.update({m['id']:target for m in models})
     path=root/'scale_decision.json'
-    decision=dict(method='all 3 fixed seeds to large if >=270/300 combined and >=80/100 for every seed; otherwise half_medium',
-                  completed_medium_episodes=8100,groups=rows,assignment=assignment)
-    if path.is_file() and read(path)!=decision:
-        raise ValueError('Saved scale gate disagrees with registered Medium records')
+    decision=dict(method='equal-seed mean and minimum-seed success thresholds',
+                  promotion_average=average,promotion_min_seed=minimum,
+                  completed_medium_episodes=sum(sum(row['episodes_by_seed']) for row in rows),groups=rows,assignment=assignment)
+    if path.is_file():
+        saved=read(path)
+        historical='all 3 fixed seeds to large if >=270/300 combined and >=80/100 for every seed; otherwise half_medium'
+        legacy_matches=(saved.get('method')==historical and (average,minimum)==(.9,.8)
+                        and all(saved.get(key)==decision[key] for key in ('completed_medium_episodes','groups','assignment')))
+        if saved!=decision and not legacy_matches:
+            raise ValueError('Saved scale gate disagrees from registered Medium records')
     if not path.exists():write(path,decision)
     return assignment
 
@@ -199,7 +213,7 @@ def task_draws(evaluation, cfg, *, stream=0):
         return rng.integers(0,len(evaluation.rows),size=(n,len(evaluation.rows)),dtype=np.int32)
     task_ids=np.array([row['task'] for row in evaluation.rows])
     resampled=[]
-    for task in range(1,6):
+    for task in sorted(set(task_ids)):
         indices=np.flatnonzero(task_ids==task)
         resampled.append(indices[rng.integers(len(indices),size=(n,len(indices)),dtype=np.int32)])
     return np.concatenate(resampled,axis=1)
@@ -211,7 +225,7 @@ def ci(values):
 
 def boot_means(values,draws):
     # An outcome for each directed pair averages its three fixed model seeds first.
-    pair_means=np.mean(values,axis=0)
+    pair_means=np.mean(np.atleast_2d(values),axis=0)
     return pair_means[draws].mean(axis=1)
 
 

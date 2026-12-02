@@ -4,11 +4,34 @@ from pathlib import Path
 
 import numpy as np
 
-from impls.graphs.empirical import RouteGraph
+from impls.graphs.empirical import RouteGraph, _build_edges, _verify_edges
 from impls.graphs.paths import canonical_paths
 
 
 class NavigateRouteTests(unittest.TestCase):
+    def test_grid_width_controls_both_construction_and_attachment(self):
+        states=np.array([[-.8,0.],[-.2,0.],[.2,0.],[.7,0.],[1.2,0.],[1.8,0.]],np.float32)
+        terminals=np.array([False,False,False,False,False,True])
+        counts=[]
+        with tempfile.TemporaryDirectory() as temp:
+            for width in (.5,1.):
+                root=Path(temp)/str(width)
+                folder=root/'inputs/point/data_graph';folder.mkdir(parents=True)
+                graph=_build_edges(states,terminals,width)
+                _verify_edges(graph,states,terminals,width)
+                counts.append(len(graph['nodes']))
+                np.savez(folder/'graph.npz',**graph)
+                np.save(folder/'representatives.npy',states[graph['representative_indices']])
+                d,h=canonical_paths(len(graph['nodes']),graph['edge_from'],graph['edge_to'],graph['edge_cost'],np.arange(len(graph['nodes'])))
+                np.save(folder/'distance_by_goal.npy',d);np.save(folder/'next_by_goal.npy',h)
+                route=RouteGraph(root,'point',bin_width=width,attach_limit=.2)
+                nodes,status=route.graph.attach(states)
+                self.assertTrue((status==0).all())
+                np.testing.assert_array_equal(graph['node_bins'][nodes],np.floor(states/width).astype(int))
+                _,status=route.graph.attach(np.array([[0.,2.]]))
+                self.assertEqual(status[0],2)
+        self.assertGreater(counts[0],counts[1])
+
     def test_xy_routing_lifts_pose_and_preserves_full_goal_and_fallback(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -193,11 +193,11 @@ def _quarter_cases(graph, cfg, parent, official_pairs):
     return cases,reserve,screen
 
 
-def _registered_cohorts(root,bank_name,banks,limits,official_pairs,maze):
+def _registered_cohorts(root,bank_name,banks,limits,official_pairs,maze,*,bodies=BODIES):
     import mujoco
     from impls.evaluation.geometry import MazeGraph
     manifest={}
-    for body in BODIES:
+    for body in bodies:
         env=_archive_env(body)
         try:
             raw=env.unwrapped
@@ -288,7 +288,7 @@ def _prepare(root,official,*,quarter=False):
             for task,(a,b) in enumerate(orig,1):
                 for episode in range(first,first+count):
                     rows.append(dict(task=task,episode=episode,pair_id=len(rows)+1,
-                        env_seed=_seed(TASK_SEED,4,task,episode,0),actor_seed=_seed(TASK_SEED,4,task,episode,1),
+                        env_seed=_seed(cfg.get('task_seed',TASK_SEED),4,task,episode,0),actor_seed=_seed(cfg.get('task_seed',TASK_SEED),4,task,episode,1),
                         **_geometry(graph,a,b)))
             banks['official']=rows
             limits['official']=LIMIT
@@ -318,13 +318,13 @@ def _prepare(root,official,*,quarter=False):
                     raise ValueError('Expected 100 distinct ordered pairs')
                 rows=[]
                 for i,(a,b) in enumerate(selected,1):
-                    rows.append(dict(task=i,episode=0,pair_id=i,env_seed=_seed(TASK_SEED,idx,i,0),
-                                     actor_seed=_seed(TASK_SEED,idx,i,1),**_geometry(graph,a,b)))
+                    rows.append(dict(task=i,episode=0,pair_id=i,env_seed=_seed(cfg['task_seed'],idx,i,0),
+                                     actor_seed=_seed(cfg['task_seed'],idx,i,1),**_geometry(graph,a,b)))
                 banks[kind]=rows
                 limits[kind]=spec['max_steps']
         cohorts=_registered_cohorts(root,file.stem,banks,limits,orig,graph.maze)
         result=dict(at=stamp(),banks=banks,limits=limits,cohorts=cohorts,official_pairs=orig,
-                    maze=graph.maze,maze_unit=graph.unit,task_seed=QUARTER_SEED if quarter else TASK_SEED,
+                    maze=graph.maze,maze_unit=graph.unit,task_seed=cfg['quarter_task_seed'] if quarter else cfg.get('task_seed',TASK_SEED),
                     protocol_sha256=sha(root/'protocol.json') if (root/'protocol.json').exists() else None,
                     tie_order_ij=NEIGHBORS,**provenance)
         write(file,result)
@@ -337,6 +337,52 @@ def prepare_bank(root):
 
 def prepare_official(root):
     return _prepare(root,True)
+
+
+def prepare_configured_bank(root, cfg):
+    """Generate paired official cases from the resolved version-two allocation."""
+    from impls.evaluation.geometry import MazeGraph
+    from impls.runtime.groups import locked
+
+    root=Path(root)
+    bodies=[body+'maze' for body in cfg['bodies']]
+    limits={body:cfg['max_steps'][body.removesuffix('maze')] for body in bodies}
+    if any(limit > LIMIT[body] for body,limit in limits.items()):
+        raise ValueError('Requested rollout cap exceeds the registered official environment limit')
+    spec=dict(bodies=bodies,episodes_per_task=cfg['episodes_per_task'],episode_start=cfg['episode_start'],
+              task_seed=cfg['task_seed'],max_steps=limits)
+    file=root/'official_bank.json'
+    with locked(root/'official_bank.lock'):
+        if file.exists():
+            bank=read(file)
+            if bank.get('allocation_spec')!=spec:
+                raise ValueError('Existing task bank has different seeds, counts or time limits')
+            for meta in bank['cohorts'].values():
+                path=root/meta['file']
+                if sha(path)!=meta['sha256'] or sha(path.with_suffix('.npz'))!=meta['physics_sha256']:
+                    raise ValueError('Existing task-bank artifacts changed')
+            return bank
+        env=_archive_env(bodies[0])
+        try:
+            graph=MazeGraph(env)
+            official_pairs=[(tuple(t['init_ij']),tuple(t['goal_ij'])) for t in env.unwrapped.task_infos]
+            rows=[]
+            for task,(start,goal) in enumerate(official_pairs,1):
+                for episode in range(cfg['episode_start'],cfg['episode_start']+cfg['episodes_per_task']):
+                    rows.append(dict(task=task,episode=episode,pair_id=len(rows)+1,
+                                     env_seed=_seed(cfg['task_seed'],4,task,episode,0),
+                                     actor_seed=_seed(cfg['task_seed'],4,task,episode,1),**_geometry(graph,start,goal)))
+            maze=graph.maze.copy()
+            unit=graph.unit
+        finally:
+            env.close()
+        manifest=_registered_cohorts(root,'official_bank',dict(official=rows),dict(official=limits),
+                                     official_pairs,maze,bodies=bodies)
+        bank=dict(schema_version=2,allocation_spec=spec,banks=dict(official=rows),limits=dict(official=limits),
+                  cohorts=manifest,official_pairs=official_pairs,maze=maze,maze_unit=unit,
+                  task_seed=cfg['task_seed'],tie_order_ij=NEIGHBORS)
+        write(file,bank)
+    return bank
 
 
 def prepare_quarter_bank(root):
@@ -373,9 +419,9 @@ def _distance_series(graph,xy,goal):
 class _GraphTrace:
     """Log the actual policy command on each physical step without storing full repeated goals."""
 
-    def __init__(self, graph, episodes, cap):
+    def __init__(self, graph, episodes, cap, lookahead=4.):
         self.graph=graph
-        self.controller=ExactGraphController(graph, lookahead=4.)
+        self.controller=ExactGraphController(graph, lookahead=lookahead)
         dims=(episodes,cap)
         self.data={name:np.empty(dims,dtype) for name,dtype in (
             ('start_node',np.int32),('goal_node',np.int32),('landmark_node',np.int32),
@@ -425,7 +471,7 @@ class _GraphTrace:
         np.savez_compressed(output/'graph_trace.npz',action_offsets=offsets,**{k:v[mask] for k,v in self.data.items()})
 
 
-def _simulate(policy,kind,rows,meta,output,batch_size,route_graph=None):
+def _simulate(policy,kind,rows,meta,output,batch_size,route_graph=None,*,lookahead=4.):
     from impls.evaluation import rollouts
     from impls.evaluation.geometry import MazeGraph
     graph=MazeGraph(policy.env)
@@ -441,7 +487,7 @@ def _simulate(policy,kind,rows,meta,output,batch_size,route_graph=None):
         if kind==QUARTER:
             _quarter_reset_geometry(env.unwrapped,graph,job,state,info)
         return state,info,{'paired_physics_sha256':job['integration_sha256']}
-    graph_trace=_GraphTrace(route_graph,len(rows),cap) if route_graph is not None else None
+    graph_trace=_GraphTrace(route_graph,len(rows),cap,lookahead=lookahead) if route_graph is not None else None
     rollouts.run(policy,folder,{'episodes_per_task':len(rows),'rollout_batch_size':batch_size},
                  variant='generalization',task_rows=rows,reset_options=options,initializer=check,
                  step_limit=cap,save_physical_xy=True,goal_provider=graph_trace.commands if graph_trace else None)
@@ -481,13 +527,15 @@ def _simulate(policy,kind,rows,meta,output,batch_size,route_graph=None):
     return records
 
 
-def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,preflight=False,graph=None):
+def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,preflight=False,graph=None,condition_spec=None):
     """Run one verified complete-policy checkpoint, preserving matched physical seeds."""
     root=Path(root).resolve()
     output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=True)
     body,rows,meta,bank_hash=_cohort(root,record,bank_kind,bank_root,episodes_root)
     condition='NATIVE' if graph is None else 'EXACT_G4'
+    if condition_spec is not None:
+        condition=condition_spec['id']
     cfg=read(root/'config.json')
     if graph is not None and (bank_kind!='official' or record['env']!=f'{body}-giant-stitch-v0'
             or record['seed'] not in cfg.get('seeds',[0])):
@@ -497,7 +545,7 @@ def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,pr
             rows=[next(row for row in rows if row['initial_endpoint_kind']==row['goal_endpoint_kind']=='edge_midpoint')]
         else:
             rows=rows[:1]
-        meta={**meta,'cap':3}
+        meta={**meta,'cap':min(3,meta['cap'])}
     protocol=sha(root/'protocol.json')
     with (output/'evaluation.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
@@ -509,6 +557,8 @@ def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,pr
                     result.get('condition','NATIVE')!=condition or (graph is not None and (
                         result['graph_manifest_sha256']!=graph.identity or sha(output/'graph_trace.npz')!=result['graph_trace_sha256']))):
                 raise ValueError('Existing formal evaluation differs')
+            if result.get('condition_spec') != condition_spec:
+                raise ValueError('Existing result uses a different effective controller configuration')
             return result
         from impls.agents.frozen import Policy
         if (sha(record['checkpoint'])!=record['checkpoint_sha256'] or
@@ -529,7 +579,19 @@ def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,pr
                         any(np.shape(row['initial_state'])!=dims or np.shape(row['goal'])!=dims for row in rows) or
                         env.action_space.shape!=(ACTION_DIMENSIONS[body],)):
                     raise ValueError('Exact graph observation, full goal, or action dimensions differ')
-            records=_simulate(p,bank_kind,rows,meta,output,min(len(rows),int(cfg.get('rollout_batch_size',16))),graph)
+            lookahead=condition_spec.get('lookahead_m',4.) if condition_spec is not None else cfg.get('lookahead_m',4.)
+            records=_simulate(p,bank_kind,rows,meta,output,min(len(rows),int(cfg.get('rollout_batch_size',16))),graph,lookahead=lookahead)
+            if preflight:
+                for row in records:
+                    state=np.asarray(row['initial_state'])[None]
+                    goal=np.asarray(row['goal'])[None]
+                    command=graph.commands(state,goal,lookahead=lookahead)[0] if graph is not None else goal
+                    if not np.array_equal(command[0],row.get('graph_first_policy_goal',row['goal'])):
+                        raise ValueError('Actual first policy goal differs from the configured graph query')
+                    _,key=p.jax.random.split(p.jax.random.PRNGKey(row['actor_seed']))
+                    expected=p.actions(state,command,np.asarray(key)[None])[0]
+                    if not np.array_equal(expected,row['first_action']):
+                        raise ValueError('First action differs from the complete frozen policy at the configured goal')
         finally:
             p.env.close()
         write(output/'records.json',records)
@@ -542,8 +604,10 @@ def evaluate(root,record,bank_kind,output,*,bank_root=None,episodes_root=None,pr
                     protocol_sha256=protocol,trajectory_sha256=sha(output/'trajectories.npz'),
                     records_sha256=sha(output/'records.json'),policy_interface='native complete sample_actions at temperature 0',
                     physical_steps=sum(r['steps'] for r in records),records='records.json',trajectory='trajectories.npz')
+        if condition_spec is not None:
+            result.update(condition=condition,condition_spec=condition_spec)
         if graph is not None:
-            result.update(condition=condition,loaded_checkpoint_steps=1000000,state_dimension=GOAL_DIMENSIONS[body],
+            result.update(condition=condition,loaded_checkpoint_steps=p.checkpoint_step,state_dimension=GOAL_DIMENSIONS[body],
                           policy_goal_dimension=GOAL_DIMENSIONS[body],action_dimension=ACTION_DIMENSIONS[body],
                           graph_manifest_sha256=graph.identity,graph_trace='graph_trace.npz',
                           graph_trace_sha256=sha(output/'graph_trace.npz'),graph_reason_codes=EXACT_G4_REASONS)

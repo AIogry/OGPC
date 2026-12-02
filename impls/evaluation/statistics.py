@@ -23,7 +23,8 @@ def paired(left,right,draws):
 def write_csv(path,rows):
     tmp=path.with_suffix('.tmp')
     with tmp.open('w',newline='') as stream:
-        writer=csv.DictWriter(stream,fieldnames=list(rows[0]))
+        fields=list(dict.fromkeys(key for row in rows for key in row))
+        writer=csv.DictWriter(stream,fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
     tmp.replace(path)

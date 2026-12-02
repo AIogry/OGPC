@@ -21,6 +21,23 @@ from impls.legacy.utils.source_layout import digest, equivalent_data_contract, v
 
 
 class LayoutTests(unittest.TestCase):
+    def frozen_layout(self, root):
+        """A registered source tree is a fixed input, independent of the evolving checkout."""
+        pairs={'impls/round1/learning.py':'impls/agents/goal_planning.py',
+               'impls/round1/data.py':'impls/utils/trajectory_data.py',
+               'impls/round1/goals.py':'impls/utils/goal_spec.py'}
+        mappings={};files={}
+        for old,new in pairs.items():
+            path=root/new;path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text('# registered replacement for '+old+'\n')
+            previous=hashlib.sha256(('original '+old).encode()).hexdigest()
+            mappings[old]=dict(path=new,sha256=digest(path),previous_sha256=[previous])
+            files[new]=digest(path)
+        layout=dict(mappings=mappings,training_files=files)
+        path=root/'experiment_records/source_layout.json';path.parent.mkdir()
+        path.write_text(json.dumps(layout))
+        return layout
+
     def test_cli_configuration_is_available_without_importing_jax(self):
         # A blocker on PYTHONPATH makes accidental numerical imports visible.
         with tempfile.TemporaryDirectory() as tmp:
@@ -74,32 +91,43 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(env['COGHP_CONFIG'], str(root / 'configs/resolved.json'))
 
     def test_registered_migration_rejects_changes_and_unknown_revisions(self):
-        layout = json.loads((ROOT / 'experiment_records/source_layout.json').read_text())
-        old = 'impls/round1/learning.py'
-        expected = {old: layout['mappings'][old]['previous_sha256'][0]}
-        result = verify_files(ROOT, expected)
-        self.assertEqual(result['source_layout_migrations'], [old])
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / 'source'
-            snapshot(root)
+            root=Path(tmp)
+            layout=self.frozen_layout(root)
+            old='impls/round1/learning.py'
+            expected={old:layout['mappings'][old]['previous_sha256'][0]}
+            result=verify_files(root,expected)
+            self.assertEqual(result['source_layout_migrations'],[old])
+            with self.assertRaisesRegex(ValueError,'unregistered revision'):
+                verify_files(root,{old:'unknown'})
             target = root / layout['mappings'][old]['path']
             target.write_text(target.read_text() + '\n# changed\n')
             with self.assertRaisesRegex(ValueError, 'mismatch after migration'):
                 verify_files(root, expected)
-        with self.assertRaisesRegex(ValueError, 'unregistered revision'):
-            verify_files(ROOT, {old: 'unknown'})
 
     def test_legacy_cache_requires_same_noncode_contract(self):
-        layout = json.loads((ROOT / 'experiment_records/source_layout.json').read_text())
-        old_code = {name: layout['mappings']['impls/round1/' + name]['previous_sha256'][0]
-                    for name in ('data.py', 'goals.py')}
-        new_code = {name: digest(ROOT / 'impls/legacy/utils' / name)
-                    for name in ('trajectory_data.py', 'goal_spec.py')}
-        old = {'queries': 32, 'dataset_sha256': 'fixed', 'code': old_code}
-        new = dict(old, code=new_code)
-        self.assertTrue(equivalent_data_contract(old, new, ROOT))
-        self.assertFalse(equivalent_data_contract(old, dict(new, queries=33), ROOT))
-        self.assertFalse(equivalent_data_contract(dict(old, code={'data.py': 'unknown'}), new, ROOT))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);layout=self.frozen_layout(root)
+            old_code={name:layout['mappings']['impls/round1/'+name]['previous_sha256'][0] for name in ('data.py','goals.py')}
+            new_code={name:digest(root/'impls/utils'/name) for name in ('trajectory_data.py','goal_spec.py')}
+            old=dict(queries=32,dataset_sha256='fixed',code=old_code)
+            new=dict(old,code=new_code)
+            self.assertTrue(equivalent_data_contract(old,new,root))
+            self.assertFalse(equivalent_data_contract(old,dict(new,queries=33),root))
+            self.assertFalse(equivalent_data_contract(dict(old,code={'data.py':'unknown'}),new,root))
+            (root/'impls/agents/unregistered.py').write_text('# unregistered dependency\n')
+            self.assertFalse(equivalent_data_contract(old,new,root))
+
+    def test_original_files_cannot_bypass_cross_layout_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            old_code={};new_code={}
+            for original,current in [('data.py','trajectory_data.py'),('goals.py','goal_spec.py')]:
+                old=root/'impls/round1'/original;old.parent.mkdir(parents=True,exist_ok=True);old.write_text('# original\n')
+                new=root/'impls/utils'/current;new.parent.mkdir(parents=True,exist_ok=True);new.write_text('# different behavior\n')
+                old_code[original]=digest(old);new_code[current]=digest(new)
+            old=dict(dataset_sha256='same',code=old_code);new=dict(dataset_sha256='same',code=new_code)
+            self.assertFalse(equivalent_data_contract(old,new,root))
 
     def test_archive_paths_cannot_escape_destination(self):
         with tempfile.TemporaryDirectory() as tmp:

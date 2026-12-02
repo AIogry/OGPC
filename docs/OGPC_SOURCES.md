@@ -2,6 +2,12 @@
 
 主入口为 `python scripts/ogpc.py`。`baseline-study` 直接进入 `impls/experiments/baseline_campaign.py`，按冻结配置执行登记、预检、运行和报告。
 
+## 配置与实验组
+
+当前新增实验使用版本二配置，实际用法见[运行指南](../configs/README.md)。[configuration.py](../impls/runtime/configuration.py) 统一解析字段与默认值，[groups.py](../impls/runtime/groups.py) 根据共有科学配置登记实验组、追加 seed、核验产物并更新共同索引。每次提交在研究根的 `requests` 下保存固定任务清单，各任务引用稳定的实验组。
+
+训练由 [baseline_training.py](../impls/experiments/baseline_training.py) 登记与恢复，通过 [baseline_trainer.py](../impls/experiments/baseline_trainer.py) 调用维护中的算法。设备队列支持登记的同卡多进程。正式训练绑定通过预检的源码副本。图评估的条件和模型数量由配置生成，报告按实际回合和有效参数复算。
+
 ## 冻结策略与图控制
 
 | 职责 | 维护位置 | 约定 |
