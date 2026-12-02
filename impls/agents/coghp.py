@@ -1,3 +1,8 @@
+"""Ported from https://github.com/wlsdn9350/CoGHP, commit 8f362e9f86bf97fdbc9ce36d1b7b73b024e18b36.
+
+Upstream file: impls/agents/coghp.py. See tests/reference for unmodified comparison sources.
+"""
+
 import copy
 from typing import Any
 
@@ -9,10 +14,10 @@ import jax.numpy as jnp
 from jax.scipy.special import logsumexp
 import ml_collections
 import optax
-from utils.encoders import GCEncoder, encoder_modules
-from utils.flax_utils import ModuleDict, TrainState, nonpytree_field
-from utils.networks import MLP, GCActor, GCDiscreteActor, GCValue, Identity, LengthNormalize
-from utils.coghp_network import HierarchicalPolicyNetwork
+from impls.networks.encoders import GCEncoder, encoder_modules
+from impls.runtime.train_state import ModuleDict, TrainState, nonpytree_field
+from impls.networks.baseline import MLP, GCActor, GCDiscreteActor, GCValue, Identity, LengthNormalize
+from impls.networks.coghp import HierarchicalPolicyNetwork
 
 
 class CoGHPAgent(flax.struct.PyTreeNode):
@@ -86,13 +91,13 @@ class CoGHPAgent(flax.struct.PyTreeNode):
         else:
             high_actor_loss = 0.0
             high_actor_info = {}
-        
+
         low_actor_loss, low_actor_info = self.low_actor_loss(batch, low_dist)
 
         actor_loss = high_actor_loss + low_actor_loss
-                
+
         return actor_loss, high_actor_info, low_actor_info
-    
+
     def multi_high_actor_loss(self, batch, dist_list, obs_expand, grad_params):
         multi_targets = self.network.select('goal_rep')(
             jnp.concatenate([obs_expand, batch['high_actor_targets']], axis=-1),
@@ -128,13 +133,13 @@ class CoGHPAgent(flax.struct.PyTreeNode):
             'mse': mse / self.config['num_subgoals'],
             'std': std / self.config['num_subgoals'],
         }
-    
+
     def low_actor_loss(self, batch, dist):
         if self.config['num_subgoals'] > 0:
             target = batch['high_actor_targets'][:, -1, :]
         else:
             target = batch['high_actor_goals']
-            
+
         v1, v2 = self.network.select('value')(batch['observations'], target)
         nv1, nv2 = self.network.select('value')(batch['next_observations'], target)
         v = (v1 + v2) / 2
@@ -217,11 +222,13 @@ class CoGHPAgent(flax.struct.PyTreeNode):
         temperature=1.0,
     ):
         """Sample actions from the actor network."""
+        high_seed, low_seed = jax.random.split(seed)
+
         observations = jnp.expand_dims(observations, axis=0)  # (1, D)
-        
+
         if goals is not None:
             goals = jnp.expand_dims(goals, axis=0)
-        
+
         high_dist, _, predicted_actions = self.network.select('actor_mixer')(
             observations, goals, seed, subgoal_reps=None, action_seq=None, temperature=temperature
         )
@@ -260,14 +267,14 @@ class CoGHPAgent(flax.struct.PyTreeNode):
             action_dim = jnp.max(ex_actions) + 1
         else:
             action_dim = ex_actions.shape[-1]
-        
+
         # Define encoder.
         if config['encoder'] is not None:
             encoder_module = encoder_modules[config['encoder']]
             goal_rep_seq = [encoder_module()]
         else:
             goal_rep_seq = []
-            
+
         goal_rep_seq.append(
             MLP(
                 hidden_dims=(*config['enc_hidden_dims'], config['feature_dim']),
@@ -300,7 +307,7 @@ class CoGHPAgent(flax.struct.PyTreeNode):
             low_actor_encoder_def = GCEncoder(state_encoder=Identity(), concat_encoder=goal_rep_def)
             # High-level actor: pi^h(. | s, g) (i.e., no encoder)
             high_actor_encoder_def = None
-        
+
         # Define value and actor networks.
         value_def = GCValue(
             hidden_dims=config['value_hidden_dims'],
@@ -337,11 +344,11 @@ class CoGHPAgent(flax.struct.PyTreeNode):
             const_std=config['high_const_std'],
             gc_encoder=None,
         )
-        
+
         if config['discrete']:
             actor_mixer_def = None
             raise NotImplementedError("Discrete actions not supported yet.")
-        
+
         else:
             if config['gc_enc'] == 'concat':
                 gc_enc = low_actor_encoder_def
@@ -363,10 +370,6 @@ class CoGHPAgent(flax.struct.PyTreeNode):
                 low_actor_head=low_actor_def,
                 enc_hidden=config['enc_hidden_dims'],
                 num_subgoals=config['num_subgoals'],
-                causal_mixer=config.get('causal_mixer', True),
-                action_use_full_subgoal_chain=config.get('action_use_full_subgoal_chain', True),
-                share_mixer_weights=config.get('share_mixer_weights', False),
-                separate_action_mixer=config.get('separate_action_mixer', False),
             )
 
         network_info = dict(
@@ -432,10 +435,6 @@ def get_config():
             layer_norm=True,  # Whether to use layer normalization.
             action_chunk=ml_collections.config_dict.placeholder(int),
             num_subgoals=1,
-            causal_mixer=True,
-            action_use_full_subgoal_chain=True,
-            share_mixer_weights=False,
-            separate_action_mixer=False,
             gc_enc='concat',
             high_discount=0.8,
         )

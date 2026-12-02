@@ -58,7 +58,9 @@ def route_targets(policy,graph,state,goal,lookahead=None):
 
 
 def run(policy,output,config,variant='native',episode_count=None,oracle_lookahead=None,episode_start=0,initializer=None,
-        *,task_rows=None,reset_options=None,step_limit=None,save_physical_xy=False):
+        *,task_rows=None,reset_options=None,step_limit=None,save_physical_xy=False,goal_provider=None):
+    if goal_provider is not None and variant != 'generalization':
+        raise ValueError('A per-step policy goal requires the generalization rollout')
     jax=policy.jax;count=episode_count or config['episodes_per_task']
     tasks=make_tasks(policy,count,episode_start) if task_rows is None else task_rows
     batch_size=int(config['rollout_batch_size'])
@@ -97,10 +99,15 @@ def run(policy,output,config,variant='native',episode_count=None,oracle_lookahea
             while active.any():
                 keys,action_keys=split(keys)
                 targets=np.stack([route_targets(policy,graph,s,g,oracle_lookahead) for s,g in zip(states,goals)]) if variant=='oracle_route' else None
-                actions=policy.actions(states,policy_goals,action_keys,targets)
+                command_goals=policy_goals
+                live=np.flatnonzero(active)
+                if goal_provider is not None:
+                    command_goals=policy_goals.copy()
+                    command_goals[live]=goal_provider(states[live],goals[live],start+live,elapsed[live])
+                actions=policy.actions(states,command_goals,action_keys,targets)
                 if variant=='action_gain2':actions=np.clip(2*actions,-1,1)
                 if not np.isfinite(actions).all():raise FloatingPointError('Nonfinite policy action.')
-                for i in np.flatnonzero(active):
+                for i in live:
                     nxt,_,terminated,truncated,info=envs[i].step(actions[i])
                     action_history[i].append(actions[i].copy());history[i].append(np.asarray(nxt).copy());states[i]=nxt
                     elapsed[i]+=1

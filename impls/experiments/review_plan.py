@@ -8,7 +8,7 @@ import re
 from stat import S_ISDIR, S_ISREG
 from urllib.parse import unquote, urlsplit
 
-from impls.utils.baseline_support import baseline_artifact
+from impls.runtime.artifacts import baseline_artifact
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = Path("impls/exp/baseline")

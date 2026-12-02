@@ -144,7 +144,7 @@ def prepare_manifest(root, jobs, python, *, execute, evaluator_source=None, beha
     """Validate an existing freeze, or create a new freeze only when executing."""
     path = root / 'queue' / 'manifest.json'
     frozen = root / 'evaluator_source'
-    destinations = dict(evaluator='scripts/evaluate_plan_hold.py', helper='impls/utils/junction_behavior.py')
+    destinations = dict(evaluator='scripts/evaluate_plan_hold.py', helper='impls/legacy/utils/junction_behavior.py')
     if path.exists():
         manifest = json.loads(path.read_text())
         if manifest.get('protocol') != QUEUE_PROTOCOL or manifest['jobs'] != jobs or manifest['python'] != python:

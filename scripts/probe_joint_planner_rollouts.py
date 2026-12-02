@@ -54,8 +54,8 @@ def main():
     import mujoco
     import ogbench
     from ogbench.utils import load_dataset
-    from agents.navigation import NavigationAgent
-    from utils.flax_utils import restore_agent
+    from impls.legacy.agents.navigation import NavigationAgent
+    from impls.legacy.utils.flax_utils import restore_agent
     assert jax.default_backend() == 'cpu'
     assert Path(inspect.getfile(NavigationAgent)).is_relative_to(source)
     runs = []

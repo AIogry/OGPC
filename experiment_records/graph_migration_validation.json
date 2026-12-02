@@ -1,0 +1,39 @@
+{
+  "baseline_commit": "9217edc",
+  "migration_commit": "964cd582caa662cfb2e88289569c12d6393bca38",
+  "checkpoint_pairs": 126,
+  "graph_bodies": 3,
+  "readback_episodes": 5400,
+  "entrypoint_preflight_episodes": 54,
+  "closed_loop_episodes": 18,
+  "closed_loop_steps": 33419,
+  "tests": {
+    "total": 320,
+    "passed": 283,
+    "skipped": 35,
+    "preexisting_failure": 1,
+    "preexisting_error": 1
+  },
+  "baseline_implementation_manifest_sha256": "35031df73a31cf50a35d35a36ee13316f8b8ddb96a8480a2e4a0bc17dc30f181",
+  "publication_parent": "81cee23cbc715020c8ce012abf3d0c81c5930eb8",
+  "verification_scope": "CPU restore and exact outputs for all 126 registered weights. Each weight uses 15 fixed queries in scalar and batched calls and three physical steps on each of five tasks. Complete replays cover three bodies, GCBC/GCIQL/MQE, seed 0, official task 1 episode 660, and both direct and EXACT_G4 control.",
+  "known_historical_tests": [
+    "test_legacy_cache_requires_same_noncode_contract",
+    "test_registered_migration_rejects_changes_and_unknown_revisions"
+  ],
+  "evidence_sha256": {
+    "inventory.json": "439c64d58f68b8e3330aa1816e4a992241418c407dc22ff551fc368f35e7e5f3",
+    "protocol.json": "637a35601768d0a6967e8019ed697fea41253fd3487fd932d10572804e84b230",
+    "checkpoint_audit.json": "c360caf052bd24d8db153fb20702d21543079bf39eccc3d20480527c780f0644",
+    "closed_loop_audit.json": "2bc4f58a25ed3e4bf07723b01bd146ddf4fde35d482fa7b59b11a532b43f753a",
+    "graph_rebuild/audit.json": "6a3963047801b76d6f417f689358e0143a4d064d6a0b949e0c917ce359085c30",
+    "report_replay.json": "07789d334a35f0903fbf0e3bdc76e349387f3dc9a323465191c4481754ea7670",
+    "entrypoint/preflight.json": "73e258b8496d63ede76a6473b1142971917ce68bfc5af775711b7c25ee25931e",
+    "formatting_equivalence.json": "1910c9ec8dd70f1fc51825765aa9361dc358876b7db8988ed945c8b70915093c",
+    "tests.log": "3065a4078e446e2d6be3717d197779a81ae25082062c50865ae4aa6f26b58b09",
+    "baseline_layout_tests.log": "feb7136a1603623980560945ce904d6a079f2b30cf3d09a838b920017526aacf",
+    "launcher_retest.log": "d6bac9fe8fcd8e4cf7f61f4bb53ccd3f21563c35e79d43b77e797ac29374010a",
+    "summary.json": "071a57a93b1a9bdb2ef815a85f5d72d9bfd477586cb11ee6acd8d101be7c54e8",
+    "FINDINGS.md": "727261df62213aec842e7586c916cb190ed8bb42955705e0e3ba57ce0d2f5b10"
+  }
+}

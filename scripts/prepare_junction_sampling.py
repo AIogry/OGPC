@@ -20,7 +20,7 @@ sys.dont_write_bytecode=True
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('junction_sampling_prepare',ROOT/'impls/utils/junction_sampling.py')
+spec=importlib.util.spec_from_file_location('junction_sampling_prepare',ROOT/'impls/legacy/utils/junction_sampling.py')
 module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
 JunctionRouteIndex,JunctionHighSampler=module.JunctionRouteIndex,module.JunctionHighSampler
 
@@ -42,7 +42,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dataset',required=True,type=Path)
     p.add_argument('--flags',required=True,type=Path,help='Frozen v0 flags JSON providing sampler configuration.')
-    p.add_argument('--sampler-source',type=Path,default=ROOT,help='Frozen source root with impls/utils/datasets.py.')
+    p.add_argument('--sampler-source',type=Path,default=ROOT,help='Frozen source root with impls/legacy/utils/datasets.py.')
     p.add_argument('--output-dir',required=True,type=Path)
     p.add_argument('--sample-count',type=int,default=1048576)
     p.add_argument('--batch-size',type=int,default=16384)
@@ -66,7 +66,7 @@ def main():
     # Only the legacy sampler is imported from the selected frozen source.
     sys.path[:0]=[str(args.sampler_source/'impls'),str(args.sampler_source)]
     from ogbench.utils import load_dataset
-    from utils.datasets import Dataset,MultiHGCDataset
+    from impls.legacy.utils.datasets import Dataset,MultiHGCDataset
     config=json.loads(args.flags.read_text())['agent']
     if config['subgoal_steps']!=50 or config['num_subgoals'] not in (1,2,3):
         raise ValueError('This protocol requires fixed50 and M<=3.')

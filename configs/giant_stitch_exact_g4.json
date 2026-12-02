@@ -1,0 +1,20 @@
+{
+  "study_kind": "giant_stitch_exact_g4",
+  "run_root": "impls/exp/baseline/giant_stitch_exact_g4_20261124",
+  "design": "docs/plans/11-24/giant_stitch_exact_g4.md",
+  "stitch_root": "impls/exp/baseline/giant_stitch_baselines_seed0_20261123",
+  "methods": ["coghp", "gcivl", "gciql", "hiql", "ota", "qrl", "crl", "gcbc", "mqe"],
+  "bodies": ["point", "ant", "humanoid"],
+  "seeds": [0],
+  "lookahead_m": 4.0,
+  "graph_bin_m": 0.5,
+  "attach_limit_m": 1.0,
+  "bootstrap_seed": 2026112302,
+  "bootstrap_replicates": 10000,
+  "cpu_workers": 8,
+  "cpu_cores_per_worker": 2,
+  "cpu_core_offset": 8,
+  "gpu_workers": 0,
+  "rollout_batch_size": 16,
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench"
+}

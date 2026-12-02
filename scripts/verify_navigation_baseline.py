@@ -11,10 +11,10 @@ sys.path[:0] = [str(ROOT / 'impls'), str(ROOT)]
 import flax
 import jax
 import numpy as np
-from agents.navigation import NavigationAgent as HRMActionCoGHPAgent
-from agents.navigation import NavigationAgent as NavigationCoGHPAgent, get_legacy_navigation_config as get_config
+from impls.legacy.agents.navigation import NavigationAgent as HRMActionCoGHPAgent
+from impls.legacy.agents.navigation import NavigationAgent as NavigationCoGHPAgent, get_legacy_navigation_config as get_config
 from ogbench.utils import load_dataset
-from utils.datasets import Dataset, MultiHGCDataset
+from impls.legacy.utils.datasets import Dataset, MultiHGCDataset
 
 
 def main():

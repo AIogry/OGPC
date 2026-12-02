@@ -19,9 +19,9 @@ import jax
 import mujoco
 import numpy as np
 import ogbench
-from agents.navigation import NavigationAgent as NavigationCoGHPAgent
+from impls.legacy.agents.navigation import NavigationAgent as NavigationCoGHPAgent
 from ogbench.utils import load_dataset
-from utils.flax_utils import restore_agent
+from impls.legacy.utils.flax_utils import restore_agent
 
 
 def restore_simulator(env, qpos, qvel, observation, goal_xy):

@@ -1,1 +1,1 @@
-"""Reproducible navigation experiment workflows."""
+"""Configuration-driven graph research and baseline support workflows."""

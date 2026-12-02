@@ -46,9 +46,9 @@ def main():
     sys.path[:0] = [str(source / 'impls'), str(source)]
     import jax
     import ogbench
-    from agents.navigation import NavigationAgent
-    from utils.flax_utils import restore_agent
-    from utils.evaluation import derive_seed, supply_rng
+    from impls.legacy.agents.navigation import NavigationAgent
+    from impls.legacy.utils.flax_utils import restore_agent
+    from impls.legacy.utils.evaluation import derive_seed, supply_rng
     assert jax.default_backend() == 'cpu'
     assert Path(inspect.getfile(NavigationAgent)).is_relative_to(source)
     result = dict(protocol='official-evaluation-fixed-prefix-path-diagnostic-v1',

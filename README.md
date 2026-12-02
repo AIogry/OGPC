@@ -1,32 +1,60 @@
 # OGPC
 
-Offline Goal-Conditioned Policy Composition studies how an agent can reuse short segments of offline experience to reach new goals. The project compares routes assembled from recorded transitions, closed-loop execution by frozen goal-conditioned policies, and distillation into policies that output actions directly.
+Offline Goal-Conditioned Policy Composition studies how offline graph construction can improve the long-horizon execution of a frozen goal-conditioned policy. EXACT_G4 provides the reproducible starting point. The current execution chain builds an empirical graph from offline records, queries a waypoint from the current state, and supplies that waypoint to the complete frozen policy.
+
+See the [source responsibilities](docs/OGPC_SOURCES.md), [research handoff](docs/PROJECT_HANDOFF.md), and [selected results and compatibility validation](docs/RESULTS.md).
 
 ## Start here
 
-Use Python 3.11. The smoke check was verified with NumPy 2.4 and SciPy 1.17. This CPU smoke check exercises trajectory boundaries, directed paths, and waypoint readout on synthetic inputs.
+Use Python 3.11. The graph smoke checks require NumPy and SciPy.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install "numpy>=2.4,<2.5" "scipy>=1.17,<1.18"
+python -m pip install numpy scipy
 python scripts/ogpc.py --help
-python -m unittest tests.test_supervision_decomposition tests.test_navigate_routes
+python scripts/ogpc.py baseline-study --help
+python -m unittest discover -s tests/graphs
+python -m unittest discover -s tests/runtime
 ```
 
-Simulator experiments additionally use JAX, Flax, MuJoCo, and the packages listed in [the training requirements](impls/requirements.txt). The CUDA JAX extra there is for GPU training. The [Navigation](vendor/teachers/navigation) and [MQE](vendor/teachers/mqe) source trees preserve the separate implementations used to load their checkpoints.
+Simulator experiments additionally use JAX, Flax, MuJoCo and the packages listed in [the training requirements](impls/requirements.txt). Recorded checkpoints require their registered runtime versions. The configurations retain their experiment settings. Copy a configuration and set its input and output paths for your machine. Obtain offline datasets from [OGBench](https://github.com/seohongpark/ogbench) and supply the checkpoints and run artifacts referenced by the protocol.
+
+## Implementation
+
+| Directory | Responsibility |
+|---|---|
+| `impls/agents` | Baseline algorithms, registration and complete frozen-policy restoration |
+| `impls/networks` | Shared and algorithm-specific network definitions |
+| `impls/data` | Offline episode boundaries and sampling |
+| `impls/graphs` | Empirical graph construction, attachment and route queries |
+| `impls/controllers` | Test-time waypoint selection |
+| `impls/evaluation` | Task banks, paired rollouts, diagnostics and statistics |
+| `impls/experiments` | Configuration-driven study orchestration |
+| `impls/runtime` | Worker queues, source snapshots, checkpoint and input identities |
+| `impls/utils` | Small shared tools and historical import compatibility |
+| `impls/legacy` | Earlier distillation, continuation and navigation-learning studies |
+| `impls/exp` | Local run outputs |
+
+GCBC, GCIVL, GCIQL, HIQL, CRL, QRL, OTA, CoGHP and MQE share the maintained algorithm registry. The frozen adapter preserves each checkpoint's original configuration and training identity. `vendor/teachers` retains the historical source and environment witnesses used for verification.
 
 ## Experiments
 
 | Question | Entry point | Configuration |
-| --- | --- | --- |
-| Can a nearby segment be found in another recording? | `python scripts/ogpc.py segment-recurrence --help` | [Giant-Stitch recurrence](configs/giant_stitch_segment_recurrence.json) |
-| Do geometrically linked Ant trajectories compose in closed loop? | `python scripts/ogpc.py ant-stitch-handoff --help` | [Ant Stitch handoff](configs/ant_stitch_handoff_radius.json) |
-| How much of a graph teacher's performance is retained by an action student? | `python scripts/ogpc.py point-ant-action --help` | [Point and Ant distillation](configs/point_ant_action.json) |
+|---|---|---|
+| Does exact graph guidance improve frozen policies? | `python scripts/ogpc.py baseline-study --help` | [Giant-Stitch EXACT_G4](configs/giant_stitch_exact_g4.json) |
+| Does the improvement persist across training seeds? | `python scripts/ogpc.py baseline-study --help` | [Three-seed protocol](configs/giant_stitch_exact_g4_three_seeds.json) |
+| How does performance vary with task scale? | `python scripts/ogpc.py baseline-study --help` | [Three-scale comparison](configs/giant_stitch_scale_extension.json) |
+| Can recorded motion segments be matched? | `python scripts/ogpc.py segment-recurrence --help` | [Segment recurrence](configs/giant_stitch_segment_recurrence.json) |
+| Can frozen policies execute trajectory handoffs? | `python scripts/ogpc.py ant-stitch-handoff --help` | [Ant handoff](configs/ant_stitch_handoff_radius.json) |
 
-See [selected results and their evaluation scope](docs/RESULTS.md) and the [PointMaze ACTION_G4 study](docs/11-18/README.md).
+## Provenance and validation
 
-The experiment configurations preserve the recorded run settings. To run them on another machine, copy the relevant configuration and point its data and run paths to your own inputs. Obtain the offline datasets from [OGBench](https://github.com/seohongpark/ogbench). Set `OGPC_BASELINE_ARTIFACTS` to your archive of compatible checkpoints and recorded runs when a protocol uses them. The public repository contains source, configurations, and selected aggregate evidence. Raw datasets, pretrained checkpoints, and full rollout ledgers are external inputs.
+The implementation was synchronized from development commit `964cd582caa662cfb2e88289569c12d6393bca38`. This public repository continues its existing publication history. The previous public state is identified by `publication-before-graph-construction-20261202`.
+
+The [source mapping](experiment_records/graph_source_layout.json) verifies the original and relocated baseline implementations. The [validation summary](experiment_records/graph_migration_validation.json) records checks on 126 existing checkpoints, three rebuilt graphs, 5,400 historical episodes, 18 complete trajectory replays and 54 paired preflight episodes. Two historical source-layout tests already failed in the development baseline and remain documented in the summary.
+
+The public repository contains source, configurations and selected aggregate evidence. Raw datasets, pretrained checkpoints and full rollout ledgers are external inputs. Set `OGPC_BASELINE_ARTIFACTS` to your compatible historical result archive when required by a protocol.
 
 ## Attribution
 

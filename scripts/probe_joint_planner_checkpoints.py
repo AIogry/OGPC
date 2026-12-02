@@ -68,9 +68,9 @@ def main():
     import jax.numpy as jnp
     import ogbench
     from ogbench.utils import load_dataset
-    from agents.navigation import NavigationAgent
-    from utils.datasets import Dataset, MultiHGCDataset
-    from utils.flax_utils import restore_agent
+    from impls.legacy.agents.navigation import NavigationAgent
+    from impls.legacy.utils.datasets import Dataset, MultiHGCDataset
+    from impls.legacy.utils.flax_utils import restore_agent
     import inspect
     assert jax.default_backend() == 'cpu'
     assert Path(inspect.getfile(NavigationAgent)).is_relative_to(source)

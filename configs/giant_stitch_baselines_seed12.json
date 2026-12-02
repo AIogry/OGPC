@@ -1,0 +1,20 @@
+{
+  "study_kind": "stitch_baselines",
+  "training_only": true,
+  "run_root": "impls/exp/baseline/giant_stitch_baselines_seed12_20261125",
+  "design": "docs/plans/11-25/giant_stitch_baselines_seed12.md",
+  "training_parent": "impls/exp/baseline/giant_stitch_baselines_seed0_20261123",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "bodies": ["humanoid", "ant", "point"],
+  "methods": ["gciql", "gcivl", "gcbc"],
+  "seeds": [1, 2],
+  "physical_gpus": [0, 1],
+  "gpu_workers": 2,
+  "gpu_cores_per_worker": 4,
+  "cpu_workers": 1,
+  "cpu_cores_per_worker": 2,
+  "cpu_core_offset": 24,
+  "gpu_preflight_steps": 2000,
+  "gpu_preflight_split_step": 1000,
+  "gpu_preflight_comparison": "Bitwise equality of numeric checkpoint leaves and exact equality of metadata, counters and all saved random streams"
+}

@@ -1,1 +1,1 @@
-"""Backbones and policies for the navigation method."""
+"""Network definitions shared by the maintained baseline algorithms."""

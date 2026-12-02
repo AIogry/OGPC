@@ -230,9 +230,9 @@ def design_section():
 | 加位置 decoder | encoder 输出附加 reconstruction 约束 | 给 latent 明确的位置监督，检查能否恢复命令 | 重建、位置误差、cycle 和落墙诊断 |
 | 分开表示与梯度 | Global、position、legacy critic 分工 | 让各轴独立运行，防止高层拟合通过改变标签获得低 loss | G 加 P 及逐 loss 梯度检查 |
 
-**Global 的形成过程。** 我们保留旧 Value 服务低层短程 AWR，新增 `Phi_G(s,q)` 专门服务高层。当前 state 仍含身体动态，goal 只取 XY；独立 state/goal encoder 通过 bilinear head 输出 twin value。其训练采用 OTA 式最多 25 步的备份，遇到位置 goal 即终止，否则在片段端点 bootstrap，一次应用抽象 discount。这样把高层学习权重的语义改为位置进度，同时避免直接替换低层已有监督。这个版本是位置目标与边界 mask 的适配，不是官方 OTA 完整复现。[实施需求]({ROOT/'docs/10-12/prompt1.md'})、[代码]({ROOT/'impls/agents/navigation.py'})
+**Global 的形成过程。** 我们保留旧 Value 服务低层短程 AWR，新增 `Phi_G(s,q)` 专门服务高层。当前 state 仍含身体动态，goal 只取 XY；独立 state/goal encoder 通过 bilinear head 输出 twin value。其训练采用 OTA 式最多 25 步的备份，遇到位置 goal 即终止，否则在片段端点 bootstrap，一次应用抽象 discount。这样把高层学习权重的语义改为位置进度，同时避免直接替换低层已有监督。这个版本是位置目标与边界 mask 的适配，不是官方 OTA 完整复现。[实施需求]({ROOT/'docs/10-12/prompt1.md'})、[代码]({ROOT/'impls/legacy/agents/navigation.py'})
 
-**Position 的形成过程。** 原 latent `phi_old(s,w_j)` 包含数据中未来 robot state 的信息。我们将未来状态 w_j 投影成 q_j=XY(w_j)，用完整当前状态 s 与标准化相对位移共同编码，得到 `z_j=phi_P(s,(q_j-XY(s))/sigma)`。planner 仍直接预测高维 z 链；executor 保留现有 token 维数并读取完整链。没有改成直接二维坐标输出，是为了保留原接口和当前状态条件化的表示。decoder 给 z 提供位置重建监督，也让错误预测可以被检查；高维 latent 本身不会增加未来信息或自动保证可达。[设计讨论]({ROOT/'docs/10-12/plan2.md'})、[position 模块]({ROOT/'impls/utils/encoders.py'})
+**Position 的形成过程。** 原 latent `phi_old(s,w_j)` 包含数据中未来 robot state 的信息。我们将未来状态 w_j 投影成 q_j=XY(w_j)，用完整当前状态 s 与标准化相对位移共同编码，得到 `z_j=phi_P(s,(q_j-XY(s))/sigma)`。planner 仍直接预测高维 z 链；executor 保留现有 token 维数并读取完整链。没有改成直接二维坐标输出，是为了保留原接口和当前状态条件化的表示。decoder 给 z 提供位置重建监督，也让错误预测可以被检查；高维 latent 本身不会增加未来信息或自动保证可达。[设计讨论]({ROOT/'docs/10-12/plan2.md'})、[position 模块]({ROOT/'impls/legacy/utils/encoders.py'})
 
 **为什么不共用 Global goal encoder 和 position encoder。** Global 的 `c_G(q)` 为粗尺度 value 查询服务，而 `phi_P(s,q)` 为当前局部动作命令服务；两者的状态条件和损失来源不同。独立模块让 P only 不依赖 G，也使 G only 与 G 加 P 的 Global 学习可直接核对。低层动作损失与重建损失训练 position encoder；高层 targets、prefix 和最终 goal command 都 stop-gradient，防止遗漏最终 goal 的梯度入口。共享的当前 state feature 仍接收高低层梯度，这一共享关系保留在报告的模型说明中。[梯度设计]({ROOT/'docs/10-12/prompt1.md'})
 

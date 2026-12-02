@@ -1,0 +1,125 @@
+{
+  "baseline_commit": "9217edc",
+  "mappings": [
+    {
+      "source": "vendor/teachers/mqe/impls/agents/hiql.py",
+      "source_sha256": "0cbceb5506e465f2be793dfd69be0244f7990a4d7335afe78c1f74a42b1aa43e",
+      "path": "impls/agents/hiql.py",
+      "sha256": "fe492dab457fc5d2db96b63d19877f4ce5aee437570a71e31d760792f89e8165"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/ota.py",
+      "source_sha256": "e1618f86e87446864d6fec30326d9722178918257c315e3bd323e7b6886573ff",
+      "path": "impls/agents/ota.py",
+      "sha256": "e5fa8ea7ec7280f30c1c8d51a50550272fa25c549f1ac8901b1a6c0d0514f44f"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/gcbc.py",
+      "source_sha256": "a130452c9c76d5718a6c1307525e7d5603334b479683654f7decb6b1280ec15c",
+      "path": "impls/agents/gcbc.py",
+      "sha256": "ced70bc9ea4f3f7b7049594e6e9491a48780b330deaea783d0e9a62ea652812a"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/crl.py",
+      "source_sha256": "05a9faaa8348a16154a03004b54a7eff90ec58eae2588fe7b2bedef2bfcc48af",
+      "path": "impls/agents/crl.py",
+      "sha256": "c6f7e3a7f185cd52a334cc43f9d2427faa8beb7530739c27bc13260bf103af10"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/sac.py",
+      "source_sha256": "fa0957073822df61aba6393e702b8913d0b2307a99baf7690d43e7749f9fb751",
+      "path": "impls/agents/sac.py",
+      "sha256": "ba2a3fb6eb62ffbbf0046413166df056ae99b2bfcfd283bfc5b089884365a8f8"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/mqe.py",
+      "source_sha256": "6b0e576377ee226e04eb25ef055e61ff3c352c339bbed2a458e9d6bf197bb8a4",
+      "path": "impls/agents/mqe.py",
+      "sha256": "1ec4d891f4c01f1130150f38c0c0b01b1c436e1c88438ee819c97cd8ad61e1bf"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/gcivl.py",
+      "source_sha256": "643ed73b1bad4caa4cf8079aa1bd6cf77f17367f8c67cc9b43acc173bb9aecf8",
+      "path": "impls/agents/gcivl.py",
+      "sha256": "cebc66409809a48265635ec3a08021f5e293338cb5e7a0ec4dd585b047f65339"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/gciql.py",
+      "source_sha256": "05a0b5d9b987d3049df8a1158bbfbaba2ca2611604d24f9e484f8fb6d0cd92bc",
+      "path": "impls/agents/gciql.py",
+      "sha256": "1fa1781c6bf591841ae3241aadb0f20d22485f06f9e503dc1d0c256aab11ab83"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/coghp.py",
+      "source_sha256": "d4aaffe5b93b02c8f16e67aaa763f235aec2a1316766f3e3e5b634b69e00c99c",
+      "path": "impls/agents/coghp.py",
+      "sha256": "e89c5d116fdaf8120966ba510c606917bbdc1c442620f4189cf13ec56d0dbe1a"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/agents/qrl.py",
+      "source_sha256": "4dc68d9a9dbbac73f8610c348308e5044ea05ab21d740841b0e1dd450b62e4c4",
+      "path": "impls/agents/qrl.py",
+      "sha256": "6c863f534f7e00801e42af194b01b86c818314387a37ccc7d94d6e4165a1debe"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/networks.py",
+      "source_sha256": "e7e4c4a439b691911e5ae6c2653f253c5703e6b5d190d813e28ebc32e7306094",
+      "path": "impls/networks/baseline.py",
+      "sha256": "e7e4c4a439b691911e5ae6c2653f253c5703e6b5d190d813e28ebc32e7306094"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/encoders.py",
+      "source_sha256": "84238345335e926f2792c550e5c3a278d7075b502806fac8b58f0d2cd46c5ed1",
+      "path": "impls/networks/encoders.py",
+      "sha256": "7e1bfb9d36d1724e979fc1c521790d68708f975a3ce291cd1f3dfbb924e9241e"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/coghp_network.py",
+      "source_sha256": "1c3852d8d77a7ed7e32f6de4b01335e2634755d5c0f4c177dee514e4f4c2832e",
+      "path": "impls/networks/coghp.py",
+      "sha256": "5e12aa3c1c63f76d980fcb8c1299a3bd6f3308cf77ff1182aab0d2f424146cb8"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/mqe_networks.py",
+      "source_sha256": "f8f4726d131fae76745106210a9b1255cdf5bc01182b435b0176585da40c7abb",
+      "path": "impls/networks/mqe.py",
+      "sha256": "8b89017794be6d7186b38a0785725831c1179aacd8ca7df50706eeac648d36ab"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/flax_utils.py",
+      "source_sha256": "5b6a8e9a919bf57dae0c1454f327ded4235385f9d9dcd1e62263fe4fad9fd484",
+      "path": "impls/runtime/train_state.py",
+      "sha256": "5b6a8e9a919bf57dae0c1454f327ded4235385f9d9dcd1e62263fe4fad9fd484"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/experiment_utils.py",
+      "source_sha256": "de659319f81725da986f03fd5c1c05b3ad614e62ec3fe56bf45906ee82ee272f",
+      "path": "impls/runtime/checkpoints.py",
+      "sha256": "de659319f81725da986f03fd5c1c05b3ad614e62ec3fe56bf45906ee82ee272f"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/datasets.py",
+      "source_sha256": "06ff46030e714d0ea07a98609f70eebee3ccfbee2ea796f0ff0435c467cd2b7a",
+      "path": "impls/data/datasets.py",
+      "sha256": "befe79aa6d154ea8010791d1d641221c11b185fa1d3c54c6a7c3cc5d2806a280"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/coghp_datasets.py",
+      "source_sha256": "323c887ed25fc119eb52057ed6013f1a00b8060995142bcfacac0698e8ee14a8",
+      "path": "impls/data/coghp.py",
+      "sha256": "3f779c2099763331ef0dbc0350131c50e159ee53091770dbf1ca3eddddb659d4"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/ota_datasets.py",
+      "source_sha256": "fdf6618191cbc82ee0c84b566d7e01890930e1da840ffcec0f0b1007c4ebc271",
+      "path": "impls/data/ota.py",
+      "sha256": "b227ebf0d7b36257027832c743dd6ac3880a599280220caae5120adfcdd89526"
+    },
+    {
+      "source": "vendor/teachers/mqe/impls/utils/mqe_datasets.py",
+      "source_sha256": "1f11924d797d724f4dafc6ceac66a2239793fd69104cd2eeca281180a18841c2",
+      "path": "impls/data/mqe.py",
+      "sha256": "08d184a92a0b342b57e4eaa429645b0133cd27bdd0cbd32b2c086a7ce99cb44f"
+    }
+  ]
+}

@@ -21,10 +21,10 @@ def worker(args):
     sys.path[:0] = [str(args.source / 'impls'), str(args.source)]
     import jax
     import numpy as np
-    from agents.navigation import NavigationAgent
+    from impls.legacy.agents.navigation import NavigationAgent
     from ogbench.utils import load_dataset
-    from utils.datasets import Dataset, MultiHGCDataset
-    from utils.flax_utils import build_checkpoint_metadata, restore_agent, validate_checkpoint_metadata
+    from impls.legacy.utils.datasets import Dataset, MultiHGCDataset
+    from impls.legacy.utils.flax_utils import build_checkpoint_metadata, restore_agent, validate_checkpoint_metadata
 
     artifacts = args.campaign / 'runs/hrm_h4l2_m3/antmaze-giant-navigate-v0/seed_000/attempt_000/artifacts'
     flags = json.loads((artifacts / 'flags.json').read_text())

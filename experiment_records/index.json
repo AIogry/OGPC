@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "description": "Immutable historical artifacts; IDs are input aliases, not algorithm names.",
+  "runs": {
+    "dual_value_pilot": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/dual_value_full_state_gpu1_pilot_20261111",
+      "purpose": "10k full-state pilot",
+      "command": "train",
+      "status": "completed",
+      "source_snapshots": [
+        "source_manifest.json"
+      ],
+      "reports": []
+    },
+    "dual_value_base": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/dual_value_full_state_gpu1_dual_seed01_20261111",
+      "purpose": "100k complete training, seeds 0 and 1",
+      "command": "train-seeds",
+      "status": "completed",
+      "source_snapshots": [
+        "seed_000/source_manifest.json",
+        "seed_001/source_manifest.json"
+      ],
+      "reports": []
+    },
+    "dual_value_evaluation": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/dual_value_100k_complete_eval_20261111",
+      "purpose": "Complete base-checkpoint evaluation",
+      "command": "evaluate",
+      "status": "completed",
+      "source_snapshots": [
+        "evaluation_source.zip"
+      ],
+      "reports": [
+        "report.html"
+      ]
+    },
+    "periodic_replanning": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/dual_value_periodic_q_study_20261111",
+      "purpose": "Periodic replanning and Q comparison",
+      "command": "replanning",
+      "status": "completed",
+      "source_snapshots": [
+        "source.zip"
+      ],
+      "reports": [
+        "report.html"
+      ]
+    },
+    "high_value_validation": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/high_value_validation_200k_20261111",
+      "purpose": "Independent critic continuation and diagnostics",
+      "command": "validate-values",
+      "status": "completed",
+      "source_snapshots": [
+        "source.zip"
+      ],
+      "reports": [
+        "report.html"
+      ]
+    },
+    "proposal_comparison": {
+      "path": "/data/qijunrong/06-RL/offline-rl/exp/dual_value_million_hrm_mlp_gpu1_20261111",
+      "purpose": "Matched HRM/MLP proposal comparison, 1M updates",
+      "command": "compare",
+      "status": "completed",
+      "source_snapshots": [
+        "source.zip"
+      ],
+      "reports": [
+        "report.html"
+      ]
+    }
+  },
+  "diagnostics": [
+    {
+      "path": "/home/eai/Research/CoGHP/impls/exp/bottleneck_diagnosis_20261112",
+      "purpose": "Bottleneck evidence"
+    },
+    {
+      "path": "/home/eai/Research/CoGHP/impls/exp/hrm_direction_review_20261112",
+      "purpose": "HRM direction evidence"
+    }
+  ]
+}

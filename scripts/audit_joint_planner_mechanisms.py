@@ -29,10 +29,10 @@ def main():
     sys.path[:0]=[str(source/'impls'),str(source)]
     import jax
     import jax.numpy as jnp
-    from agents.navigation import NavigationAgent
+    from impls.legacy.agents.navigation import NavigationAgent
     from ogbench.utils import load_dataset
-    from utils.datasets import Dataset,MultiHGCDataset
-    from utils.flax_utils import restore_agent
+    from impls.legacy.utils.datasets import Dataset,MultiHGCDataset
+    from impls.legacy.utils.flax_utils import restore_agent
     assert jax.default_backend()=='cpu'
     assert Path(inspect.getfile(NavigationAgent)).is_relative_to(source)
     reference=args.analysis/'snapshot/runs/hrm_h1l1_m3'

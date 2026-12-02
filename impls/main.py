@@ -11,15 +11,15 @@ import numpy as np
 import tqdm
 import wandb
 from absl import app, flags
-from agents import agents
+from impls.legacy.agents import agents
 from ml_collections import config_flags
-from utils.datasets import Dataset, GCDataset, HGCDataset, MultiHGCDataset
-from utils.env_utils import make_env_and_datasets
-from utils.datasets import NavigationDataset, position_statistics
-from utils.high_value_data import attach_high_value_fields
-from utils.evaluation import derive_seed, evaluate
-from utils.flax_utils import build_checkpoint_metadata, restore_agent, save_agent
-from utils.log_utils import CsvLogger, get_exp_name, get_flag_dict, get_wandb_video, setup_wandb
+from impls.legacy.utils.datasets import Dataset, GCDataset, HGCDataset, MultiHGCDataset
+from impls.legacy.utils.env_utils import make_env_and_datasets
+from impls.legacy.utils.datasets import NavigationDataset, position_statistics
+from impls.legacy.utils.high_value_data import attach_high_value_fields
+from impls.legacy.utils.evaluation import derive_seed, evaluate
+from impls.legacy.utils.flax_utils import build_checkpoint_metadata, restore_agent, save_agent
+from impls.legacy.utils.log_utils import CsvLogger, get_exp_name, get_flag_dict, get_wandb_video, setup_wandb
 
 FLAGS = flags.FLAGS
 
@@ -81,7 +81,7 @@ flags.DEFINE_integer('eval_on_cpu', 1, 'Whether to evaluate on CPU.')
 flags.DEFINE_bool('save_eval_trajectories', False,
                   'Passively save existing evaluation trajectories at checkpoint steps for junction diagnostics.')
 
-config_flags.DEFINE_config_file('agent', 'agents/navigation.py', lock_config=False)
+config_flags.DEFINE_config_file('agent', 'legacy/agents/navigation.py', lock_config=False)
 
 
 def main(_):
@@ -183,7 +183,7 @@ def main(_):
     sampling_observations = None
     sampling_seed = derive_seed(train_dataset_seed, 51004)
     if config.get('high_sampling_probability', 0.0) > 0 or FLAGS.save_eval_trajectories:
-        from utils.junction_sampling import JunctionRouteIndex, JunctionHighSampler
+        from impls.legacy.utils.junction_sampling import JunctionRouteIndex, JunctionHighSampler
         if config.get('high_sampling_probability', 0.0) > 0 and (
             config['subgoal_steps'] != 50 or config['num_subgoals'] not in (1, 2, 3)
         ):
@@ -477,7 +477,7 @@ def main(_):
                     record_trajectory_metadata=record_trajectories,
                 )
                 if record_trajectories:
-                    from utils.junction_behavior import save_behavior_rollouts
+                    from impls.legacy.utils.junction_behavior import save_behavior_rollouts
                     behavior_dir = os.path.join(FLAGS.save_dir, 'behavior', f'step_{i}')
                     os.makedirs(behavior_dir, exist_ok=True)
                     current_behavior = save_behavior_rollouts(

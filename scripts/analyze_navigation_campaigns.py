@@ -65,7 +65,7 @@ def mean(values):
 
 def source_scope(files):
     return {k: v for k, v in files.items() if k == 'impls/main.py'
-            or k.startswith(('impls/agents/', 'impls/utils/', 'ogbench/'))}
+            or k.startswith(('impls/agents/', 'impls/utils/', 'impls/legacy/agents/', 'impls/legacy/utils/', 'impls/legacy/networks/', 'ogbench/'))}
 
 
 def short(environment):

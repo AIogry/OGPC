@@ -27,3 +27,9 @@ The closed-loop study evaluated nine frozen seed-0 policies on the same register
 ## PointMaze-Giant-Stitch action distillation
 
 On the registered five tasks, native GCIVL succeeded in 0/200 episodes. The exact graph teacher succeeded in 153/200. The student trained using mixed goals and full-graph supervision succeeded in 566/600 evaluations across three student seeds. The query intervention changed goal source, distance, and coverage together. [Study and matched controls](11-18/stitch_results.md)
+
+## Frozen-policy graph implementation migration
+
+The graph-construction refactor was verified on the existing trained policies before publication. All 126 registered Navigate and Stitch checkpoints restored the same complete state and produced identical scalar and batched actions on the fixed queries. Three complete empirical graphs reproduced the original graph arrays, full-state representatives, distance tables and next-hop files byte for byte. Recomputed paired statistics agreed for the original 5,400 Giant-Stitch episodes.
+
+Eighteen full direct/EXACT_G4 episodes across Point, Ant and Humanoid and GCBC, GCIQL and MQE reproduced all 33,419 actions and physical XY positions. The normal `baseline-study` entry point also passed 54 paired preflight episodes. These checks used CPU execution. The development regression suite ran 320 tests, with 283 passing, 35 skipped and two previously failing historical source-layout tests. The baseline and migration source identities and evidence hashes are recorded in the [validation summary](../experiment_records/graph_migration_validation.json).

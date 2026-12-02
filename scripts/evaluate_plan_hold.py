@@ -166,7 +166,7 @@ def save_episode(directory, arrays, record):
 
 def collect_episode(env, policy, task_id, evaluation_seed, episode_index, geometry,
                     summarize_episode, derive_seed, *, eval_gaussian=None, max_steps=None):
-    """Same reset/key/noise derivation as utils.evaluation.evaluate."""
+    """Same reset/key/noise derivation as impls.legacy.utils.evaluation.evaluate."""
     import jax
 
     reset_seed = derive_seed(evaluation_seed, episode_index, 0)
@@ -320,13 +320,13 @@ def main():
     sys.path[:0] = [str(source / 'impls'), str(source)]
     import jax
     import ogbench
-    from agents.navigation import NavigationAgent
-    from utils.evaluation import derive_seed
-    from utils.flax_utils import restore_agent
+    from impls.legacy.agents.navigation import NavigationAgent
+    from impls.legacy.utils.evaluation import derive_seed
+    from impls.legacy.utils.flax_utils import restore_agent
     # This passive helper is evaluator-owned for compatibility with older
     # frozen sources; it never enters either the policy or the environment.
     import importlib.util
-    helper_path = Path(__file__).resolve().parents[1] / 'impls/utils/junction_behavior.py'
+    helper_path = Path(__file__).resolve().parents[1] / 'impls/legacy/utils/junction_behavior.py'
     spec = importlib.util.spec_from_file_location('plan_hold_passive_behavior', helper_path)
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)

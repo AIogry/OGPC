@@ -186,12 +186,18 @@ def flag_value(value):
 
 def command(job, study, source, provenance, wandb_mode):
     agent_file = f'agents/{job["agent_name"]}.py'
+    legacy_agent = f'legacy/{agent_file}'
+    if (source / 'impls' / legacy_agent).is_file():
+        agent_file = legacy_agent
     # Old frozen snapshots retain their entry files; current code uses profiles.
     if not (source / 'impls' / agent_file).is_file():
         agent_file = {
             'hrm_action_coghp': 'agents/navigation.py:legacy_action',
             'navigation_coghp': 'agents/navigation.py:legacy_navigation',
         }.get(job['agent_name'], agent_file)
+        profile_file, separator, profile = agent_file.partition(':')
+        if (source / 'impls' / ('legacy/' + profile_file)).is_file():
+            agent_file = 'legacy/' + profile_file + (separator + profile if separator else '')
     arguments = {
         **study['protocol'], 'run_dir': str(Path(job['run_dir']) / 'artifacts'),
         'run_group': job['method'], 'wandb_project': 'CoGHPNavigation', 'wandb_mode': wandb_mode,
@@ -465,7 +471,7 @@ def validate_plan_hold_output(output, job, source, campaign, spec, step):
                     metadata_sha256=digest(artifacts / 'checkpoint_metadata.json'),
                     source_signature=manifest['source']['code_signature'],
                     evaluator_sha256=digest(source / 'scripts/evaluate_plan_hold.py'),
-                    behavior_helper_sha256=digest(source / 'impls/utils/junction_behavior.py'),
+                    behavior_helper_sha256=digest(source / 'impls/legacy/utils/junction_behavior.py'),
                     geometry_sha256=digest(artifacts / 'junction_geometry.json'),
                     holds=spec['holds'], episodes=spec['episodes'], tasks=tasks,
                     execution_modes=['native', 'cached'], backend='cpu', max_steps=None)
@@ -702,7 +708,7 @@ def validate_comparable_campaigns(current, reference):
             raise ValueError(f'Cannot combine campaigns: different/unhashed dataset {name}')
     def training_sources(manifest):
         return {name: value for name, value in manifest['source']['files'].items()
-                if name == 'impls/main.py' or name.startswith(('impls/agents/', 'impls/utils/', 'ogbench/'))}
+                if name == 'impls/main.py' or name.startswith(('impls/agents/', 'impls/utils/', 'impls/legacy/agents/', 'impls/legacy/utils/', 'impls/legacy/networks/', 'ogbench/'))}
     if not training_sources(current) or training_sources(current) != training_sources(reference):
         raise ValueError('Cannot combine campaigns: different training/model/environment source')
 
