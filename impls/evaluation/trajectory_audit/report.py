@@ -7,8 +7,8 @@ import pickle
 import sqlite3
 import numpy as np
 from impls.runtime.artifacts import read,write,sha,stamp
-from impls.graphs.trajectory_geometry import Grid,complete_link_groups,EPS
-from impls.graphs.trajectory_support import (opportunities,velocity_cuts,speed_layer,chain_support,
+from impls.graphs.trajectory_audit.geometry import Grid,complete_link_groups,EPS
+from impls.graphs.trajectory_audit.support import (opportunities,velocity_cuts,speed_layer,chain_support,
     base_edges,graph_csr,reachability,removal_order)
 
 BUCKETS=[(0,0),(1,1),(2,2),(3,5),(6,10),(11,30),(31,100),(101,None)]
@@ -217,7 +217,7 @@ def turn_costs(features,grid,cuts,tolerance):
 
 
 def analyze_file(root,body,split,features,output,cuts=None):
-    from impls.graphs.trajectory_relations import local_pairs,endpoint_pairs,duplicate_pairs,junction_pairs
+    from impls.graphs.trajectory_audit.relations import local_pairs,endpoint_pairs,duplicate_pairs,junction_pairs
     root,output=Path(root),Path(output);output.mkdir(parents=True,exist_ok=True)
     cfg=read(root/'config.json');info=read(root/'map_instances.json');grid=Grid(info['cells'],info['unit'],info['offset'])
     inputs=root/'inputs'/body/split
@@ -617,7 +617,7 @@ def export_identified_tables(root,body,split,source,radii,output_root=None):
 
 
 def episode_diagnostics(root,body,split,source,destination,breaks):
-    from impls.graphs.trajectory_geometry import arc,directions
+    from impls.graphs.trajectory_audit.geometry import arc,directions
     root=Path(root);folder=root/'inputs'/body/split;cfg=read(root/'config.json')
     meta=read(folder/'summary.json');dt=meta['model']['step_seconds']
     qpos=np.load(folder/'qpos.npy',mmap_mode='r');starts=np.load(folder/'starts.npy');ends=np.load(folder/'ends.npy')
@@ -789,7 +789,7 @@ def dataset_figures(root,cfg,body,split,source,destination):
             if 'xy_a' in row:
                 points=np.array([row['xy_a'],row['xy_b']])
             else:
-                from impls.graphs.trajectory_features import axis_window
+                from impls.graphs.trajectory_audit.features import axis_window
                 window=min(row['windows'],key=lambda w:(w['cost'],w['tick0']))
                 tick=(window['tick0']+window['tick1'])//2;points=[]
                 for ep,order_key,color in [(a,'order_a','#1f77b4'),(b,'order_b','#d62728')]:

@@ -4,16 +4,39 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import numpy as np
-from impls.graphs.trajectory_geometry import Grid,frechet
-from impls.graphs.trajectory_alignment import bounded_frechet
-from impls.graphs.trajectory_relations import local_pairs,endpoint_pairs,endpoint_pairs_reference
-from impls.graphs.trajectory_support import speed_layer,chain_support,graph_csr,reachability,opportunities
+from impls.graphs.trajectory_audit.geometry import Grid,frechet
+from impls.graphs.trajectory_audit.alignment import bounded_frechet
+from impls.graphs.trajectory_audit.relations import local_pairs,endpoint_pairs,endpoint_pairs_reference
+from impls.graphs.trajectory_audit.support import speed_layer,chain_support,graph_csr,reachability,opportunities
 from impls.runtime.configuration import resolve
 
 
 class TrajectoryRelations(unittest.TestCase):
+    def test_source_identity_covers_native_kernel_and_preserves_old_layout(self):
+        from impls.experiments.trajectory_audit.stages import implementation,runtime_overlays
+        from impls.runtime.sources import ogpc_root
+        from impls.runtime.artifacts import sha
+        repo=ogpc_root()
+        current=implementation(repo)
+        self.assertIn('impls/graphs/trajectory_audit/alignment.cpp',current)
+        self.assertIn('impls/evaluation/trajectory_audit/report.py',current)
+        self.assertTrue(all((repo/p).is_file() for p in runtime_overlays(repo)))
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder)
+            old={}
+            for name in current:
+                historical=name.replace('graphs/trajectory_audit/','graphs/trajectory_').replace(
+                    'evaluation/trajectory_audit/report.py','evaluation/trajectory_audit.py')
+                target=base/historical;target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes((repo/name).read_bytes())
+                old[historical]=sha(target)
+            self.assertEqual(implementation(base),old)
+            self.assertEqual(runtime_overlays(base),())
+            (base/'impls/graphs/trajectory_alignment.cpp').write_text('changed')
+            self.assertNotEqual(implementation(base),old)
+
     def test_dispatch_waits_for_point_and_body_specific_training_strata(self):
-        from impls.experiments.trajectory_audit import execution_jobs
+        from impls.experiments.trajectory_audit.stages import execution_jobs
         entries=[dict(body=b,split=s) for b in ('point','ant','humanoid') for s in ('train','val')]
         jobs={j.name:j for j in execution_jobs(entries)}
         self.assertEqual(jobs['audit-file__point__train'].requires,())
@@ -23,13 +46,13 @@ class TrajectoryRelations(unittest.TestCase):
         self.assertNotIn('audit-file__ant__train',jobs['audit-file__humanoid__train'].requires)
 
     def test_worker_keeps_assigned_cpu_subset_and_dispatches_correct_file(self):
-        from impls.experiments.trajectory_audit import main
+        from impls.experiments.trajectory_audit.stages import main
         from impls.runtime.sources import ogpc_root
         cfg=self.config()
         with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{'OGPC_TRAJECTORY_SOURCE':str(ogpc_root())}), \
-             patch('impls.experiments.trajectory_audit.registered_request',return_value=(Path(folder),cfg)), \
+             patch('impls.experiments.trajectory_audit.stages.registered_request',return_value=(Path(folder),cfg)), \
              patch('os.sched_getaffinity',return_value={8,9}),patch('os.sched_setaffinity') as affinity, \
-             patch('impls.experiments.trajectory_audit.file_worker') as worker:
+             patch('impls.experiments.trajectory_audit.stages.file_worker') as worker:
             self.assertEqual(main('worker',Path(folder),cfg,parts=['audit-file','ant','val']),0)
             worker.assert_called_once_with(Path(folder),cfg,'ant','val');affinity.assert_not_called()
 
@@ -119,7 +142,7 @@ class TrajectoryRelations(unittest.TestCase):
         self.assertEqual(int(reachability(graph_csr(edges,[],3,3,[2]),3).sum()),1)
 
     def test_crossing_does_not_invent_turn_and_censoring_conserves_entries(self):
-        from impls.evaluation.trajectory_audit import instance_support
+        from impls.evaluation.trajectory_audit.report import instance_support
         grid=Grid(np.zeros((3,3)),unit=1,offset=(0,0))
         center=(1,1);west=(1,0);east=(1,2);south=(0,1);north=(2,1)
         def visit(episode,origin,exit_cell,status):

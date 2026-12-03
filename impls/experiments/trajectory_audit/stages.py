@@ -40,7 +40,7 @@ def register(cfg):
 
 def prepare(root,cfg):
     from impls.data.trajectory_logs import prepare as prepare_input
-    from impls.graphs.trajectory_geometry import Grid
+    from impls.graphs.trajectory_audit.geometry import Grid
     source=read(root/'map_source.json')
     if any(sha(p)!=digest for p,digest in source['files'].items()):raise ValueError('Frozen environment source changed')
     grid=Grid.from_source(Path(source['directory'])/'maze.py')
@@ -90,7 +90,7 @@ def main(stage,root,cfg,parts=()):
                 write(pinned,gate)
                 write(identity,dict(at=stamp(),preflight_sha256=sha(pinned),accepted_receipt=gate['receipt']))
             approved=Path(gate['receipt']).parents[1]
-        overlays=('impls/experiments/recurrence.py','impls/experiments/trajectory_audit.py') if approved else ()
+        overlays=runtime_overlays(approved/'source') if approved else ()
         attempt,source=freeze(root,stage,source_parent=approved,overlays=overlays)
         if approved and implementation(source)!=gate['implementation']:
             raise ValueError('Runtime overlay changed an accepted numerical dependency')
@@ -120,9 +120,9 @@ def main(stage,root,cfg,parts=()):
 def preflight(root,cfg):
     import numpy as np
     import matplotlib.pyplot as plt
-    from impls.graphs.trajectory_features import save_features
-    from impls.graphs.trajectory_geometry import Grid
-    check=subprocess.run([sys.executable,'-m','unittest','tests.graphs.test_trajectory_geometry','tests.graphs.test_trajectory_relations'],capture_output=True,text=True)
+    from impls.graphs.trajectory_audit.features import save_features
+    from impls.graphs.trajectory_audit.geometry import Grid
+    check=subprocess.run([sys.executable,'-m','unittest','tests.graphs.trajectory_audit.test_geometry','tests.graphs.trajectory_audit.test_relations'],capture_output=True,text=True)
     (root/'geometry_tests.log').write_text(check.stdout+check.stderr)
     if check.returncode:raise ValueError('Synthetic geometry checks failed')
     info=read(root/'map_instances.json');grid=Grid(info['cells'],info['unit'],info['offset'])
@@ -142,7 +142,7 @@ def preflight(root,cfg):
             xy=q[episode['start']:episode['end']+1,:2];ax.plot(xy[:,0],xy[:,1],linewidth=.8)
         ax.set(xlabel='World X (m)',ylabel='World Y (m)',title=f'{body}: fixed raw trajectory sample')
         fig.tight_layout();fig.savefig(output/'features'/body/'train'/'map_overlay.png',dpi=150);plt.close(fig)
-        from impls.evaluation.trajectory_audit import analyze_file
+        from impls.evaluation.trajectory_audit.report import analyze_file
         analysis=analyze_file(root,body,'train',data,output/'analysis'/body/'train')
         sensitivity=resolution_sensitivity(root,cfg,body,data,selected,output,grid)
         results.append(dict(body=body,episodes=selected,seconds=time.monotonic()-started,
@@ -161,8 +161,8 @@ def resolution_sensitivity(root,cfg,body,coarse,selected,output,grid):
     import copy
     import sqlite3
     import numpy as np
-    from impls.graphs.trajectory_features import features
-    from impls.graphs.trajectory_relations import local_pairs,endpoint_pairs,duplicate_pairs,junction_pairs
+    from impls.graphs.trajectory_audit.features import features
+    from impls.graphs.trajectory_audit.relations import local_pairs,endpoint_pairs,duplicate_pairs,junction_pairs
     fine_cfg=copy.deepcopy(cfg);fine_cfg['spacing_m']=cfg['sensitivity_spacing_m']
     folder=root/'inputs'/body/'train'
     fine=features(folder,grid,selected,fine_cfg['spacing_m'],cfg['endpoint_window_m'],cfg['local_window_m'],cfg['direction_halfwidth_m'])
@@ -193,10 +193,21 @@ def resolution_sensitivity(root,cfg,body,coarse,selected,output,grid):
     return result
 
 
+def runtime_overlays(source):
+    """Keep older accepted layouts intact; never mix old numerics with new imports."""
+    if not (Path(source)/'impls/experiments/trajectory_audit/stages.py').is_file():
+        return ()
+    return ('impls/experiments/recurrence.py','impls/experiments/trajectory_audit/stages.py')
+
+
 def implementation(base=None):
     repo=Path(base or ogpc_root())
+    # Historical requests keep their original paths and byte identities.
+    grouped=(repo/'impls/graphs/trajectory_audit/geometry.py').is_file()
+    evaluation='impls/evaluation/trajectory_audit/report.py' if grouped else 'impls/evaluation/trajectory_audit.py'
+    graph_prefix='impls/graphs/trajectory_audit/' if grouped else 'impls/graphs/trajectory_'
     names=['impls/data/trajectory_logs.py','impls/graphs/recurrence/recurrence_inputs.py',
-        'impls/evaluation/trajectory_audit.py',*[f'impls/graphs/trajectory_{name}' for name in
+        evaluation,*[f'{graph_prefix}{name}' for name in
         ('geometry.py','features.py','relations.py','support.py','alignment.py','alignment.cpp')]]
     return {name:sha(repo/name) for name in names}
 
@@ -215,8 +226,8 @@ def file_group(root,cfg,body,split):
 
 
 def file_worker(root,cfg,body,split):
-    from impls.graphs.trajectory_features import save_features
-    from impls.evaluation.trajectory_audit import analyze_file,verify_file
+    from impls.graphs.trajectory_audit.features import save_features
+    from impls.evaluation.trajectory_audit.report import analyze_file,verify_file
     gate=read(root/'accepted_preflight.json') if (root/'accepted_preflight.json').exists() else read(root/'feature_preflight.json')
     if not gate['passed'] or gate['implementation']!=implementation():
         raise ValueError('Statistics implementation differs from its accepted preflight')
@@ -294,5 +305,5 @@ def execute(root,cfg):
 
 
 def report(root,cfg):
-    from impls.evaluation.trajectory_audit import final_report
+    from impls.evaluation.trajectory_audit.report import final_report
     return final_report(root,cfg)

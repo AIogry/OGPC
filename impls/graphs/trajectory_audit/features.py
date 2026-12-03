@@ -2,7 +2,7 @@
 from pathlib import Path
 import pickle
 import numpy as np
-from impls.graphs.trajectory_geometry import Grid,events,arc,resample,interpolate,directions,clip_rectangle,EPS
+from impls.graphs.trajectory_audit.geometry import Grid,events,arc,resample,interpolate,directions,clip_rectangle,EPS
 from impls.runtime.artifacts import read,write,sha
 
 
@@ -118,7 +118,7 @@ def save_features(root,body,split,selected=None,spacing=.05,output_root=None):
     cfg=read(root/'config.json')
     destination=(Path(output_root) if output_root is not None else root/('preflight' if selected is not None else 'features'))/body/split
     identity=dict(input_sha256=read(folder/'summary.json')['sha256'],spacing_m=spacing,
-                  selected_episodes=selected,source_sha256=sha(__file__),geometry_sha256=sha(Path(__file__).with_name('trajectory_geometry.py')))
+                  selected_episodes=selected,source_sha256=sha(__file__),geometry_sha256=sha(Path(__file__).with_name('geometry.py')))
     if (destination/'summary.json').exists():
         prior=read(destination/'summary.json')
         if any(prior.get(k)!=v for k,v in identity.items()) or sha(destination/'features.pkl')!=prior['features_sha256']:

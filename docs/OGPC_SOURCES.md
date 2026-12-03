@@ -34,7 +34,7 @@
 | Ant 接缝与串联 | `ant-stitch-handoff`，`experiments/handoff`、`evaluation/handoff`、`graphs/handoff.py` |
 | Ant 局部策略范围 | `ant-local-policy-range`，`experiments/local_control`、`evaluation/local_control` |
 | 片段复现统计 | `segment-recurrence`，`experiments/recurrence.py`、`evaluation/recurrence.py`、`graphs/recurrence` |
-| 多尺度轨迹关系统计 | `segment-recurrence --config configs/giant_stitch_trajectory_audit.json`；`experiments/trajectory_audit.py` 编排，`data/trajectory_logs.py` 核验记录，`graphs/trajectory_*` 处理几何、配对与连续证据，`evaluation/trajectory_audit.py` 汇总和复核 |
+| 多尺度轨迹关系统计 | `segment-recurrence --config configs/giant_stitch_trajectory_audit.json`；`experiments/trajectory_audit/stages.py` 编排，`data/trajectory_logs.py` 核验记录，`graphs/trajectory_audit/` 处理几何、配对与连续证据，`evaluation/trajectory_audit/report.py` 汇总和复核 |
 | checkpoint 迁移对照 | `python -m impls.evaluation.checkpoint_compatibility run --root RUN` |
 
 ## 数据、产物与历史
@@ -46,3 +46,26 @@
 `vendor/teachers/{navigation,mqe}` 保留原训练和环境版本。当前统一算法的映射见 [graph_source_layout.json](../experiment_records/graph_source_layout.json)，运行时验证见 [provenance.py](../impls/runtime/provenance.py)。该映射核对来源字节、迁移后字节及导入位置以外的语法树。历史环境按原签名加载，当前算法使用显式的 `impls` 包导入。
 
 本次公开版来自开发提交 `964cd582caa662cfb2e88289569c12d6393bca38`，沿用远程发布历史。开发仓库中的迁移前提交为 `9217edc`。公开版迁移前状态由标签 `publication-before-graph-construction-20261202` 标识。兼容性检查摘要见 [RESULTS.md](RESULTS.md) 和 [验证清单](../experiment_records/graph_migration_validation.json)。
+
+## 长期研究功能的目录组织
+
+顶层按职责组织，内部按长期研究功能集中专用模块；不为每次实验复制一套目录。共享数据读取、来源核验、队列等仍在原有位置。只有需要多个专用模块时才建立子包，不要求每个功能层机械地创建同名目录。仅改变参数时修改配置，运行记录仍进入同一个研究根的 requests／groups。
+
+### 轨迹审计调用索引
+
+| 环节 | 位置与用途 |
+|---|---|
+| 命令 | `python scripts/ogpc.py segment-recurrence`；`experiments/recurrence.py` 按 study_kind 分派，旧片段复现统计入口保留 |
+| 配置 | [giant_stitch_trajectory_audit.json](../configs/giant_stitch_trajectory_audit.json)，由 `runtime/configuration.py` 校验 |
+| 编排 | [stages.py](../impls/experiments/trajectory_audit/stages.py)：登记、输入准备、预检、CPU 调度、结果复用 |
+| 几何和证据 | [graphs/trajectory_audit](../impls/graphs/trajectory_audit/)：`geometry.py` 地图和几何；`features.py` 轨迹特征；`relations.py` 配对；`alignment.py/.cpp` 精确对齐；`support.py` 连续见证和图支持 |
+| 汇总与复核 | [report.py](../impls/evaluation/trajectory_audit/report.py)：逐项账本、独立复算和报告 |
+| 共享依赖 | `data/trajectory_logs.py` 读取与边界；`graphs/recurrence/recurrence_inputs.py` 身体元数据；`runtime` 的配置、实验组、源码快照和队列 |
+| 测试 | [tests/graphs/trajectory_audit](../tests/graphs/trajectory_audit/)；运行 `python -m unittest discover -s tests/graphs/trajectory_audit` |
+| 协议与产物 | [九项统计协议](plans/12-02/giant-stitch-multiscale-trajectory-audit.md)；`impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/` 和 `groups/` |
+
+2026-12-03 只迁移源码布局、导入和来源登记，未改变九项统计定义。旧请求的冻结源码、缓存、模型和结果保持原身份；执行已接受旧预检的请求时保留完整旧源码，不覆盖为新目录的编排器。新登记使用新路径和新哈希，不把旧缓存伪装成新源码产物。历史文件路径仍可在原 Git 提交及运行快照中找到。
+
+迁移前后路径、源码哈希与行为对照见[验证记录](../experiment_records/trajectory_audit_layout_validation.json)。
+
+全库测试使用 `python -m unittest discover -s tests -t .`，明确项目根，避免历史测试修改搜索路径后将 `tests/runtime` 误认成源码的 `runtime` 包。

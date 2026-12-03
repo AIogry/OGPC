@@ -1,11 +1,11 @@
 import unittest
 import numpy as np
-from impls.graphs.trajectory_geometry import Grid,events,complete_link_groups,frechet
+from impls.graphs.trajectory_audit.geometry import Grid,events,complete_link_groups,frechet
 
 
 class TrajectoryGeometry(unittest.TestCase):
     def test_axis_window_clips_a_multicell_raw_transition(self):
-        from impls.graphs.trajectory_features import axis_window
+        from impls.graphs.trajectory_audit.features import axis_window
         grid=Grid(np.zeros((2,5)),unit=1,offset=(0,0))
         xy=np.array([[0.,0.],[3.,0.]])
         event=dict(section=grid.section_index[(0,1),(0,2)],xy=[1.5,0.],row0=0)
@@ -15,7 +15,7 @@ class TrajectoryGeometry(unittest.TestCase):
         self.assertTrue(np.all(result['xy'][:,0]<2.5))
 
     def test_interpolated_coverage_keeps_exact_window_length(self):
-        from impls.graphs.trajectory_features import axis_window
+        from impls.graphs.trajectory_audit.features import axis_window
         grid=Grid(np.zeros((2,2)),unit=4,offset=(0,0))
         xy=np.c_[1.1+np.arange(8)*.3,np.zeros(8)]
         event=dict(section=grid.section_index[(0,0),(0,1)],xy=[2.,0.],row0=3)

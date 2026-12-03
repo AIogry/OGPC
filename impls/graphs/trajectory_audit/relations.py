@@ -3,7 +3,7 @@ from itertools import combinations
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
-from impls.graphs.trajectory_geometry import angle,EPS
+from impls.graphs.trajectory_audit.geometry import angle,EPS
 
 
 def local_pairs(events,grid,actions,velocities,cfg,branch=False,visits=None,diagnostics=None,qpos=None):
@@ -202,7 +202,7 @@ def endpoint_pairs(episodes,grid,cfg,window=0.,diagnostics=None,query_ids=None):
 
 
 def visit_path(episode,entry,exit,xy,start,spacing):
-    from impls.graphs.trajectory_geometry import resample,arc
+    from impls.graphs.trajectory_audit.geometry import resample,arc
     a=entry['row1'] if entry else start
     b=exit['row0'] if exit else start+len(xy)-1
     path=np.asarray(([entry['xy']] if entry else [])+xy[max(0,a-start):b-start+1].tolist()+([exit['xy']] if exit else []))
@@ -216,7 +216,7 @@ def visit_path(episode,entry,exit,xy,start,spacing):
 
 
 def duplicate_pairs(episodes,grid,cfg,diagnostics=None):
-    from impls.graphs.trajectory_alignment import bounded_frechet
+    from impls.graphs.trajectory_audit.alignment import bounded_frechet
     valid=[e for e in episodes if 'samples' in e]
     if not valid:return
     maximum=max(cfg['radius_cm'])/100

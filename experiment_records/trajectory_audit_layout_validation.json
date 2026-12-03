@@ -1,0 +1,331 @@
+{
+  "date": "2026-12-03",
+  "scope": "Research feature directory layout; no scientific definition change",
+  "base_commit": "b57e2d6bcbf1f997f0aefb5e1fdaa2d5615804ff",
+  "python": "/home/eai/Tools/miniforge3/envs/brain_nav/bin/python",
+  "cpu_cores": [
+    8,
+    9,
+    10,
+    11
+  ],
+  "gpu_used": false,
+  "moves": [
+    {
+      "before": "impls/experiments/trajectory_audit.py",
+      "after": "impls/experiments/trajectory_audit/stages.py",
+      "before_sha256": "426cc817d0496786f0a58221738e4d374d52cd3ccd405c520b6f65deb40ada45",
+      "after_sha256": "237851c33103996c2528955f01cd51737dbb37ccbf50dadb9ff92b9ce073db74"
+    },
+    {
+      "before": "impls/evaluation/trajectory_audit.py",
+      "after": "impls/evaluation/trajectory_audit/report.py",
+      "before_sha256": "0317bb365e93391bab96100300e990c922b4186b8a8e682a1d0d1d709c7c48ab",
+      "after_sha256": "bbc4d0c5bfd85e475c538103e13ceb6f81a6b18abda191afdfcfd8cd9c0a1a59",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_geometry.py",
+      "after": "impls/graphs/trajectory_audit/geometry.py",
+      "before_sha256": "bb58c62eb332329e365cf99dbaf3abaaba30cd3225dd290e71c7c9d05cda6e73",
+      "after_sha256": "bb58c62eb332329e365cf99dbaf3abaaba30cd3225dd290e71c7c9d05cda6e73",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_features.py",
+      "after": "impls/graphs/trajectory_audit/features.py",
+      "before_sha256": "2cf54066922ebfb3c1c892a1f52cadb3eead6646d14110bbf9ba7205eba63b2d",
+      "after_sha256": "54087c07778c728899599d659149e1a1acbca20d8800bbaf15edbfcad9ed8fca",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_relations.py",
+      "after": "impls/graphs/trajectory_audit/relations.py",
+      "before_sha256": "fafb42b6e4f1a269c43aa3d37662abbbf316b46b8be96d9cec250a0d0dca5096",
+      "after_sha256": "01b829fc75b4bd94df01c8573bd8926e089978394c359404ea628ba1786dde56",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_support.py",
+      "after": "impls/graphs/trajectory_audit/support.py",
+      "before_sha256": "6e5c0e67d633a98a4aabc85278e95100574b879539ae408ad246e9d7b6fc70ec",
+      "after_sha256": "6e5c0e67d633a98a4aabc85278e95100574b879539ae408ad246e9d7b6fc70ec",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_alignment.py",
+      "after": "impls/graphs/trajectory_audit/alignment.py",
+      "before_sha256": "91a239958ad818d3e43b781b1178e0bea0cc959729db5e1454af376e67361a9c",
+      "after_sha256": "91a239958ad818d3e43b781b1178e0bea0cc959729db5e1454af376e67361a9c",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "impls/graphs/trajectory_alignment.cpp",
+      "after": "impls/graphs/trajectory_audit/alignment.cpp",
+      "before_sha256": "20666a2292b394e882df48b86668a788ccf4c0336ec213c934afaa40862eac46",
+      "after_sha256": "20666a2292b394e882df48b86668a788ccf4c0336ec213c934afaa40862eac46",
+      "only_import_or_sibling_path_changed": true
+    },
+    {
+      "before": "tests/graphs/test_trajectory_geometry.py",
+      "after": "tests/graphs/trajectory_audit/test_geometry.py",
+      "before_sha256": "c8ddaa3a67b647a1193ca42f4bdbbfdf973ba86850718e15cca9d5213d4c2f57",
+      "after_sha256": "9d21bfb46f3dae4a59949cc07773a63eadc080119fc0aa4ee636b6498f144c1b"
+    },
+    {
+      "before": "tests/graphs/test_trajectory_relations.py",
+      "after": "tests/graphs/trajectory_audit/test_relations.py",
+      "before_sha256": "ae1ebdcf3c75210dbe9d0444ef7c41e2fd84a64245e9cdc0226e792dd680e7d0",
+      "after_sha256": "04e46679cc7c061631896f917903b96e8dd5c533c54d09c790eea6c3e22c979f"
+    }
+  ],
+  "source_checks": {
+    "old_source": "/home/eai/GCRL/OGPC/impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/stages/preflight/attempt_009/source",
+    "accepted_preflight_sha256": "ef4ed92c060438b8d3a312dba63ee6ef213e831fe530d34598a7835b3bf26c5a",
+    "old_identity_preserved": true,
+    "old_overlay_files": [],
+    "old_snapshot_manifest_sha256": "828c54e768f05d82b001847507f052b6bdc4f2a26bb5a32c96a3d2088d561779",
+    "new_identity_preserved": true,
+    "new_snapshot_manifest_sha256": "7cc3ed9ed65637e20a64bcefc0f694bd02047ead45ed2f46e073520d0bb67c8f",
+    "native_kernel_included": true
+  },
+  "behavior_check": {
+    "selection": "Original accepted preflight: 16 training episodes per body",
+    "bodies": {
+      "ant": {
+        "completed_statistics": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "features_sha256": "753a0b274e15f08f8508cd3391fc55b2317434894614a18e63029089e41055f4",
+        "files": {
+          "base_edges.csv": "a4411f33edb30b00a11b20dce6cd770cca4918627a3fdf2023b66867019532d4",
+          "candidate_quality.json": "30e265dbdeda805b2ec2297e50bf90514155cd14325fcee1d95fbfe3d71fe89f",
+          "continuous_chains.csv": "4c17c5c842c7d3fbcab188270f873051a6aa04ac1e8a188c7004b143433d57bc",
+          "events.jsonl": "c58557fecfca4ffa373031e9653025887421e82bd2e64ddc3d24f737cf46f7f4",
+          "graph_reachability.csv": "a35b9a0bfe0c0512abef2f9c954839dee0840d0e01666ff84885886ae833a63a",
+          "graph_selection.json": "353a4dec74455778a9aab85a650333dcbe85bf5808a29e27aa357836dfbdd0ad",
+          "initial_junction_visits.csv": "dc10bc2130e0c00dd863318a8db834aeaa4b7ea3a51919cf295c488687cd3ce3",
+          "opportunities_and_state.csv": "ebafec0061ba60a884d4b4d941a3bdaad2f61f8b5f9f1a043a9da0711c5537a1",
+          "position_details.csv": "2afaf95bb8b200b639a0d61fa04bb28b9d728192c211e6186af8fadcb9e86077",
+          "quality.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+          "reachability_010.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_020.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_030.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_040.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_050.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_070.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_100.npz": "5007926a2a5e193fc6576f2baab86b46e84141684797795f94aaf93f876051b3",
+          "reachability_150.npz": "7de392d5b3480321e2ed7bd0f0938ae725accfe8c0d980b75856592255633b8c",
+          "reachability_200.npz": "7de392d5b3480321e2ed7bd0f0938ae725accfe8c0d980b75856592255633b8c",
+          "reachability_300.npz": "7de392d5b3480321e2ed7bd0f0938ae725accfe8c0d980b75856592255633b8c",
+          "reachability_400.npz": "bb751def901058163bc1717baac1a384e33b44c3f9d94af0f3f37d1e310bdc0d",
+          "relations.sqlite": "4326f3d01812a56f87c3347caf796449dfc7189bc2dc12a8de72a5b64d85c095",
+          "scale_summary.csv": "19cb0ac48425520f83a28bb3fe3bb7e81da50d8aff6ea788102e5c9203e8a6a6",
+          "speed_cuts.json": "85b02a20e75e91faced4cdb0a9e39b9951ecf61e82a4d8a9336ab654b9e3b875",
+          "support_buckets.csv": "44a9bbda4b61cf3807d98476dd3f099e21c726a6ec623e884bff38875b028f4d",
+          "turn_costs.csv": "dafd747f163093048e4bed5f42b6d29e3259ea166aabd155c19b4992b598646c",
+          "visits.jsonl": "0945a8e49b0f0f4bad59eb7331a0e6922e85327d8105d9eb43a47702ce53c5f2"
+        },
+        "selected_episodes": [
+          68,
+          221,
+          420,
+          598,
+          603,
+          1223,
+          2235,
+          2570,
+          3448,
+          3694,
+          3807,
+          3966,
+          4685,
+          4809,
+          4814,
+          4942
+        ],
+        "summary_sha256": "031ea198644ed192fa59f3a041c7cd0070a342e4373ddbc6b07553b21f8e7e2b",
+        "graph_sha256": "ea69d0c641bad8a5697c79dc549e519a3f7685611fe241505bcdd7716dcb05f3"
+      },
+      "humanoid": {
+        "completed_statistics": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "features_sha256": "24c957d61acc368f413c8e6978f900d00e24ce2a71ad8a410077a7f5b7823ac6",
+        "files": {
+          "base_edges.csv": "e67a5ddde35d6ad988e3f10b494a38d76798f09f8106203c0e1c5aad1d23e924",
+          "candidate_quality.json": "ee7cf2ed2f21642c91a87574a167196d1f0ec0dcbc15484d2eb32d04ac6ccbb5",
+          "continuous_chains.csv": "5d19f1ad5148144ae40b35798c21d7255b900bee54b6b3de432264c65316c6a4",
+          "events.jsonl": "49fdd463593b0f28e52eed6b2949032e9b38bbacbf5a4ae65393507d23011c69",
+          "graph_reachability.csv": "7e2f9333ebc832a801b32cf94ccc5f57ecd0335829263e9ba9e54b40cdaa938e",
+          "graph_selection.json": "7bb15e0936cc2c0f617d9cf8ea2914e84d0cba7e17d2e4e77dde786a0af7e67a",
+          "initial_junction_visits.csv": "0b89fc53364676b5b882e86bde810de5407a8d8cfb85b352c4f5eb41d84e19f6",
+          "opportunities_and_state.csv": "d877df1adf2bee86fecba904e4d1211f46cd03a694fe989a3ac9088d35ff1062",
+          "position_details.csv": "2e30215e02a13b8cf2e2cdee2f28af8cdfb8885cff99b65d2a6a0f5d7815216d",
+          "quality.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+          "reachability_010.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_020.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_030.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_040.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_050.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_070.npz": "c23d7e0442e3118b0082ab8e152c693c23c07d01ac14b7764b633b62e63f9db1",
+          "reachability_100.npz": "ea7cb13bcb71a45c99a01b556e3fc08e8f7472301e4a5568761964b222adeaac",
+          "reachability_150.npz": "fb17f28c6440eb44ce8805bd913aed17a2b202314a5eeca03d7bc3aaf5d9a5de",
+          "reachability_200.npz": "fb17f28c6440eb44ce8805bd913aed17a2b202314a5eeca03d7bc3aaf5d9a5de",
+          "reachability_300.npz": "fb17f28c6440eb44ce8805bd913aed17a2b202314a5eeca03d7bc3aaf5d9a5de",
+          "reachability_400.npz": "fb17f28c6440eb44ce8805bd913aed17a2b202314a5eeca03d7bc3aaf5d9a5de",
+          "relations.sqlite": "aa785bbe84230e1a66926a6b7f9cc717229420eee6b4c8276823eca7dd008b50",
+          "scale_summary.csv": "61ddc79c0a4cbcf3cfa99c8e716fcf0eb46c756af70ed42c82fcd7d2578a00c0",
+          "speed_cuts.json": "95ddf82a110fbe1808c02d60a05395c23f8bc51ef3a5bd231b9b880b036f6f81",
+          "support_buckets.csv": "b5e953f0440188644c5a48a5c7a82c6a738be7d5ec2ba9d8bdea34dbfa0331bd",
+          "turn_costs.csv": "284586f2efddb8563bcf4d94d4855f85d8b06416e88e464f569d24531ae28cbc",
+          "visits.jsonl": "82121214d6e88bb948f3459b357d587fac7b2ef8591aaa70a7e90b078661fd58"
+        },
+        "selected_episodes": [
+          100,
+          278,
+          2433,
+          3322,
+          3772,
+          3861,
+          4321,
+          4362,
+          4387,
+          5228,
+          5374,
+          6137,
+          8088,
+          9003,
+          9632,
+          9692
+        ],
+        "summary_sha256": "423b9bae11e8f5501e078a025546ef469203a6e73fe02aa3e2b6dcbad6ab1620",
+        "graph_sha256": "2c77accae93513487e19d9c48950f6906ab62e004829e02eb5ae3e28526937a6"
+      },
+      "point": {
+        "completed_statistics": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "features_sha256": "f8bfc6f45448f09b604e0970de6335ee783c56550e828f58f6f0b09bbb10423a",
+        "files": {
+          "base_edges.csv": "0ff8bb6a1c805049f6256c0c0d02dc5e6ec933b44fe6c2816dda44f80abd4eaf",
+          "candidate_quality.json": "2af11e3400505a081927b82f0bda32cba33082cb3a4b4a02dcd20eb7275e3b9e",
+          "continuous_chains.csv": "b7a4f7518bd448e2bacdf37694b44868d5a0d68b6fbdc79631d2f782c230c2bd",
+          "events.jsonl": "ac9de0dc981a0d2ff12515a202d3a1c209841d56330275b97d89aadfc984bacd",
+          "graph_reachability.csv": "e5bd29b4d9baa3eeca12313637acf7b852bf30f3e48e7560d736ce7da5048447",
+          "graph_selection.json": "de1c5155f5bdd103867c08232e1536542e3feab2ff4fd62e1ea789da27daf279",
+          "initial_junction_visits.csv": "ad42eae2c859681062d6e780c06663be55c06d03d0d2348cbb167d574cfbc3b2",
+          "opportunities_and_state.csv": "88d8397c1f9c9fd65a28ba4c30aa27ab47b7272c3423f31dcfc275773a1c5fd4",
+          "position_details.csv": "842cac8b32e37d34bd91f3abc1aa7a91a52a79d8b4ba5eedb951ce0e53312437",
+          "quality.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+          "reachability_010.npz": "0be9d6901626f97b77757dc183ed386171581f3ec32cd2c598682b7046e692bb",
+          "reachability_020.npz": "0be9d6901626f97b77757dc183ed386171581f3ec32cd2c598682b7046e692bb",
+          "reachability_030.npz": "b22a8aaa3b82a69c36731c356a0a18a00b9364a2d193b4a9d413c64f3f9b53ea",
+          "reachability_040.npz": "b22a8aaa3b82a69c36731c356a0a18a00b9364a2d193b4a9d413c64f3f9b53ea",
+          "reachability_050.npz": "b22a8aaa3b82a69c36731c356a0a18a00b9364a2d193b4a9d413c64f3f9b53ea",
+          "reachability_070.npz": "b22a8aaa3b82a69c36731c356a0a18a00b9364a2d193b4a9d413c64f3f9b53ea",
+          "reachability_100.npz": "08af27a656621c106755dc9f4f9d11230b41a4fd8471eed6810a5215ff15ecfe",
+          "reachability_150.npz": "f3f0d4f9015cdf93b6c972535318680994a1fc253c94f313b42042edf897070d",
+          "reachability_200.npz": "f3f0d4f9015cdf93b6c972535318680994a1fc253c94f313b42042edf897070d",
+          "reachability_300.npz": "f3f0d4f9015cdf93b6c972535318680994a1fc253c94f313b42042edf897070d",
+          "reachability_400.npz": "f3f0d4f9015cdf93b6c972535318680994a1fc253c94f313b42042edf897070d",
+          "relations.sqlite": "aa10bd19a59721c2cb9eaab1f9b3a85350e84641ff1be3d66eff3955bef54c4c",
+          "scale_summary.csv": "3943d2f3772c4a429273993fe71a5894a7b8c850f06834b31978e87c5e5a8643",
+          "speed_cuts.json": "72d64b96475efdec36daabc6f9e6850166e114a18eb7e0e3d245d282d06db3c0",
+          "support_buckets.csv": "516444926465a824e419032d777bff7b659846dbffb1ec97adeb2e5e2da5d3e3",
+          "turn_costs.csv": "c814103d41c9ed6d21b5008a6f1922bd0eef583f846ebbbd0030b823f141fdcb",
+          "visits.jsonl": "f7d9e5f47d1be9d663abea9afd742c902e6e42aad7b61b01fad3532424548546"
+        },
+        "selected_episodes": [
+          111,
+          150,
+          901,
+          929,
+          1182,
+          1806,
+          1937,
+          2265,
+          2665,
+          2994,
+          3168,
+          3231,
+          3884,
+          4177,
+          4627,
+          4847
+        ],
+        "summary_sha256": "d5bd2155ee047aaf7cad70a9b98360afdb1c28ea955a2f033db3b556f7a422fe",
+        "graph_sha256": "296d078d312762d46926c32bcbf9617a5c0a2b37df2ae027448afa1d34f0f9ea"
+      }
+    },
+    "all_feature_and_output_hashes_identical": true,
+    "output_files_per_body": 27,
+    "total_output_files": 81,
+    "independent_recount_passed_both_versions": true,
+    "digest_encoding": "summary/graph: canonical JSON sort_keys=True, separators=(comma,colon); features: pickle protocol 5; files: raw SHA-256"
+  },
+  "cli_status": "completed; six existing file groups; no request mutation",
+  "focused_tests": {
+    "run": 18,
+    "passed": 18
+  },
+  "full_tests": {
+    "unique_tests": 352,
+    "passed": 317,
+    "skipped": 35,
+    "unresolved_failures": 0,
+    "initial_command": "python -m unittest discover -s tests",
+    "initial_result": {
+      "run": 340,
+      "passed": 302,
+      "skipped": 35,
+      "loader_errors": 3
+    },
+    "loader_error": "Unqualified runtime test package shadowed by impls/runtime after legacy sys.path setup; use discover -s tests -t .",
+    "recovery_command": "python -m unittest -v tests.runtime.test_baseline_local_sources tests.runtime.test_experiment_groups tests.runtime.test_ogpc_stitch_sources",
+    "recovery_result": {
+      "run": 15,
+      "passed": 15
+    },
+    "complete_collection_command": "python -m unittest discover -s tests -t .",
+    "complete_collection_count": 352
+  },
+  "test_logs": {
+    "ogpc-layout-full-tests.log": {
+      "sha256": "6775a8e6c3a9d5dfd939b4c15ec5fd10dac9f804403dcd5e96142b2ef063fbd3",
+      "text": ".................................................................................................................................................................s...............................................................................................................Creating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nSaved to /tmp/tmp1z7ubewi/params_1.pkl\nRestored from /tmp/tmp1z7ubewi/params_1.pkl\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nSaved to /tmp/tmpelta4szk/params_1.pkl\nRestored from /tmp/tmpelta4szk/params_1.pkl\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nSaved to /tmp/tmplz5oze2_/params_1.pkl\nRestored from /tmp/tmplz5oze2_/params_1.pkl\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nSaved to /tmp/tmp3qeu54fh/params_1.pkl\nRestored from /tmp/tmp3qeu54fh/params_1.pkl\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nSaved to /tmp/tmplu38yckb/params_0.pkl\nRestored from /tmp/tmplu38yckb/params_0.pkl\nCreating navigation agent\nSaved to /tmp/tmpzr5l5y3n/params_0.pkl\nRestored from /tmp/tmpzr5l5y3n/params_0.pkl\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\nCreating navigation agent\n\n  0%|          | 0/3 [00:00<?, ?it/s]\n 33%|███▎      | 1/3 [00:00<00:01,  1.22it/s]\n100%|██████████| 3/3 [00:00<00:00,  3.64it/s]\n...{\"status\": \"started\", \"job_id\": \"first\", \"pid\": 48}\n{\"status\": \"completed\", \"job_id\": \"first\"}\n..{\"status\": \"started\", \"job_id\": \"first\", \"pid\": 50}\n{\"status\": \"completed\", \"job_id\": \"first\"}\n.{\"status\": \"started\", \"job_id\": \"fails\", \"pid\": 53}\n{\"status\": \"started\", \"job_id\": \"finishes\", \"pid\": 54}\n{\"status\": \"failed\", \"job_id\": \"fails\"}\n{\"status\": \"completed\", \"job_id\": \"finishes\"}\n.{\"status\": \"started\", \"job_id\": \"long\", \"pid\": 58}\n{\"status\": \"interrupted\", \"job_id\": \"long\"}\n.{\"status\": \"started\", \"job_id\": \"first\", \"pid\": 60}\n{\"status\": \"completed\", \"job_id\": \"first\"}\n...{\"status\": \"started\", \"job_id\": \"first\", \"pid\": 62}\n{\"status\": \"completed\", \"job_id\": \"first\"}\n.....\n  0%|          | 0/2 [00:00<?, ?it/s]\n100%|██████████| 2/2 [00:00<00:00, 35.67it/s]\n\n  0%|          | 0/2 [00:00<?, ?it/s]\n100%|██████████| 2/2 [00:00<00:00, 2585.09it/s]\n.\n  0%|          | 0/3 [00:00<?, ?it/s]\n100%|██████████| 3/3 [00:00<00:00, 3617.86it/s]\n\n  0%|          | 0/3 [00:00<?, ?it/s]\n100%|██████████| 3/3 [00:00<00:00, 3847.99it/s]\n....START GPU=1 z_control test-env seed=0\nCOMPLETED /tmp/tmp9esdg9ar/campaign/runs/z_control/test-env/seed_000/attempt_000\n.......ssssssssssssssssssssssssssssssssss..EEE\n======================================================================\nERROR: runtime.test_baseline_local_sources (unittest.loader._FailedTest.runtime.test_baseline_local_sources)\n----------------------------------------------------------------------\nImportError: Failed to import test module: runtime.test_baseline_local_sources\nTraceback (most recent call last):\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 419, in _find_test_path\n    module = self._get_module_from_name(name)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 362, in _get_module_from_name\n    __import__(name)\nModuleNotFoundError: No module named 'runtime.test_baseline_local_sources'\n\n\n======================================================================\nERROR: runtime.test_experiment_groups (unittest.loader._FailedTest.runtime.test_experiment_groups)\n----------------------------------------------------------------------\nImportError: Failed to import test module: runtime.test_experiment_groups\nTraceback (most recent call last):\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 419, in _find_test_path\n    module = self._get_module_from_name(name)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 362, in _get_module_from_name\n    __import__(name)\nModuleNotFoundError: No module named 'runtime.test_experiment_groups'\n\n\n======================================================================\nERROR: runtime.test_ogpc_stitch_sources (unittest.loader._FailedTest.runtime.test_ogpc_stitch_sources)\n----------------------------------------------------------------------\nImportError: Failed to import test module: runtime.test_ogpc_stitch_sources\nTraceback (most recent call last):\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 419, in _find_test_path\n    module = self._get_module_from_name(name)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/eai/Tools/miniforge3/envs/brain_nav/lib/python3.11/unittest/loader.py\", line 362, in _get_module_from_name\n    __import__(name)\nModuleNotFoundError: No module named 'runtime.test_ogpc_stitch_sources'\n\n\n----------------------------------------------------------------------\nRan 340 tests in 267.246s\n\nFAILED (errors=3, skipped=35)\n"
+    },
+    "ogpc-layout-runtime-tests.log": {
+      "sha256": "42ad636cc7d8c3c8962523454e156732ca2dbc63a34f6503a49ac3eddac3a683",
+      "text": "test_all_registered_historical_files_have_local_witnesses (tests.runtime.test_baseline_local_sources.LocalBaselineSources.test_all_registered_historical_files_have_local_witnesses) ... ok\ntest_foreign_cached_diagnostic_is_rejected (tests.runtime.test_baseline_local_sources.LocalBaselineSources.test_foreign_cached_diagnostic_is_rejected) ... ok\ntest_launcher_uses_selected_round_outside_checkout (tests.runtime.test_baseline_local_sources.LocalBaselineSources.test_launcher_uses_selected_round_outside_checkout) ... ok\ntest_plan_review_resolves_historical_input_and_never_reserves_output (tests.runtime.test_baseline_local_sources.LocalBaselineSources.test_plan_review_resolves_historical_input_and_never_reserves_output) ... ok\ntest_predecessor_relocation (tests.runtime.test_baseline_local_sources.LocalBaselineSources.test_predecessor_relocation) ... ok\ntest_changed_group_and_broken_result_are_rejected (tests.runtime.test_experiment_groups.ExperimentGroups.test_changed_group_and_broken_result_are_rejected) ... ok\ntest_command_handler_returns_a_success_exit_value (tests.runtime.test_experiment_groups.ExperimentGroups.test_command_handler_returns_a_success_exit_value) ... ok\ntest_concurrent_registrations_keep_every_seed (tests.runtime.test_experiment_groups.ExperimentGroups.test_concurrent_registrations_keep_every_seed) ... ok\ntest_failed_registration_preserves_active_request_and_can_be_retried (tests.runtime.test_experiment_groups.ExperimentGroups.test_failed_registration_preserves_active_request_and_can_be_retried) ... ok\ntest_historical_run_cannot_become_a_new_campaign (tests.runtime.test_experiment_groups.ExperimentGroups.test_historical_run_cannot_become_a_new_campaign) ... ok\ntest_queue_requires_verified_artifacts_for_new_protocol (tests.runtime.test_experiment_groups.ExperimentGroups.test_queue_requires_verified_artifacts_for_new_protocol) ... ok\ntest_separate_submissions_add_seeds_to_one_group (tests.runtime.test_experiment_groups.ExperimentGroups.test_separate_submissions_add_seeds_to_one_group) ... ok\ntest_shared_device_slots_require_device_ownership (tests.runtime.test_experiment_groups.ExperimentGroups.test_shared_device_slots_require_device_ownership) ... ok\ntest_unknown_and_invalid_values_fail_before_inputs_are_opened (tests.runtime.test_experiment_groups.ExperimentGroups.test_unknown_and_invalid_values_fail_before_inputs_are_opened) ... ok\ntest_training_uses_local_main_and_pythonpath (tests.runtime.test_ogpc_stitch_sources.StitchSourceTests.test_training_uses_local_main_and_pythonpath) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.241s\n\nOK\n"
+    },
+    "ogpc-trajectory-layout-tests.log": {
+      "sha256": "18a6f17fc24e6f021ae2b17fddfe1305b1168f4c60395659dcb82008e76abbfd",
+      "text": "test_axis_window_clips_a_multicell_raw_transition (test_geometry.TrajectoryGeometry.test_axis_window_clips_a_multicell_raw_transition) ... ok\ntest_complete_link_and_monotone_alignment (test_geometry.TrajectoryGeometry.test_complete_link_and_monotone_alignment) ... ok\ntest_interpolated_coverage_keeps_exact_window_length (test_geometry.TrajectoryGeometry.test_interpolated_coverage_keeps_exact_window_length) ... ok\ntest_touch_cross_and_same_step_multiple_sections (test_geometry.TrajectoryGeometry.test_touch_cross_and_same_step_multiple_sections) ... ok\ntest_vectorized_cell_filter_matches_scalar_traversal (test_geometry.TrajectoryGeometry.test_vectorized_cell_filter_matches_scalar_traversal) ... ok\ntest_wall_and_corner_and_episode_independence (test_geometry.TrajectoryGeometry.test_wall_and_corner_and_episode_independence) ... ok\ntest_batched_endpoint_search_matches_exhaustive_reference (test_relations.TrajectoryRelations.test_batched_endpoint_search_matches_exhaustive_reference) ... ok\ntest_chain_censoring_and_velocity_boundary (test_relations.TrajectoryRelations.test_chain_censoring_and_velocity_boundary) ... ok\ntest_crossing_does_not_invent_turn_and_censoring_conserves_entries (test_relations.TrajectoryRelations.test_crossing_does_not_invent_turn_and_censoring_conserves_entries) ... ok\ntest_dispatch_waits_for_point_and_body_specific_training_strata (test_relations.TrajectoryRelations.test_dispatch_waits_for_point_and_body_specific_training_strata) ... ok\ntest_invalid_configuration_rejected_without_reading_data (test_relations.TrajectoryRelations.test_invalid_configuration_rejected_without_reading_data) ... ok\ntest_native_alignment_matches_naive (test_relations.TrajectoryRelations.test_native_alignment_matches_naive) ... ok\ntest_parallel_reverse_and_fork_support (test_relations.TrajectoryRelations.test_parallel_reverse_and_fork_support) ... ok\ntest_raw_terminal_rows_and_transition_denominator (test_relations.TrajectoryRelations.test_raw_terminal_rows_and_transition_denominator) ... ok\ntest_source_identity_covers_native_kernel_and_preserves_old_layout (test_relations.TrajectoryRelations.test_source_identity_covers_native_kernel_and_preserves_old_layout) ... ok\ntest_support_preserving_removal (test_relations.TrajectoryRelations.test_support_preserving_removal) ... ok\ntest_thresholds_and_layer_minimum (test_relations.TrajectoryRelations.test_thresholds_and_layer_minimum) ... ok\ntest_worker_keeps_assigned_cpu_subset_and_dispatches_correct_file (test_relations.TrajectoryRelations.test_worker_keeps_assigned_cpu_subset_and_dispatches_correct_file) ... ok\n\n----------------------------------------------------------------------\nRan 18 tests in 0.354s\n\nOK\n"
+    }
+  }
+}

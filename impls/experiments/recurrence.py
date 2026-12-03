@@ -134,7 +134,7 @@ def main(argv=None):
     cfg = read(cmd.config or CONFIG)
     if cfg.get('study_kind') == 'trajectory_audit' or (cmd.root and ((cmd.root/'active_request.json').exists()
             or (cmd.root/'config.json').exists() and read(cmd.root/'config.json').get('study_kind')=='trajectory_audit')):
-        from impls.experiments.trajectory_audit import main as trajectory_main
+        from impls.experiments.trajectory_audit.stages import main as trajectory_main
         return trajectory_main(cmd.stage,cmd.root,cfg,parts=cmd.args)
     root = (cmd.root or REPO/cfg['run_root']).resolve()
     if cmd.stage in ('preflight','execute'):
