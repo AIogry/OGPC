@@ -15,6 +15,7 @@ def local_pairs(events,grid,actions,velocities,cfg,branch=False,visits=None,diag
         for e in events:
             if e['axis'] is not None:groups.setdefault(e['section'],[]).append(e)
     count=round(cfg['local_window_m']/cfg['spacing_m'])
+    strict=cfg.get('local_pair_rule','straight')=='straight'
     maximum=max(cfg['radius_cm'])/100
     for section,items in sorted(groups.items()):
         for left,right in combinations(items,2):
@@ -23,6 +24,8 @@ def local_pairs(events,grid,actions,velocities,cfg,branch=False,visits=None,diag
             if branch and left['exit_cell']==right['exit_cell']:continue
             x,y=a['axis'],b['axis']
             ticks,ix,iy=np.intersect1d(x['ticks'],y['ticks'],return_indices=True)
+            if not branch and cfg.get('statistics')==[1]:
+                keep=np.abs(ticks)<=count;ticks,ix,iy=ticks[keep],ix[keep],iy[keep]
             if branch:
                 keep=(ticks>=-count)&(ticks<=0);ticks,ix,iy=ticks[keep],ix[keep],iy[keep]
                 if len(ticks)!=count+1 or ticks[0]!=-count or ticks[-1]!=0:continue
@@ -38,20 +41,24 @@ def local_pairs(events,grid,actions,velocities,cfg,branch=False,visits=None,diag
                     if distance<=maximum+EPS:
                         key=reason or 'map_pass';diagnostics[key]=diagnostics.get(key,0)+1
             good=clear.copy()
-            if not branch:
+            if not branch and strict:
                 cosines=np.sum(x['direction'][ix]*y['direction'][iy],axis=1)
                 good &= np.isfinite(cosines)&(cosines>=np.cos(np.deg2rad(cfg['angle_degrees']))-1e-12)
             windows=[]
             for begin in range(len(ticks)-count):
                 stop=begin+count
                 if ticks[stop]-ticks[begin]!=count or not good[begin:stop+1].all():continue
-                if not branch:
+                if not branch and strict:
                     curves=[]
                     for window,index in [(x,ix),(y,iy)]:
                         direction=window['direction'][index[begin:stop+1]]
                         bearing=np.unwrap(np.arctan2(direction[:,1],direction[:,0]))
                         curves.append(float(np.degrees(np.abs(np.diff(bearing)).sum())))
                     if max(curves)>cfg['angle_degrees']+EPS:continue
+                if not branch and not strict:
+                    la=float(x['arc'][ix[stop]]-x['arc'][ix[begin]])
+                    lb=float(y['arc'][iy[stop]]-y['arc'][iy[begin]])
+                    if min(la,lb)<=EPS or max(la,lb)>cfg['local_length_ratio']*min(la,lb)+EPS:continue
                 cost=float(distances[begin:stop+1].max())
                 if cost<=maximum+EPS:
                     windows.append(dict(cost=cost,tick0=int(ticks[begin]),tick1=int(ticks[stop]),
@@ -62,6 +69,9 @@ def local_pairs(events,grid,actions,velocities,cfg,branch=False,visits=None,diag
             if not windows:continue
             row=dict(statistic=2 if branch else 1,instance_id=section,episode_a=a['episode'],episode_b=b['episode'],
                 order_a=a['order'],order_b=b['order'],distance=max(0.,min(w['cost'] for w in windows)),windows=windows)
+            if not branch and cfg.get('statistics')==[1]:
+                yield row
+                continue
             ar,br=x['rows'][ix],y['rows'][iy]
             delta=np.asarray(actions[ar],float)-np.asarray(actions[br],float)
             row.update(ticks=ticks.tolist(),rows_a=ar.tolist(),rows_b=br.tolist(),

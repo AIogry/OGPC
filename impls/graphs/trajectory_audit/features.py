@@ -118,13 +118,14 @@ def save_features(root,body,split,selected=None,spacing=.05,output_root=None):
     cfg=read(root/'config.json')
     destination=(Path(output_root) if output_root is not None else root/('preflight' if selected is not None else 'features'))/body/split
     identity=dict(input_sha256=read(folder/'summary.json')['sha256'],spacing_m=spacing,
+                  axis_extent_m=max(cfg['local_windows_m']) if cfg.get('statistics')==[1] else cfg['local_window_m'],
                   selected_episodes=selected,source_sha256=sha(__file__),geometry_sha256=sha(Path(__file__).with_name('geometry.py')))
     if (destination/'summary.json').exists():
         prior=read(destination/'summary.json')
         if any(prior.get(k)!=v for k,v in identity.items()) or sha(destination/'features.pkl')!=prior['features_sha256']:
             raise ValueError('Existing trajectory features differ from this registered computation')
         with (destination/'features.pkl').open('rb') as stream:return pickle.load(stream)
-    result=features(folder,grid,selected,spacing,cfg['endpoint_window_m'],cfg['local_window_m'],cfg['direction_halfwidth_m'])
+    result=features(folder,grid,selected,spacing,cfg['endpoint_window_m'],identity['axis_extent_m'],cfg['direction_halfwidth_m'])
     destination.mkdir(parents=True,exist_ok=True)
     path=destination/'features.pkl'
     with path.with_suffix('.tmp').open('wb') as stream:pickle.dump(result,stream,protocol=5)

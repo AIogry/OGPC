@@ -88,18 +88,18 @@ def scale_tables(destination,con,features,grid,cfg):
     coordinate_tails=[e['episode'] for e in features['episodes'] if e['endpoints'][True] is not None]
     for cm in cfg['radius_cm']:
         radius=cm/100
-        for stat in (1,2,5):
+        for stat in ([1] if cfg.get('statistics')==[1] else (1,2,5)):
             instances,raw_counts,raw_ids=instance_support(features,grid,stat)
             layers=['distance','map'] if stat==5 else ['map']
             for layer in layers:
-                pairs=defaultdict(set);owners=defaultdict(set);global_pairs=set();arcs=defaultdict(lambda:defaultdict(list))
+                pairs=defaultdict(set);owners=defaultdict(set);global_pairs=set();arcs=defaultdict(lambda:defaultdict(set))
                 for instance,a,b,detail in con.execute('SELECT instance,a,b,detail FROM evidence WHERE statistic=? AND layer=? AND distance<=?',(stat,layer,radius+EPS)):
                     pairs[instance].add((a,b));global_pairs.add((a,b));owners[instance].update((a,b))
                     if stat==1:
                         d=json.loads(detail)
                         for window in d['windows']:
                             if window['cost']<=radius+EPS:
-                                arcs[instance][d['episode_a']].append(window['a_arc']);arcs[instance][d['episode_b']].append(window['b_arc'])
+                                arcs[instance][d['episode_a']].add(tuple(window['a_arc']));arcs[instance][d['episode_b']].add(tuple(window['b_arc']))
                 rows=[]
                 lengths={e['episode']:e['length'] for e in features['episodes']}
                 for instance in instances:
@@ -113,13 +113,14 @@ def scale_tables(destination,con,features,grid,cfg):
                     for lo,hi in BUCKETS:
                         buckets.append(dict(statistic=stat,radius_cm=cm,radius_m=radius,layer=layer,measure=measure,
                             low=lo,high=hi,instances=sum(row[measure]>=lo and (hi is None or row[measure]<=hi) for row in rows),denominator=len(rows)))
-                merged=defaultdict(list)
+                merged=defaultdict(set)
                 for group in arcs.values():
-                    for e,intervals in group.items():merged[e].extend(intervals)
+                    for e,intervals in group.items():merged[e].update(intervals)
                 summary.append(dict(statistic=stat,radius_cm=cm,radius_m=radius,layer=layer,instances=len(instances),pairs=len(global_pairs),
                     participating_episodes=len(set().union(*owners.values()) if owners else set()),
                     covered_metres=sum(union_length(v) for v in merged.values()) if stat==1 else None,
                     total_recorded_metres=sum(lengths.values()) if stat==1 else None))
+        if cfg.get('statistics')==[1]:continue
         for mode in ('endpoint','window'):
             for layer in ('distance','map','same_direction'):
                 pairs=set();by_tail=defaultdict(set);locations=defaultdict(set)
@@ -218,6 +219,8 @@ def turn_costs(features,grid,cuts,tolerance):
 
 def analyze_file(root,body,split,features,output,cuts=None):
     from impls.graphs.trajectory_audit.relations import local_pairs,endpoint_pairs,duplicate_pairs,junction_pairs
+    if read(Path(root)/'config.json').get('statistics')==[1]:
+        return analyze_local_overlap(root,body,split,features,output)
     root,output=Path(root),Path(output);output.mkdir(parents=True,exist_ok=True)
     cfg=read(root/'config.json');info=read(root/'map_instances.json');grid=Grid(info['cells'],info['unit'],info['offset'])
     inputs=root/'inputs'/body/split
@@ -270,6 +273,7 @@ def verify_file(output, *, reuse_audit=False):
     """Read saved evidence, independently recount pair sets and check conservation."""
     output=Path(output)
     receipt=read(output/'receipt.json')
+    if receipt.get('completed_statistics')==[1]:return verify_local_overlap(output,reuse_audit=reuse_audit)
     for name,digest in receipt['files'].items():
         if sha(output/name)!=digest:raise ValueError(f'Output hash changed: {name}')
     prior=output/'independent_audit.json'
@@ -309,6 +313,7 @@ def verify_file(output, *, reuse_audit=False):
 
 
 def final_report(root,cfg):
+    if cfg.get('statistics')==[1]:return local_overlap_report(Path(root),cfg)
     import matplotlib.pyplot as plt
     root=Path(root);campaign=Path(read(root/'request.json')['campaign_root'])
     results=read(root/'results.json')['results'];combined=[];manifest=[];shared=[]
@@ -845,3 +850,139 @@ def spatial_support_figure(source,destination,grid,qpos,ends,body,split):
         ax.set(title=title,xlabel='World X (m)',ylabel='World Y (m)',aspect='equal')
     fig.suptitle(f'{body} {split}: 0.5 m tolerance; non-return junction directions / original tails')
     fig.tight_layout();fig.savefig(destination/'spatial_support.png',dpi=160);plt.close(fig)
+
+
+def analyze_local_overlap(root,body,split,features,output):
+    """Statistic 01 only, using the same geometry, ledger and coverage union."""
+    from impls.graphs.trajectory_audit.relations import local_pairs
+    root,output=Path(root),Path(output);output.mkdir(parents=True,exist_ok=True)
+    cfg=read(root/'config.json');info=read(root/'map_instances.json');grid=Grid(info['cells'],info['unit'],info['offset'])
+    folder=root/'inputs'/body/split
+    arrays={k:np.load(folder/(k+'.npy'),mmap_mode='r') for k in ('actions','qvel')}
+    for length in cfg['local_windows_m']:
+        part=output/f'window_{length:g}m';part.mkdir()
+        local=dict(cfg,local_window_m=length)
+        relation_ledger(part/'relations.sqlite',[(1,local_pairs(features['events'],grid,arrays['actions'],arrays['qvel'],local))],cfg['pair_block_size'])
+        with sqlite3.connect(part/'relations.sqlite') as con:scale_tables(part,con,features,grid,local)
+    write(output/'speed_cuts.json',dict(cuts=[],applicable=False))
+    receipt=dict(body=body,split=split,completed_statistics=[1],local_windows_m=cfg['local_windows_m'],
+        local_pair_rule=cfg['local_pair_rule'],local_length_ratio=cfg['local_length_ratio'],
+        radius_cm=cfg['radius_cm'],episodes=len(features['episodes']),
+        files={str(p.relative_to(output)):sha(p) for p in output.rglob('*') if p.is_file()})
+    write(output/'receipt.json',receipt);verify_local_overlap(output)
+    return receipt
+
+
+def verify_local_overlap(output, *, reuse_audit=False):
+    """Recount unique pairs, participants and merged coverage from saved windows."""
+    output=Path(output);receipt=read(output/'receipt.json');checks=0
+    for name,digest in receipt['files'].items():
+        if sha(output/name)!=digest:raise ValueError(f'Local overlap artifact changed: {name}')
+    prior=output/'independent_audit.json'
+    if reuse_audit and prior.exists():
+        saved=read(prior)
+        if saved.get('passed') and saved.get('receipt_sha256')==sha(output/'receipt.json'):
+            return dict(saved,reused_after_full_hash_check=True)
+    for length in receipt['local_windows_m']:
+        part=output/f'window_{length:g}m'
+        with sqlite3.connect(part/'relations.sqlite') as con:
+            if con.execute('SELECT count(*) FROM evidence WHERE a=b').fetchone()[0]:raise ValueError('Self pair')
+            for row in csv.DictReader((part/'scale_summary.csv').open()):
+                radius=float(row['radius_m']);pairs=set();intervals=defaultdict(list)
+                for a,b,detail in con.execute('SELECT a,b,detail FROM evidence WHERE distance<=?',(radius+EPS,)):
+                    pairs.add((a,b))
+                    for w in json.loads(detail)['windows']:
+                        if w['cost']>radius+EPS:continue
+                        la=w['a_arc'][1]-w['a_arc'][0];lb=w['b_arc'][1]-w['b_arc'][0]
+                        if receipt['local_pair_rule']=='length_ratio' and max(la,lb)>receipt['local_length_ratio']*min(la,lb)+EPS:raise ValueError('Length ratio violated')
+                        intervals[a].append(w['a_arc']);intervals[b].append(w['b_arc'])
+                covered=0.
+                for segments in intervals.values():
+                    # Endpoint sweep independent of union_length used in the report.
+                    ends=sorted([(a,1) for a,b in segments]+[(b,-1) for a,b in segments]);active=0;last=0.
+                    for x,delta in ends:
+                        if active:covered+=x-last
+                        active+=delta;last=x
+                if len(pairs)!=int(row['pairs']) or len(intervals)!=int(row['participating_episodes']) or not np.isclose(covered,float(row['covered_metres']),atol=1e-7,rtol=1e-10):raise ValueError('Independent overlap recount differs')
+                checks+=1
+    audit=dict(passed=True,checks=checks,receipt_sha256=sha(output/'receipt.json'))
+    write(output/'independent_audit.json',audit);return audit
+
+
+def local_resolution_check(root,cfg,body,coarse,selected,output,grid):
+    from impls.graphs.trajectory_audit.features import features
+    from impls.graphs.trajectory_audit.relations import local_pairs
+    folder=root/'inputs'/body/'train';fine_cfg=dict(cfg,spacing_m=cfg['sensitivity_spacing_m'])
+    fine=features(folder,grid,selected,fine_cfg['spacing_m'],cfg['endpoint_window_m'],max(cfg['local_windows_m']),cfg['direction_halfwidth_m'])
+    arrays={k:np.load(folder/(k+'.npy'),mmap_mode='r') for k in ('actions','qvel')};rows=[]
+    for length in cfg['local_windows_m']:
+        sets=[];candidates=[]
+        for data,config in ((coarse,cfg),(fine,fine_cfg)):
+            rows_here=list(local_pairs(data['events'],grid,arrays['actions'],arrays['qvel'],dict(config,local_window_m=length,radius_cm=[max(10,max(config['radius_cm']))])))
+            key=lambda r:(r['instance_id'],r['episode_a'],r['episode_b'])
+            candidates.append({key(r) for r in rows_here})
+            sets.append({key(r) for r in rows_here if r['distance']<=.1+EPS})
+        rows.append(dict(window_m=length,compared_candidate_union=len(candidates[0]|candidates[1]),coarse_matches=len(sets[0]),fine_matches=len(sets[1]),changed=len(sets[0]^sets[1])))
+    result=dict(radius_m=.1,candidate_max_radius_m=max(10,max(cfg['radius_cm']))/100,coarse_spacing=cfg['spacing_m'],fine_spacing=cfg['sensitivity_spacing_m'],windows=rows)
+    write(output/'analysis'/body/'train'/'resolution_sensitivity.json',result);return result
+
+
+def local_eligible_coverage(features,length,spacing):
+    """Union of regions with a full axial window, before seeking any donor."""
+    count=round(length/spacing);arcs=defaultdict(list)
+    for event in features['events']:
+        axis=event['axis']
+        if axis is None:continue
+        indices=np.flatnonzero(np.abs(axis['ticks'])<=count)
+        if not len(indices):continue
+        for run in np.split(indices,np.flatnonzero(np.diff(axis['ticks'][indices])!=1)+1):
+            if len(run)>count:arcs[event['episode']].append((float(axis['arc'][run[0]]),float(axis['arc'][run[-1]])))
+    return dict(eligible_metres=sum(union_length(v) for v in arcs.values()),eligible_episodes=len(arcs))
+
+
+def local_overlap_report(root,cfg):
+    results=read(root/'results.json')['results'];combined=[];audits=[];eligibility=[];evidence_links=[]
+    expected={(b,s) for b in cfg['bodies'] for s in cfg['splits']}
+    if len(results)!=len(expected) or {(r['body'],r['split']) for r in results}!=expected or any(r['status']!='completed' for r in results):raise ValueError('Incomplete local overlap results')
+    rule=(f"不限制方向差和累计转角；实际路径长度满足较长≤较短×{cfg['local_length_ratio']:g}" if cfg['local_pair_rule']=='length_ratio' else f"方向差与各自累计转角均≤{cfg['angle_degrees']:g}°")
+    lines=['# 同位置局部片段重合统计','',
+        f'本轮只计算统计 01。保留同一有向截面、轴向非递减片段、地图检查和距离容差；{rule}。窗口长度是轴向前进距离；取截面两侧各窗口长度的范围，并限于相邻两格。',
+        '主覆盖率分母为该身体、划分的全部记录路径长度。匹配弧段先取并集。另列具备完整轴向窗口的候选范围及其内部覆盖率，用于区分候选范围少与匹配少；这些是解释分母的补充诊断。train/val 各自在内部配对。此统计不能直接证明动力学可接续。','',
+        '[完整主表及候选范围内覆盖率](analysis/local_overlap_summary.csv) · [各档候选范围](analysis/eligible_windows.csv)','',
+        '| 身体 | 划分 | 窗口 m | 容差 m | 轨迹对数 | 参与轨迹数 | 覆盖 m | 全部 m | 覆盖率 |','|---|---|---:|---:|---:|---:|---:|---:|---:|']
+    for item in results:
+        output=Path(item['output']);receipt=read(output/'receipt.json')
+        task=read(root/'task_results'/f"audit-file__{item['body']}__{item['split']}.json")
+        if task['result']!=item or any(sha(path)!=digest for path,digest in task['files'].items()):raise ValueError('Task result or signed artifacts changed')
+        if receipt['episodes']!=read(root/'inputs'/item['body']/item['split']/'summary.json')['episodes']:raise ValueError('Result does not cover all registered episodes')
+        if sha(output/'receipt.json')!=item['receipt_sha256']:raise ValueError('Local overlap receipt changed')
+        if (receipt['body'],receipt['split'])!=(item['body'],item['split']) or any(receipt[k]!=cfg[k] for k in ('local_windows_m','local_pair_rule','local_length_ratio','radius_cm')):raise ValueError('Local overlap result differs from registered configuration')
+        audits.append(dict(body=item['body'],split=item['split'],**verify_local_overlap(output,reuse_audit=True)))
+        feature_dir=Path(item['group'])/'features'/item['body']/item['split']
+        if sha(feature_dir/'features.pkl')!=read(feature_dir/'summary.json')['features_sha256']:raise ValueError('Feature cache changed')
+        with (feature_dir/'features.pkl').open('rb') as stream:features=pickle.load(stream)
+        for length in cfg['local_windows_m']:
+            eligible=local_eligible_coverage(features,length,cfg['spacing_m'])
+            eligibility.append(dict(body=item['body'],split=item['split'],window_m=length,**eligible))
+            for row in csv.DictReader((output/f'window_{length:g}m/scale_summary.csv').open()):
+                covered=float(row['covered_metres'])
+                if covered>eligible['eligible_metres']+1e-6 or int(row['participating_episodes'])>eligible['eligible_episodes']:raise ValueError('Matched region exceeds eligible region')
+                row=dict(body=item['body'],split=item['split'],window_m=length,**eligible,coverage_fraction_of_eligible=covered/eligible['eligible_metres'] if eligible['eligible_metres'] else None,**row);combined.append(row)
+                lines.append(f"| {row['body']} | {row['split']} | {length:g} | {row['radius_m']} | {row['pairs']} | {row['participating_episodes']} | {float(row['covered_metres']):.2f} | {float(row['total_recorded_metres']):.2f} | {100*float(row['covered_metres'])/float(row['total_recorded_metres']):.4f}% |")
+        evidence_links.append(f"- {item['body']} {item['split']}：[逐窗口配对账本与位置表]({output})")
+    expected_rows={(b,s,float(length),cm) for b,s in expected for length in cfg['local_windows_m'] for cm in cfg['radius_cm']}
+    actual_rows={(r['body'],r['split'],float(r['window_m']),int(r['radius_cm'])) for r in combined}
+    if actual_rows!=expected_rows or len(combined)!=len(expected_rows):raise ValueError('Missing or duplicate window/radius rows')
+    table(root/'analysis/eligible_windows.csv',eligibility)
+    table(root/'analysis/local_overlap_summary.csv',combined)
+    write(root/'analysis/delivery_audit.json',dict(passed=True,files=audits,rows=len(combined),outputs={name:sha(root/name) for name in ('analysis/local_overlap_summary.csv','analysis/eligible_windows.csv')}))
+    lines.extend(['','逐文件证据：','',*evidence_links])
+    interpretation=root/'INTERPRETATION.md'
+    if interpretation.exists():
+        identity=read(root/'interpretation_identity.json')
+        if sha(interpretation)!=identity['text_sha256'] or any(sha(root/name)!=digest for name,digest in identity['files'].items()):raise ValueError('Interpretation no longer matches its result inputs')
+        lines[2:2]=[interpretation.read_text(),'']
+    (root/'FINDINGS.md').write_text('\n'.join(lines)+'\n')
+    write(root/'status.json',dict(status='completed',statistics=[1],combinations=len(combined),at=stamp(),
+        report_sha256=sha(root/'FINDINGS.md'),summary_sha256=sha(root/'analysis/local_overlap_summary.csv'),audit_sha256=sha(root/'analysis/delivery_audit.json')))
+    return audits

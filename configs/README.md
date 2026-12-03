@@ -96,3 +96,9 @@ python scripts/ogpc.py segment-recurrence report --root impls/exp/baseline/giant
 登记后的配置、任务和输入身份固定保存。运行进程使用独立源码副本。恢复会核对产物哈希、算法、数据、seed、步数和必要的优化器／随机流状态。观察训练时结合状态页、真实进程和日志，周期评估阶段的 GPU 利用率可以降低。
 
 完整研究安排见[项目交接](../docs/PROJECT_HANDOFF.md)，源码职责见[源码说明](../docs/OGPC_SOURCES.md)，本次验收要求见[第一次项目整改方案](../docs/project-management/第一次项目整改_2026-12-02.md)。
+
+轨迹审计的统计 01 补充：当前 `giant_stitch_trajectory_audit.json` 选择 `statistics: [1]`、`local_pair_rule: "length_ratio"`、`local_length_ratio: 1.2`、`local_windows_m: [1,2,3,4]`。窗口长度与 `radius_cm` 距离容差独立。较长实际路径不超过较短的 1.2 倍，取消方向差及累计转角限制；同一有向截面和轴向非递减条件不变。原 request_0000 保留原九项配置；新提交进入同一研究根的新 request。原九项配置可用 `statistics: [1,2,3,4,5,6,7,8,9]`、`local_pair_rule: "straight"`、`local_windows_m: [1]`。
+
+补充报告的主覆盖率仍以全部记录路径长度为分母；`eligible_windows.csv` 另列有完整轴向窗口的候选范围，主表中的 `coverage_fraction_of_eligible` 是该候选范围内的匹配覆盖比例。这是解释分母的诊断，不改变距离或长度匹配规则。
+
+统计 01 可用可选的 `reuse_request` 指向同一研究根内的明确旧请求目录。只有输入、地图、科学参数、匹配实现、独立复算循环和产物哈希均一致时，才引用已完成文件，并在新组登记来源及特征缓存只读链接；未完成或设置不同的文件按新请求计算。不能用研究根的活动指针代替明确请求目录。

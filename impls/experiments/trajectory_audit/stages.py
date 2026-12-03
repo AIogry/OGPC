@@ -28,7 +28,8 @@ def register(cfg):
         write(request/'map_source.json',dict(directory=str(source),files={str(p):sha(p) for p in
             [source/'maze.py',source/'__init__.py',*[source/(b+'.py') for b in cfg['bodies']],
              *[source/'assets'/(b+'.xml') for b in cfg['bodies']]]}))
-        tasks=[dict(body=x['body'],split=x['split'],radius_cm=r,statistics=list(range(1,10)),status='pending') for x in inputs for r in cfg['radius_cm']]
+        tasks=[dict(body=x['body'],split=x['split'],radius_cm=r,statistics=cfg['statistics'],status='pending') for x in inputs for r in cfg['radius_cm']]
+        if cfg['statistics']==[1]:tasks=[dict(t,local_window_m=length) for t in tasks for length in cfg['local_windows_m']]
         write(request/'tasks.json',dict(tasks=tasks))
         write(request/'protocol.json',dict(schema_version=2,study_kind='trajectory_audit',at=stamp(),
             source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ogpc_root(),text=True).strip(),
@@ -158,6 +159,9 @@ def preflight(root,cfg):
 
 
 def resolution_sensitivity(root,cfg,body,coarse,selected,output,grid):
+    if cfg.get('statistics')==[1]:
+        from impls.evaluation.trajectory_audit.report import local_resolution_check
+        return local_resolution_check(root,cfg,body,coarse,selected,output,grid)
     import copy
     import sqlite3
     import numpy as np
@@ -217,12 +221,52 @@ def file_group(root,cfg,body,split):
     entries=read(root/'inputs.json')
     entry,=[e for e in entries if (e['body'],e['split'])==(body,split)]
     keys=('radius_cm','spacing_m','direction_halfwidth_m','angle_degrees','local_window_m',
-          'endpoint_window_m','turn_length_tolerance_m','distance_epsilon_m','remove_episodes','remove_groups')
+          'endpoint_window_m','turn_length_tolerance_m','distance_epsilon_m','remove_episodes','remove_groups',
+          'statistics','local_windows_m','local_pair_rule','local_length_ratio')
     scientific=dict(body=body,split=split,input_sha256=entry['sha256'],
         train_sha256=next(x['sha256'] for x in entries if x['body']==body and x['split']=='train'),
         map_source=read(root/'map_source.json')['files'],parameters={k:cfg[k] for k in keys},implementation=implementation())
     campaign=Path(read(root/'request.json')['campaign_root'])
     return campaign/'groups'/f'{body}_{split}_{config_identity(scientific)}',scientific,entry
+
+
+def reusable_local_result(root,cfg,body,split,scientific):
+    """Reuse completed files only when predicates and independent recount agree."""
+    if not cfg.get('reuse_request'):return None
+    import ast
+    from impls.evaluation.trajectory_audit.report import verify_file
+    from impls.runtime.groups import config_identity
+    parent=Path(cfg['reuse_request'])
+    if parent.resolve()==root.resolve():raise ValueError('A request cannot reuse itself')
+    path=parent/'task_results'/f'audit-file__{body}__{split}.json'
+    if not path.exists():return None
+    saved=read(path);result=saved['result']
+    if result['status']!='completed':return None
+    group=Path(result['group']);old=read(group/'config.json')
+    if group.name!=f'{body}_{split}_{config_identity(old)}':raise ValueError('Parent group identity changed')
+    if {k:v for k,v in old.items() if k!='implementation'}!={k:v for k,v in scientific.items() if k!='implementation'}:return None
+    report='impls/evaluation/trajectory_audit/report.py'
+    if set(old['implementation'])!=set(scientific['implementation']) or any(old['implementation'][k]!=v for k,v in scientific['implementation'].items() if k!=report):return None
+    gate=read(parent/'accepted_preflight.json')
+    if sha(parent/'accepted_preflight.json')!=read(parent/'accepted_preflight_identity.json')['preflight_sha256']:raise ValueError('Parent preflight changed')
+    source=Path(gate['receipt']).parents[1]/'source'
+    if implementation(source)!=old['implementation']:raise ValueError('Parent numerical source changed')
+    def compatible_core(base):
+        tree=ast.parse((Path(base)/report).read_text())
+        functions={n.name:n for n in tree.body if isinstance(n,ast.FunctionDef)}
+        fn=functions['verify_local_overlap']
+        loop=next(n for n in fn.body if isinstance(n,ast.For) and isinstance(n.target,ast.Name) and n.target.id=='length')
+        return tuple(ast.dump(n,include_attributes=False) for n in (functions['clean'],functions['relation_ledger'],functions['analyze_local_overlap'],loop))
+    if compatible_core(source)!=compatible_core(ogpc_root()):return None
+    if any(sha(p)!=digest for p,digest in saved['files'].items()):raise ValueError('Parent task artifacts changed')
+    features=group/'features'/body/split;feature_meta=read(features/'summary.json')
+    if feature_meta['input_sha256']!=old['input_sha256'] or sha(features/'features.pkl')!=feature_meta['features_sha256']:raise ValueError('Parent feature cache changed')
+    output=Path(result['output']);audit=read(output/'independent_audit.json')
+    if not audit.get('passed') or audit['receipt_sha256']!=sha(output/'receipt.json'):raise ValueError('Parent independent recount is not signed')
+    verify_file(output,reuse_audit=True)
+    return dict(status='completed',output=str(output),receipt_sha256=sha(output/'receipt.json'),
+        origin_request=str(parent),source_group=str(group),origin_kind='verified_equivalent_parent',
+        verification='same registered inputs, predicates, ledger producer and analysis dispatch; identical independent recount loop; full artifact hashes verified')
 
 
 def file_worker(root,cfg,body,split):
@@ -240,11 +284,20 @@ def file_worker(root,cfg,body,split):
             if (group/'config.json').exists() and read(group/'config.json')!=scientific:raise ValueError('Scientific group identity conflict')
             write(group/'config.json',scientific)
             result_path=group/'result.json'
+            if not result_path.exists():
+                imported=reusable_local_result(root,cfg,body,split,scientific)
+                if imported:
+                    feature_link=group/'features';target=Path(imported['source_group'])/'features'
+                    if not feature_link.exists():feature_link.symlink_to(target,target_is_directory=True)
+                    elif feature_link.resolve()!=target.resolve():raise ValueError('Imported feature cache conflicts')
+                    write(result_path,imported)
+            origin={}
             reused=False
             if result_path.exists():
                 prior=read(result_path);destination=Path(prior['output'])
                 if sha(destination/'receipt.json')!=prior['receipt_sha256']:raise ValueError('Completed statistics receipt changed')
-                verify_file(destination);reused=True
+                verify_file(destination,reuse_audit=True);reused=True
+                origin={k:prior[k] for k in ('origin_request','source_group','origin_kind','verification') if k in prior}
             else:
                 attempts=sorted(group.glob('attempt_*'));attempt=group/f'attempt_{len(attempts):03d}'
                 attempt.mkdir();destination=attempt/'analysis'
@@ -265,7 +318,7 @@ def file_worker(root,cfg,body,split):
                     write(attempt/'exit.json',dict(status='failed',error=str(error),finished=stamp()));raise
                 write(attempt/'exit.json',dict(status='completed',seconds=time.monotonic()-started,finished=stamp(),peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss))
                 write(result_path,dict(status='completed',output=str(destination),receipt_sha256=sha(destination/'receipt.json'),request=str(root)))
-            result=dict(body=body,split=split,status='completed',group=str(group),output=str(destination),reused=reused,receipt_sha256=sha(destination/'receipt.json'))
+            result=dict(body=body,split=split,status='completed',group=str(group),output=str(destination),reused=reused,receipt_sha256=sha(destination/'receipt.json'),**origin)
             files={str(destination/name):sha(destination/name) for name in ('receipt.json','independent_audit.json','speed_cuts.json')}
             print('COMPLETED',body,split,destination,flush=True)
     write(root/'task_results'/f'audit-file__{body}__{split}.json',dict(result=result,files=files))

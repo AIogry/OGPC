@@ -69,3 +69,7 @@
 迁移前后路径、源码哈希与行为对照见[验证记录](../experiment_records/trajectory_audit_layout_validation.json)。
 
 全库测试使用 `python -m unittest discover -s tests -t .`，明确项目根，避免历史测试修改搜索路径后将 `tests/runtime` 误认成源码的 `runtime` 包。
+
+统计 01 的长度约束补充仍走上述入口：`statistics=[1]` 仅运行局部重合；`local_windows_m` 扫描轴向窗口，`local_pair_rule=length_ratio` 与 `local_length_ratio` 控制路径长度比。配置解析位于原 runtime 模块，其余实现均在已有 trajectory_audit 子包；不新增代码文件。旧九项默认规则保留。
+
+统计 01 长度约束补充已完成：结果在同一研究根 `requests/request_0002`，通过 `FINDINGS.md`、`analysis/local_overlap_summary.csv` 和 `completion_audit.json` 追溯。`reuse_request` 只引用经过规则、实现和产物核验的完成文件；内存修复使用精确区间去重，不改变匹配账本。

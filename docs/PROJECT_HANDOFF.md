@@ -42,3 +42,20 @@
 迁移验收见[结构整理验证记录](../experiment_records/trajectory_audit_layout_validation.json)：三身体各 16 条原预检轨迹的特征与 81 份数值产物逐字节一致，九项统计经过两版独立复算；旧预检来源身份及新源码快照均已核验。
 
 此次验证合计覆盖全库 352 项测试：317 项通过、35 项跳过。首次发现命令未指定项目根，三个 runtime 测试模块与源码包重名未加载；改用完整包名补跑 15 项全部通过，`discover -s tests -t .` 核对全量收集数为 352。完整调用和失败、补跑日志随上述验证记录保存。
+
+
+## 统计 01 长度约束补充（2026-12-03，已完成）
+
+用户授权仅用 CPU 完成四档全量统计。沿用同一研究根，新增 `requests/request_0001`，只计算统计 01：去掉方向差和累计转角的 30° 限制，改为实际路径长度较长不超过较短的 1.2 倍；轴向窗口为 1、2、3、4 m，距离容差仍为原 11 档。保留同一有向截面、轴向非递减、相邻两格与地图检查。三身体 train/val 共 264 个组合，原 request_0000 只读。
+
+实现仅修改已有代码与配置，没有新增代码文件。真实小样本预检和旧九项回归已通过，后者三身体各 16 条轨迹的特征及 81 份输出与修改前完全一致。执行使用登记核 8–11、最多两个工作进程，无 GPU。初始请求的 `status.json`、`workers/`、`implementation_checks.json` 和 `accepted_preflight.json` 是后续检查入口。旧联合 goal 保持用户要求的暂停状态，不因本统计恢复推进。
+
+
+统计 01 接续已转入同根 `requests/request_0002`：旧请求的 Humanoid 汇总内存超过 40 GiB，已受控中断并保存全部证据。覆盖率汇总改为先去掉完全相同的区间；判定和原始配对记录不变，独立端点扫描复算保持不变。小样本 51 份产物逐字节一致、原九项 81 份产物回归一致，Point 全量 1m/0.5m 的主表、176 个位置和支持桶逐字段一致。
+
+新增可选 `reuse_request` 只在科学输入、匹配实现、独立复算循环与全部产物哈希一致时引用完成文件；来源登记在新组及任务回执中。Point/Ant 四份已校验复用，Humanoid 两份在修复后版本完成，代码仍全部放在既有模块内，没有新增代码文件。接续与中断详情见新请求 recovery_provenance.json 以及旧请求 memory_scheduling.json；最终以 request_0002 的报告为准，不能把旧请求的中间表视为全量完成。
+
+
+本补充最终完成 264/264 个组合，六份数据逐账本复算通过，另从原始 XY 重新求和核验全部路径长度分母。0.5 米容差下，训练库的 1/2/3/4 米主覆盖率为 Point 20.87/32.74/29.40/23.71%，Ant 32.16/55.16/55.35/48.33%，Humanoid 40.26/66.44/69.56/65.33%。1 米候选范围内的覆盖率分别为 99.77%、99.36%、97.78%；旧严格直线低值不能当成一般相似片段稀少的证据。严格 0.1 米容差的 4 米 Point 为零，验证库长窗口覆盖明显较低，采样敏感性小样本缺少阳性，均在报告中保留。
+
+[最终报告](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/FINDINGS.md) · [264 格主表](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/analysis/local_overlap_summary.csv) · [完成验收](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/completion_audit.json)。33 项相关测试通过，未新增维护代码文件。旧联合 goal 保持暂停。

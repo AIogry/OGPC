@@ -200,6 +200,7 @@ def resolve_trajectory_audit(config, *, base=None):
         splits=['train','val'], radius_cm=[10,20,30,40,50,70,100,150,200,300,400],
         spacing_m=.05, sensitivity_spacing_m=.025, direction_halfwidth_m=.2,
         angle_degrees=30., local_window_m=1., endpoint_window_m=.5,
+        statistics=list(range(1,10)), local_windows_m=[1.], local_pair_rule='straight', local_length_ratio=1.2, reuse_request=None,
         turn_length_tolerance_m=.5, distance_epsilon_m=1e-9, cpu_workers=2,
         cpu_cores=[8,9,10,11], threads_per_worker=1, sample_seed=20261203,
         preflight_episodes=16, pair_block_size=256, remove_episodes=10, remove_groups=5)
@@ -208,13 +209,29 @@ def resolve_trajectory_audit(config, *, base=None):
     if unknown or required-set(config):
         raise ValueError(f'Trajectory configuration: unknown={sorted(unknown)}, missing={sorted(required-set(config))}')
     cfg={**copy.deepcopy(defaults),**copy.deepcopy(config)}
+    unique_list(cfg['statistics'],'statistics')
+    for value in cfg['statistics']:integer(value,'statistics',1)
+    if cfg['statistics'] not in ([1],list(range(1,10))):raise ValueError('Supported statistics: [1] or all nine')
+    if cfg['local_pair_rule'] not in ('straight','length_ratio'):raise ValueError('Unknown local_pair_rule')
+    unique_list(cfg['local_windows_m'],'local_windows_m')
+    cfg['local_windows_m']=[positive(v,'local_windows_m') for v in cfg['local_windows_m']]
+    cfg['local_length_ratio']=positive(cfg['local_length_ratio'],'local_length_ratio')
+    if cfg['local_length_ratio']<1:raise ValueError('Length ratio must be at least one')
+    if cfg['statistics']!=[1] and (cfg['local_windows_m']!=[1.] or cfg['local_pair_rule']!='straight'):
+        raise ValueError('Supplementary local matching requires statistics=[1]')
+    if cfg['reuse_request'] is not None:
+        if cfg['statistics']!=[1] or not isinstance(cfg['reuse_request'],str):raise ValueError('reuse_request requires a statistic-01 request path')
+        cfg['reuse_request']=str((Path(base or ogpc_root())/cfg['reuse_request']).resolve())
+        if not (Path(cfg['reuse_request'])/'request.json').is_file():raise ValueError('reuse_request must name an explicit registered request')
+        parent=json.loads((Path(cfg['reuse_request'])/'config.json').read_text())
+        if parent.get('study_kind')!='trajectory_audit' or parent.get('statistics')!=[1]:raise ValueError('reuse_request must be a statistic-01 trajectory audit')
     unique_list(cfg['bodies'],'bodies',BODIES)
     unique_list(cfg['splits'],'splits',('train','val'))
     if 'train' not in cfg['splits']:raise ValueError('Include train to register the training-derived velocity strata; completed train results can be reused')
     unique_list(cfg['radius_cm'],'radius_cm')
     for value in cfg['radius_cm']:integer(value,'radius_cm',1)
     if cfg['radius_cm']!=sorted(cfg['radius_cm']):raise ValueError('radius_cm must be ascending')
-    if 50 not in cfg['radius_cm']:raise ValueError('The registered removal analysis requires the 0.5 m duplicate grouping')
+    if 9 in cfg['statistics'] and 50 not in cfg['radius_cm']:raise ValueError('The registered removal analysis requires the 0.5 m duplicate grouping')
     for key in ('cpu_workers','threads_per_worker','preflight_episodes','pair_block_size','remove_episodes','remove_groups'):
         integer(cfg[key],key,1)
     integer(cfg['sample_seed'],'sample_seed')
@@ -223,6 +240,8 @@ def resolve_trajectory_audit(config, *, base=None):
     for key in ('spacing_m','sensitivity_spacing_m','direction_halfwidth_m','angle_degrees',
                 'local_window_m','endpoint_window_m','turn_length_tolerance_m','distance_epsilon_m'):
         cfg[key]=positive(cfg[key],key)
+    for length in cfg['local_windows_m']:
+        if abs(length/cfg['spacing_m']-round(length/cfg['spacing_m']))>1e-8:raise ValueError('Window must be a multiple of spacing')
     if cfg['distance_epsilon_m']!=1e-9:raise ValueError('This protocol fixes the float64 distance boundary tolerance at 1e-9 m')
     if cfg['cpu_workers']*cfg['threads_per_worker']>len(cfg['cpu_cores']):
         raise ValueError('CPU threads exceed the registered CPU core allocation')

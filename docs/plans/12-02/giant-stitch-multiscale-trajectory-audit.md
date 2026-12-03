@@ -177,3 +177,24 @@ $$
 本机已实现版本二 `trajectory_audit` 模式，经原有 `scripts/ogpc.py segment-recurrence` 入口完成六份文件、11 档容差和九项统计。此前“尚未实现”的说明保留为制定方案时的背景；当前入口和参数用法见[配置运行指南](../../../configs/README.md)。
 
 [结果报告](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/FINDINGS.md) · [66 组合／594 统计项审计](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/analysis/delivery_audit.json) · [执行与失败记录](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/execution_audit.json)。正式登记时的协议副本、配置、输入哈希和实际使用的源码保留在运行请求中。本段只追加执行回执，未更改上述科学定义。
+
+
+## 2026-12-03：统计 01 长度约束补充协议
+
+用户要求在同一研究根追加新 request，仅计算统计 01；原 request_0000 只读，原九项定义和结果不被替换。本补充取消两条路径的方向差 30° 及各自累计转角 30° 限制，以同一窗口两端之间的实际折线路径长度判断：max(LA,LB) ≤ 1.2 × min(LA,LB)，长度必须非零，边界使用原 1e-9 m 容差。此为相对于较短片段的 20%。
+
+轴向窗口长度独立扫描 1、2、3、4 m，距离容差沿用 11 档。每档抽取截面两侧各该窗口长度的区域，仍限于相邻两格、同一有向截面、含穿越事件的轴向非递减片段；遇轴向反走或记录边界截断。不同身体及 train/val 分别在划分内异轨配对，不平移或旋转，不跨记录拼接。取消角度限制不等于取消上述有向前进条件。
+
+配置：statistics=[1]，local_pair_rule=length_ratio，local_length_ratio=1.2，local_windows_m=[1,2,3,4]。默认配置解析仍支持原九项的 straight 规则。既有 CPU 8–11、两个工作进程、单线程数值库；不占 GPU、不调整补训队列。每身体、划分和窗口均保存逐配对原始行范围、实际弧长范围、距离和位置分层；覆盖弧长取并集，以全部记录路径为分母。保留零匹配和实际参与轨迹数。预检验证 20% 边界、取消角度条件、四档窗口、旧规则回归及 0.025 m 采样敏感性；正式表由账本独立复算配对数、参与数及覆盖长度。
+
+
+### 本补充的内存修复与接续
+
+全量执行发现同一个原始弧段因多个供体重复进入汇总内存，Humanoid 单进程超过 40 GiB。匹配规则及原始配对账本不变，覆盖长度汇总改为先去掉完全相同的区间再取并集；独立端点扫描复算方法保持不变。旧预检 51 份产物逐字节相同，旧九项 81 份产物回归相同，Point 全量 1 米／0.5 米的主表、176 个位置及支持桶逐字段相同。
+
+旧 request_0001 保留中断原因和全部产物。通过同一入口登记新请求，配置 `reuse_request` 指向该明确请求目录：只复用已完成文件，并核验共有科学设置、输入和地图、匹配实现、独立复算循环及产物哈希；新组保存来源引用和特征缓存只读链接。Point/Ant 四份已完成结果复用，未完成的 Humanoid 文件任务按既有文件级执行单位重新计算。不得改写旧冻结源码或将未复算完的文件标记完成。这是实现及资源修复，不改变本轮统计条件。
+
+
+### 长度约束补充的完成回执（2026-12-03）
+
+最终请求 request_0002 已交付全部 264 个组合和独立复算：Point/Ant 四份完成文件校验复用，Humanoid 两份由低内存实现完成。原输入 22,000 条轨迹、6,622,000 行，CPU 8–11，无 GPU。完整 [FINDINGS](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/FINDINGS.md)、[主表](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/analysis/local_overlap_summary.csv)、[验收](../../../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/completion_audit.json) 保留主分母、补充候选范围分母、严格容差的零匹配、验证集结果、源码及资源接续记录。本段只追加回执，不改冻结协议或匹配条件。

@@ -35,6 +35,70 @@ class TrajectoryRelations(unittest.TestCase):
             (base/'impls/graphs/trajectory_alignment.cpp').write_text('changed')
             self.assertNotEqual(implementation(base),old)
 
+    def test_local_only_tolerances_do_not_require_unrelated_duplicate_grouping(self):
+        cfg=self.config()
+        self.assertEqual(resolve(dict(cfg,statistics=[1],radius_cm=[5,10,20]))['radius_cm'],[5,10,20])
+        with self.assertRaises(ValueError):resolve(dict(cfg,radius_cm=[10,20]))
+
+    def test_sampling_check_covers_its_radius_even_with_smaller_main_tolerances(self):
+        from impls.graphs.trajectory_audit.features import features
+        from impls.evaluation.trajectory_audit.report import local_resolution_check
+        cfg=dict(self.config(),statistics=[1],local_pair_rule='length_ratio',local_windows_m=[1.],radius_cm=[5])
+        grid=Grid(np.zeros((3,3)),unit=1.,offset=(0.,0.))
+        x=np.linspace(-.4,1.4,37);xy=np.vstack((np.c_[x,np.zeros(37)],np.c_[x,np.full(37,.08)]))
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);data=root/'inputs/point/train';data.mkdir(parents=True)
+            for name,value in dict(qpos=xy,qvel=np.zeros_like(xy),actions=np.zeros_like(xy),starts=np.array([0,37]),ends=np.array([36,73])).items():np.save(data/(name+'.npy'),value)
+            coarse=features(data,grid,[0,1])
+            result=local_resolution_check(root,cfg,'point',coarse,[0,1],root/'check',grid)
+            self.assertEqual(result['candidate_max_radius_m'],.1)
+            self.assertEqual(result['windows'][0]['coarse_matches'],1)
+            self.assertEqual(result['windows'][0]['fine_matches'],1)
+
+    def test_length_ratio_replaces_both_angle_filters_and_has_inclusive_boundary(self):
+        cfg=dict(self.config(),statistics=[1],local_pair_rule='length_ratio',local_length_ratio=1.2)
+        grid=Grid(np.zeros((3,3)));a=self.event(0,0);b=self.event(1,41,.1)
+        b['axis']['direction']=np.tile([-1.,0.],(41,1))
+        acts=np.zeros((82,2));vel=np.zeros((82,2))
+        self.assertEqual(list(local_pairs([a,b],grid,acts,vel,self.config())),[])
+        b['axis']['arc']*=1.2
+        self.assertTrue(list(local_pairs([a,b],grid,acts,vel,cfg)))
+        b['axis']['arc']*=1.20001/1.2
+        self.assertEqual(list(local_pairs([a,b],grid,acts,vel,cfg)),[])
+
+    def test_length_rule_accepts_matched_bending_paths(self):
+        cfg=dict(self.config(),statistics=[1],local_pair_rule='length_ratio',local_length_ratio=1.2)
+        grid=Grid(np.zeros((3,3)));a=self.event(0,0);b=self.event(1,41,.1)
+        theta=np.where(np.arange(41)%2,.5,-.5)
+        for event in (a,b):event['axis']['direction']=np.c_[np.cos(theta),np.sin(theta)]
+        acts=np.zeros((82,2));vel=np.zeros((82,2))
+        self.assertEqual(list(local_pairs([a,b],grid,acts,vel,self.config())),[])
+        self.assertTrue(list(local_pairs([a,b],grid,acts,vel,cfg)))
+
+    def test_eligible_coverage_unions_repeated_events_and_respects_gaps(self):
+        from impls.evaluation.trajectory_audit.report import local_eligible_coverage
+        a=self.event(0,0)
+        result=local_eligible_coverage(dict(events=[a,a]),1.,.05)
+        self.assertAlmostEqual(result['eligible_metres'],2.)
+        self.assertEqual(result['eligible_episodes'],1)
+        axis=a['axis'];mask=axis['ticks']!=0
+        axis['ticks']=axis['ticks'][mask];axis['arc']=axis['arc'][mask]
+        self.assertEqual(local_eligible_coverage(dict(events=[a]),1.,.05)['eligible_metres'],0.)
+
+    def test_all_four_axial_windows_are_evaluated_at_the_requested_length(self):
+        cfg=dict(self.config(),statistics=[1],local_pair_rule='length_ratio',local_length_ratio=1.2)
+        grid=Grid(np.zeros((3,3)));acts=np.zeros((322,2));vel=np.zeros((322,2))
+        items=[]
+        for episode in (0,1):
+            ticks=np.arange(-80,81);x=ticks*.05
+            items.append(dict(episode=episode,order=0,section=0,axis=dict(ticks=ticks,xy=np.c_[x,np.full(len(x),episode*.1)],
+                rows=np.arange(161)+episode*161,arc=x+4,direction=np.tile([1.,0.],(161,1)))))
+        for length in (1.,2.,3.,4.):
+            rows=list(local_pairs(items,grid,acts,vel,dict(cfg,local_window_m=length)))
+            self.assertEqual(len(rows),1)
+            self.assertTrue(all(w['tick1']-w['tick0']==round(length/.05) for w in rows[0]['windows']))
+            self.assertTrue(all(abs(w['tick0'])<=round(length/.05) and abs(w['tick1'])<=round(length/.05) for w in rows[0]['windows']))
+
     def test_dispatch_waits_for_point_and_body_specific_training_strata(self):
         from impls.experiments.trajectory_audit.stages import execution_jobs
         entries=[dict(body=b,split=s) for b in ('point','ant','humanoid') for s in ('train','val')]
@@ -85,7 +149,7 @@ class TrajectoryRelations(unittest.TestCase):
 
     def test_invalid_configuration_rejected_without_reading_data(self):
         cfg=self.config()
-        for fields in [dict(physical_gpus=[0]),dict(spacing_m=0),dict(cpu_cores=[True]),dict(threads_per_worker=20)]:
+        for fields in [dict(physical_gpus=[0]),dict(spacing_m=0),dict(cpu_cores=[True]),dict(threads_per_worker=20),dict(statistics=[True]),dict(local_windows_m=[0]),dict(local_length_ratio=.9)]:
             with self.subTest(fields=fields),self.assertRaises(ValueError):resolve(dict(cfg,**fields))
 
     def config(self):
