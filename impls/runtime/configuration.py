@@ -7,7 +7,9 @@ from pathlib import Path
 from impls.runtime.sources import ogpc_root
 
 
-METHODS = ('gcbc', 'gciql', 'gcivl', 'hiql', 'crl', 'qrl', 'ota', 'coghp', 'mqe')
+from impls.agents import baseline_methods
+
+METHODS = baseline_methods()
 BODIES = ('point', 'ant', 'humanoid')
 COMMON_DEFAULTS = dict(schema_version=2, mode='resume', cpu_workers=1,
                        cpu_cores_per_worker=2, cpu_core_offset=8,
@@ -67,7 +69,7 @@ def resolve(config, *, base=None):
     if unknown or missing:
         raise ValueError(f'Configuration fields: unknown={sorted(unknown)}, missing={sorted(missing)}')
     cfg = {**copy.deepcopy(defaults), **copy.deepcopy(config)}
-    unique_list(cfg['methods'], 'methods', METHODS)
+    unique_list(cfg['methods'], 'methods', baseline_methods())
     unique_list(cfg['bodies'], 'bodies', BODIES)
     unique_list(cfg['seeds'], 'seeds')
     for seed in cfg['seeds']:

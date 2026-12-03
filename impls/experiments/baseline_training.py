@@ -17,6 +17,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from impls.runtime.training import teacher_invocation
+from impls.agents import training_binding
 from impls.runtime.artifacts import baseline_artifact, read, sha, stamp, write
 from impls.runtime.sources import local_teacher_source, ogpc_root
 from impls.runtime.groups import registered_request as grouped_request
@@ -678,6 +679,11 @@ def _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, r
     dataset = template_dataset(body,template)
     command, cwd, env = teacher_invocation(template, {'dataset': dataset}, out)
     replacements = {'dataset_dir': str(Path(data['train']['path']).parent)}
+    if template.get('maintained_trainer'):
+        flags=effective_flags(template,seed);binding=training_binding(flags['agent']['agent_name'],flags['agent'])
+        config_file=ogpc_root()/(binding['agent_module'].replace('.','/')+'.py')
+        if not config_file.is_file():raise ValueError(f'Missing maintained algorithm configuration: {config_file}')
+        replacements.update(agent=str(config_file),**{'agent.agent_name':flags['agent']['agent_name']})
     replacements['seed'] = seed
     replacements.update(template.get('training_overrides', {}))
     for key, value in template.get('agent_overrides', {}).items():
@@ -696,7 +702,6 @@ def _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, r
                OGBENCH_DATASET_DIR=replacements['dataset_dir'], XLA_PYTHON_CLIENT_PREALLOCATE='false',
                JAX_PLATFORMS='cuda,cpu')
     if template.get('maintained_trainer'):
-        from impls.runtime.sources import ogpc_root
         import sys
         command = [sys.executable, '-u', '-m', 'impls.experiments.baseline_training', 'native',
                    '--source-signature', template['source_signature'], *command[3:]]
@@ -803,7 +808,7 @@ def grouped_templates(cfg,source):
             key = f'{body}/{method}'
             candidates=[k for k in source['templates'] if k.rsplit('/',1)[-1]==method and domain_parts(k.rsplit('/',1)[0])[0]==domain_parts(body)[0]]
             source_key=key if key in source['templates'] else (candidates[0] if len(candidates)==1 else None)
-            if source_key is None:raise ValueError(f'Missing or ambiguous recipe for {key}; select an audited parent with one explicit source per body/method')
+            if source_key is None:raise ValueError(f'Missing or ambiguous recipe for {key}; provide an explicit recipe source for the requested body/method')
             if source_key!=key and source.get('kind')!='baseline_recipe_snapshot' and not cfg['allow_recipe_transfer']:
                 raise ValueError(f'No matching audited recipe for {key}; explicitly select a recipe transfer before registration')
             template = dict(source['templates'][source_key], maintained_trainer=True,
@@ -811,6 +816,7 @@ def grouped_templates(cfg,source):
                             agent_overrides={**source['templates'][source_key].get('agent_overrides',{}),**cfg['agent_overrides']})
             _verify_template(body, method, template)
             flags = effective_flags(template, 0)
+            training_binding(method,flags['agent'])
             if any(type(flags[k]) is not int or flags[k] < 1 for k in
                    ('train_steps','save_interval','log_interval','eval_interval','eval_episodes')):
                 raise ValueError(f'Invalid effective training budget: {key}')
@@ -852,7 +858,7 @@ def preview_training(config):
                 job_name=task_name(dict(body=body,data_key=domain,method=method,seed=seed)),
                 input_files={k:dict(**v,exists=Path(v['path']).is_file()) for k,v in data.items()},
                 recipe_key=template['recipe_key'],recipe_environment=template['env'],command=command,cwd=str(cwd),
-                target_metadata=_metadata(domain,seed,template),
+                target_metadata=_metadata(domain,seed,template),training_binding=training_binding(method,effective_flags(template,seed)['agent']),
                 environment={k:environment[k] for k in ('CUDA_VISIBLE_DEVICES','MUJOCO_EGL_DEVICE_ID','JAX_PLATFORMS','OGBENCH_DATASET_DIR','PYTHONPATH')},device=dict(physical_gpu=cfg['physical_gpus'][0],processes_per_gpu=cfg['processes_per_gpu'])))
     return dict(status='preview_only',launched=False,registered=False,requires_real_preflight=True,groups=len(templates),tasks=tasks)
 
@@ -1062,7 +1068,7 @@ def run_grouped(root, body, method, seed, *, allow_launch=True):
         else:
             rec = record_for(body,method,template,data,artifacts,seed=seed,steps=target,gpu=gpu)
             runtime = read(artifacts/'reproducibility.json')
-            if runtime['agent_class_module'] != 'impls.agents.'+method:
+            if runtime['agent_class_module'] != training_binding(method,effective_flags(template,seed)['agent'])['agent_module']:
                 raise ValueError('Trainer used an unexpected algorithm implementation')
             result = groups.publish_result(base,dict(rec,request=str(root),attempt=str(out),reused=False),
                                            [rec['checkpoint'],artifacts/'completion.json',artifacts/'flags.json',

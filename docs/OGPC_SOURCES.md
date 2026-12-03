@@ -82,3 +82,10 @@
 旧 Giant 任务不新增尺度后缀，既有组编号和模型身份保持不变。非 Giant 任务的 `body` 仍是真实身体，`data_key` 区分地图，报告显示完整环境名。历史版本一模板及 Giant 专用图评估保留明确的历史输入约束，不作为新版通用训练的默认数据来源。相关无训练测试在 `tests/runtime/test_experiment_groups.py`；配置示例见 configs/README.md。
 
 训练配方与地图现已独立：`configs/recipes/stitch_baselines.json` 保存可共享的审定配方快照；`baseline_training.recipe_source` 读取独立配方或旧运行兼容来源，`runtime/training.py` 从配方命令绑定本轮目标环境。新配方不依赖已完成的 Giant 运行；`maze_scales` 必须显式选择，三个尺度并列。历史 `training_parent` 路径保留以核验旧模型。
+
+
+## 基线训练的统一登记
+
+`impls/agents/__init__.py:BASELINES` 是可训练方法及其采样器绑定的唯一清单；配置解析、维护中算法配置文件选择和完成审计共享它。`impls/data/__init__.py:SAMPLERS` 是采样器清单，`baseline_trainer.py` 通过它解析实际数据类，包括 MQEGCDataset。历史恢复别名仍单独保留，不自动作为新 baseline 开放。
+
+`configs/recipes/stitch_baselines.json` 已含九方法、三身体配方。接入说明和接口约定见 configs/README.md；覆盖性与缺失绑定检查在 tests/runtime/test_experiment_groups.py。没有新增按算法命名的训练脚本。

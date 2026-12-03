@@ -12,6 +12,57 @@ from impls.runtime.queue import Job, _completed, _fixed_gpu_slots
 
 
 class ExperimentGroups(unittest.TestCase):
+    def test_all_baselines_have_recipes_and_loadable_training_bindings(self):
+        from impls.agents import agents,baseline_methods,training_binding
+        from impls.data import dataset_type
+        from impls.runtime.configuration import BODIES
+        from impls.runtime.sources import ogpc_root
+        recipes=read(ogpc_root()/'configs/recipes/stitch_baselines.json')['templates']
+        # Current nine-method acceptance matrix; future methods may initially support fewer bodies.
+        current=('gcbc','gciql','gcivl','hiql','crl','qrl','ota','coghp','mqe')
+        self.assertTrue({f'{b}/{m}' for b in BODIES for m in current}<=set(recipes))
+        self.assertEqual({k.split('/')[1] for k in recipes},set(baseline_methods()))
+        for key,t in recipes.items():
+            method=key.split('/')[1];binding=training_binding(method,t['recipe_flags']['agent'])
+            cls=agents[method];self.assertEqual(cls.__module__,binding['agent_module'])
+            from importlib import import_module
+            module=import_module(binding['agent_module'])
+            self.assertTrue(callable(getattr(module,'get_config')))
+            self.assertEqual(module.get_config()['dataset_class'],binding['dataset_class'])
+            for fn in ('create','update','total_loss','sample_actions'):self.assertTrue(callable(getattr(cls,fn)))
+            self.assertTrue({'rng','network','config'}<=set(cls.__annotations__))
+            self.assertTrue(callable(dataset_type(binding['dataset_class']).sample))
+
+    def test_new_baseline_registration_reaches_configuration_without_a_second_list(self):
+        from impls.agents import BASELINES,baseline_methods,training_binding
+        from impls.data import SAMPLERS
+        with patch.dict(BASELINES,{'future_example':('impls.agents.gcbc','GCBCAgent','GCDataset')}):
+            cfg=resolve(dict(self.configuration(),methods=['future_example']))
+            self.assertEqual(cfg['methods'],['future_example'])
+            self.assertIn('future_example',baseline_methods())
+            binding=training_binding('future_example',dict(agent_name='future_example',dataset_class='GCDataset'))
+            self.assertEqual(binding['agent_module'],'impls.agents.gcbc')
+        with self.assertRaises(ValueError):training_binding('mqe',dict(agent_name='mqe',dataset_class='GCDataset'))
+        with patch.dict(SAMPLERS,{k:v for k,v in SAMPLERS.items() if k!='MQEGCDataset'},clear=True):
+            with self.assertRaises(ValueError):training_binding('mqe',dict(agent_name='mqe',dataset_class='MQEGCDataset'))
+
+    def test_mqe_sampler_binding_preserves_offsets_and_random_stream(self):
+        import copy
+        import numpy as np
+        from impls.data import dataset_type
+        from impls.data.datasets import Dataset
+        from impls.runtime.sources import ogpc_root
+        cfg=read(ogpc_root()/'configs/recipes/stitch_baselines.json')['templates']['point/mqe']['recipe_flags']['agent']
+        obs=np.arange(24,dtype=np.float32).reshape(12,2);term=np.array([0,0,0,0,0,1]*2)
+        data=Dataset.create(seed=7,observations=obs,actions=np.zeros_like(obs),next_observations=np.roll(obs,-1,axis=0),terminals=term,valids=1-term)
+        sampler=dataset_type('MQEGCDataset')(data,cfg,rng=np.random.default_rng(11))
+        state=copy.deepcopy(sampler.rng.bit_generator.state);base=copy.deepcopy(data.rng.bit_generator.state)
+        first=sampler.sample(16,evaluation=True)
+        sampler.rng.bit_generator.state=state;data.rng.bit_generator.state=base
+        second=sampler.sample(16,evaluation=True)
+        self.assertTrue({'value_goals','actor_goals','intermediate_value_goals','value_goals_offsets','intermediate_value_goals_offsets'}<=set(first))
+        for key in first:np.testing.assert_array_equal(first[key],second[key])
+
     def test_shared_recipe_has_no_completed_run_dependency(self):
         from impls.experiments import baseline_training as t
         from impls.runtime import training as commands

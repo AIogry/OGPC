@@ -13,12 +13,11 @@ import numpy as np
 import tqdm
 import wandb
 from absl import app, flags
-from impls.agents import agents
+from impls.agents import agents, training_binding
 from ml_collections import config_flags
 import ogbench
-from impls.data.datasets import Dataset, GCDataset, HGCDataset
-from impls.data.ota import OTAHGCDataset
-from impls.data.coghp import MultiHGCDataset
+from impls.data.datasets import Dataset
+from impls.data import dataset_type
 from impls.data.environment import make_env_and_datasets
 from impls.evaluation.native_policy import derive_seed, evaluate
 from impls.runtime.checkpoints import (
@@ -63,11 +62,10 @@ flags.DEFINE_integer('video_frame_skip', 3, 'Video rendering interval.')
 flags.DEFINE_integer('eval_on_cpu', 1, 'Evaluate on CPU to match the research protocol.')
 config_flags.DEFINE_config_file('agent', 'agents/gciql.py', lock_config=False)
 
-DATASETS = dict(GCDataset=GCDataset, HGCDataset=HGCDataset,
-                OTAHGCDataset=OTAHGCDataset, MultiHGCDataset=MultiHGCDataset)
-
-
 def main(_):
+    training_binding(FLAGS.agent['agent_name'],FLAGS.agent)
+    agent_class=agents[FLAGS.agent['agent_name']]
+    dataset_class=dataset_type(FLAGS.agent['dataset_class'])
     random.seed(FLAGS.seed)
     np.random.seed(FLAGS.seed)
     backend = jax.default_backend()
@@ -103,7 +101,6 @@ def main(_):
         FLAGS.env_name, frame_stack=config['frame_stack'], seed=streams['environment_seed'],
         dataset_dir=FLAGS.dataset_dir,
     )
-    dataset_class = DATASETS[config['dataset_class']]
     train_dataset = dataset_class(
         Dataset.create(seed=streams['train_dataset_seed'], **train_data), config,
         rng=np.random.default_rng(streams['train_dataset_seed']),
@@ -119,7 +116,7 @@ def main(_):
     example = train_dataset.dataset.get_subset(np.array([0], dtype=np.int64))
     if config['discrete']:
         example['actions'] = np.full_like(example['actions'], env.action_space.n - 1)
-    agent = agents[config['agent_name']].create(FLAGS.seed, example['observations'], example['actions'], config)
+    agent = agent_class.create(FLAGS.seed, example['observations'], example['actions'], config)
     resolved_config = plain_config(agent.config)
     recorded_flags = get_flag_dict()
     recorded_flags['agent'] = resolved_config

@@ -477,7 +477,7 @@ def audit_grouped_completion(root):
             source_request, source_cfg = training.grouped_request(launch['request'])
             source = source_request/'source'
             if (exit_record['exit_code'] != 0
-                    or runtime['agent_class_module'] != 'impls.agents.'+method
+                    or runtime['agent_class_module'] != training.training_binding(method,training.effective_flags(template,seed)['agent'])['agent_module']
                     or Path(runtime['training_entry_file']).resolve() != source/'impls/experiments/baseline_trainer.py'
                     or worker['physical_gpu'] not in source_cfg['physical_gpus']
                     or worker['physical_gpu'] != launch['physical_gpu']

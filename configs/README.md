@@ -145,3 +145,20 @@ python scripts/ogpc.py baseline-study preview --config 配置文件.json
 同步包含共享配方的完整代码版本（含 `vendor/teachers`），准备兼容的 Python、CUDA 与配方记录的依赖版本。新实验选择 `recipe_plan`，不需要复制本机旧训练目录。修改配置中的 `raw_directory`、`run_root`、`groups_root`、`design`、GPU 编号和 CPU 配额；真实预检回执应在新机器生成。先用 `baseline-study preview` 检查目标环境和命令，再按批准的计划登记、预检、训练。
 
 代码已通过迁移到不同目录（含空格）、改数据/输出路径及 GPU 编号的只读预览检查。这不等于已在另一台机器完成 GPU 数值训练验证。将旧运行整体搬迁后直接续训另需处理绝对路径和来源记录，不能只改新配置路径。
+
+
+## 九种基线与后续扩展
+
+共享配方现覆盖 GCBC、GCIQL、GCIVL、HIQL、CRL、QRL、CoGHP、OTA、MQE 的三种身体，共 27 份身体／算法配方。上面的五方法配置只是选择示例；新增四种同样使用 `baseline-study preview/prepare/preflight/execute/report`，不需要独立启动脚本。
+
+训练方法由 `impls/agents/__init__.py` 的 `BASELINES` 统一登记算法模块、类和所需采样器，配置允许值、命令绑定、实际加载和完成审计都从这里读取。采样器由 `impls/data/__init__.py` 的 `SAMPLERS` 登记并按需加载：GCBC/GCIQL/GCIVL/CRL/QRL 使用 GCDataset，HIQL 使用 HGCDataset，CoGHP 使用 MultiHGCDataset，OTA 使用 OTAHGCDataset，MQE 使用 MQEGCDataset。统一入口保留各方法自己的采样规则，MQE 的多步目标及偏移标签不由通用采样器替代。
+
+新增 baseline 的接入步骤：
+
+1. 在 `impls/agents` 实现或适配算法，模块导出 `get_config`，Agent 满足 `create/update/total_loss/sample_actions` 及 `rng/network/config` 的训练状态约定。若算法不符合当前更新或保存接口，先实现适配并验证，不能仅登记名字就宣称支持。
+2. 在 `BASELINES` 中登记模块、类、采样器。配置白名单和训练器不再另外维护算法清单。配置文件从维护中的算法模块读取，不要求把新算法再复制到 vendor 中。
+3. 有新采样方式时，在 `impls/data` 实现并登记到 `SAMPLERS`，提供可恢复随机状态及所需 batch 字段；已有采样器可直接引用。
+4. 为支持的身体提供经核验的共享配方、软件来源和输入维度；缺少配方的身体会在预览/登记时拒绝，不自动填占位配方。当前九方法三身体的完整配方覆盖由测试固定验收。
+5. 运行 `tests.runtime.test_experiment_groups` 等接口检查，再在获准实验后完成 GPU 数值、来源对照和完整状态接续预检。新增上游实现也须补来源与兼容性证据，不能绕过统一审计。
+
+2026-12-04 软件验收覆盖 81 组／243 条示例命令、全部算法与采样器接口、MQE 所需标签及采样随机流恢复，并用临时新增登记项检查配置是否自动识别新方法。没有执行参数更新、训练或模拟器评估。示例 seed 不构成实际训练安排。
