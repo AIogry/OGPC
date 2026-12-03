@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "study_kind": "trajectory_audit",
+  "run_root": "impls/exp/baseline/giant_stitch_multiscale_trajectory_audit",
+  "design": "docs/plans/12-02/giant-stitch-multiscale-trajectory-audit.md",
+  "raw_directory": "/data/qijunrong/06-RL/offline-rl/data/raw_ogbench",
+  "cpu_workers": 2,
+  "threads_per_worker": 1,
+  "cpu_cores": [8, 9, 10, 11]
+}

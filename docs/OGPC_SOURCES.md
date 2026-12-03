@@ -34,6 +34,7 @@
 | Ant 接缝与串联 | `ant-stitch-handoff`，`experiments/handoff`、`evaluation/handoff`、`graphs/handoff.py` |
 | Ant 局部策略范围 | `ant-local-policy-range`，`experiments/local_control`、`evaluation/local_control` |
 | 片段复现统计 | `segment-recurrence`，`experiments/recurrence.py`、`evaluation/recurrence.py`、`graphs/recurrence` |
+| 多尺度轨迹关系统计 | `segment-recurrence --config configs/giant_stitch_trajectory_audit.json`；`experiments/trajectory_audit.py` 编排，`data/trajectory_logs.py` 核验记录，`graphs/trajectory_*` 处理几何、配对与连续证据，`evaluation/trajectory_audit.py` 汇总和复核 |
 | checkpoint 迁移对照 | `python -m impls.evaluation.checkpoint_compatibility run --root RUN` |
 
 ## 数据、产物与历史

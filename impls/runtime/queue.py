@@ -21,7 +21,7 @@ def snapshot(root):
     if not dest.exists():
         with tempfile.TemporaryDirectory(dir=root, prefix='.snapshot-') as tmp:
             staging = Path(tmp)/'source'
-            for folder in ('impls','scripts','vendor','configs','ogbench'):
+            for folder in ('impls','scripts','vendor','configs','ogbench','tests'):
                 shutil.copytree(REPO/folder, staging/folder,
                                 ignore=shutil.ignore_patterns('exp','__pycache__','*.pyc'))
             (staging/'experiment_records').mkdir()

@@ -48,7 +48,7 @@ def study_lock(root):
         yield
 
 
-def freeze(root, stage):
+def freeze(root, stage, source_parent=None, overlays=()):
     """Snapshot sources for each stage, with a separate immutable directory for retries."""
     from impls.runtime.queue import snapshot
 
@@ -57,6 +57,19 @@ def freeze(root, stage):
     attempts = sorted(directory.glob('attempt_*'))
     attempt = directory/f'attempt_{len(attempts):03d}'
     attempt.mkdir()
+    if source_parent is not None:
+        approved=snapshot(Path(source_parent))
+        shutil.copytree(approved,attempt/'source')
+        changes={}
+        for relative in overlays:
+            target=attempt/'source'/relative
+            changes[relative]=dict(before=sha(target),after=sha(REPO/relative))
+            shutil.copy2(REPO/relative,target)
+        if changes:
+            write(attempt/'runtime_overlay.json',dict(base_source=str(approved),files=changes))
+            manifest=read(attempt/'source/manifest.json')
+            for relative in changes:manifest[relative]=sha(attempt/'source'/relative)
+            write(attempt/'source/manifest.json',manifest)
     source = snapshot(attempt)
     write(attempt/'dispatch.json',dict(at=stamp(),source_manifest_sha256=sha(source/'manifest.json'),
         pid=os.getpid(),python=sys.executable,parent_attempt=attempts[-1].name if attempts else None))
@@ -113,12 +126,19 @@ def checked_inputs(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage',choices=['register','prepare','search','report','status','worker'])
+    parser.add_argument('stage',choices=['register','prepare','preflight','execute','search','report','status','worker'])
+    parser.add_argument('--config',type=Path)
     parser.add_argument('--root',type=Path)
     parser.add_argument('args',nargs='*')
     cmd = parser.parse_intermixed_args(argv)
-    cfg = read(CONFIG)
+    cfg = read(cmd.config or CONFIG)
+    if cfg.get('study_kind') == 'trajectory_audit' or (cmd.root and ((cmd.root/'active_request.json').exists()
+            or (cmd.root/'config.json').exists() and read(cmd.root/'config.json').get('study_kind')=='trajectory_audit')):
+        from impls.experiments.trajectory_audit import main as trajectory_main
+        return trajectory_main(cmd.stage,cmd.root,cfg,parts=cmd.args)
     root = (cmd.root or REPO/cfg['run_root']).resolve()
+    if cmd.stage in ('preflight','execute'):
+        raise ValueError('These stages require a registered trajectory_audit configuration')
     if cmd.stage=='register':
         register(root,cfg)
     elif cmd.stage=='status':

@@ -54,10 +54,10 @@ def query_design(starts, ends, body):
     return queries
 
 
-def _model(body):
+def _model(body, base=None):
     import mujoco
 
-    base = REPO / 'ogbench/locomaze'
+    base = Path(base) if base is not None else REPO / 'ogbench/locomaze'
     path = base / 'assets' / (body+'.xml')
     model = mujoco.MjModel.from_xml_path(str(path))
     src = base / (body + '.py')

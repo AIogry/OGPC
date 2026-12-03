@@ -19,3 +19,15 @@
 图侧已通过短时工程评估核验 0.5／1 米网格、4／2 米路标、五／九方法、不同回合数、分批 seed 和不同 checkpoint 步数。复用、明确重跑及损坏产物恢复均保留对应证据。工程检查与正式训练的最终完成状态见 `impls/exp/baseline/project_management_rectification_01_20261202/EXECUTION_STATUS.md`。后续正式网格效果比较另行登记。
 
 整改方案的 16 项工程验收已有逐项证据，保存在同一整改运行根的 `requirements.json` 和 `AUDIT.md`。两份真实并行提交已验证同一 seed 共用一个有效结果。登记失败保留原因及目录，最近有效请求保持可用；无显示环境的图登记也已通过。最终全库回归为 334 项测试、35 项跳过。完成的训练可通过 `baseline-study report` 独立读回模型、优化器、数据和实际源码，保存 `analysis/completion_audit.json`。正式百万步任务的最终验收仍待训练完成。
+
+## Giant-Stitch 多尺度轨迹审计
+
+用户另行授权按[九项统计协议](plans/12-02/giant-stitch-multiscale-trajectory-audit.md)完成三身体 train／val、11 档容差的全量数据统计。旧联合 goal 的推进保持暂停，已经启动的补训队列继续运行。本统计使用 CPU 8–11，数值库单线程，不调用策略或模拟器闭环，不占用 GPU。
+
+配置为 `configs/giant_stitch_trajectory_audit.json`，经已有 `segment-recurrence` 入口进入版本二 `trajectory_audit` 模式。输入、源码和任务登记在 `impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000`；共有数据与科学配置对应根目录内的组，续跑核验并复用已完成文件。公共队列先完成 Point train，再按依赖安排文件任务；各身体 val 沿用本身体 train 的速度分层。
+
+2026-12-03 已完成全部 66 个组合、594 个统计交付项，并通过逐文件独立复算及最终交付审计。覆盖 22,000 条轨迹、6,622,000 行记录，完整配对证据共 79,784,982 行（包含不同实例、模式和筛选层）。[结果报告](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/FINDINGS.md) · [交付审计](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/analysis/delivery_audit.json)。
+
+0.5 米下，训练库地图合格首尾覆盖为 Point 100%、Ant 97.5%、Humanoid 59.09%；整条近重复非单例组分别只涉及 1,087/5,000、2/5,000、2/10,000 条轨迹。局部同向直行覆盖呈不同排序，不能用单一“重复率”概括。三跳候选缺完整单记录见证分别为 804/1,627、807/1,520、497/1,704。图可达与真实连续见证、闭环可控性分别解释，本轮未训练或执行策略。
+
+实际 PID、资源、失败尝试、数值源和缓存复用见运行根 `EXECUTION_STATUS.md` 及请求内 `execution_audit.json`。数值代码固定在已接纳预检版本；调度器更新只覆盖两个编排模块，并核对数值依赖哈希不变。完整 CSV.gz、位置及速度分层明细、图表和原始来源均从报告统一索引。旧补训 goal 仍按用户设置保持暂停推进，既有训练队列未被本任务修改。

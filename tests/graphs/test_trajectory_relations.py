@@ -1,0 +1,146 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import numpy as np
+from impls.graphs.trajectory_geometry import Grid,frechet
+from impls.graphs.trajectory_alignment import bounded_frechet
+from impls.graphs.trajectory_relations import local_pairs,endpoint_pairs,endpoint_pairs_reference
+from impls.graphs.trajectory_support import speed_layer,chain_support,graph_csr,reachability,opportunities
+from impls.runtime.configuration import resolve
+
+
+class TrajectoryRelations(unittest.TestCase):
+    def test_dispatch_waits_for_point_and_body_specific_training_strata(self):
+        from impls.experiments.trajectory_audit import execution_jobs
+        entries=[dict(body=b,split=s) for b in ('point','ant','humanoid') for s in ('train','val')]
+        jobs={j.name:j for j in execution_jobs(entries)}
+        self.assertEqual(jobs['audit-file__point__train'].requires,())
+        for name,job in jobs.items():
+            if name!='audit-file__point__train':self.assertIn('audit-file__point__train',job.requires)
+        self.assertIn('audit-file__ant__train',jobs['audit-file__ant__val'].requires)
+        self.assertNotIn('audit-file__ant__train',jobs['audit-file__humanoid__train'].requires)
+
+    def test_worker_keeps_assigned_cpu_subset_and_dispatches_correct_file(self):
+        from impls.experiments.trajectory_audit import main
+        from impls.runtime.sources import ogpc_root
+        cfg=self.config()
+        with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{'OGPC_TRAJECTORY_SOURCE':str(ogpc_root())}), \
+             patch('impls.experiments.trajectory_audit.registered_request',return_value=(Path(folder),cfg)), \
+             patch('os.sched_getaffinity',return_value={8,9}),patch('os.sched_setaffinity') as affinity, \
+             patch('impls.experiments.trajectory_audit.file_worker') as worker:
+            self.assertEqual(main('worker',Path(folder),cfg,parts=['audit-file','ant','val']),0)
+            worker.assert_called_once_with(Path(folder),cfg,'ant','val');affinity.assert_not_called()
+
+    def test_batched_endpoint_search_matches_exhaustive_reference(self):
+        grid=Grid([[0,0,0],[0,1,0],[0,0,0]],unit=1,offset=(0,0))
+        rng=np.random.default_rng(19);episodes=[]
+        for i in range(12):
+            endpoints={}
+            for tail in (False,True):
+                xy=rng.uniform(-.4,2.4,(4,2));tangent=rng.normal(size=(4,2));tangent/=np.linalg.norm(tangent,axis=1)[:,None]
+                endpoints[tail]=dict(xy=xy,rows=np.arange(4)+i*10,arc=np.arange(4)*.1,inward=np.arange(4)*.1,direction=tangent)
+            episodes.append(dict(episode=i,start=i*10,end=i*10+3,endpoints=endpoints))
+        key=lambda r:(r['instance_id'],r['episode_a'],r['episode_b'],r['layer'])
+        first=sorted(endpoint_pairs_reference(episodes,grid,self.config(),.5,exhaustive=True),key=key)
+        second=sorted(endpoint_pairs(episodes,grid,self.config(),.5),key=key)
+        self.assertEqual(first,second)
+
+    def test_raw_terminal_rows_and_transition_denominator(self):
+        from impls.data.trajectory_logs import prepare
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder)
+            arrays=dict(qpos=np.zeros((5,2)),qvel=np.zeros((5,2)),observations=np.zeros((5,2)),
+                        actions=np.zeros((5,2)),terminals=np.array([False,False,True,False,True]))
+            np.savez(folder/'raw.npz',**arrays)
+            with patch('impls.data.trajectory_logs._model',return_value=dict(nq=2,nv=2,step_seconds=.1)):
+                result=prepare(folder/'raw.npz',folder/'fields','point',folder)
+            self.assertEqual((result['rows'],result['episodes'],result['effective_transitions']),(5,2,3))
+            np.testing.assert_array_equal(np.load(folder/'fields/starts.npy'),[0,3])
+            np.testing.assert_array_equal(np.load(folder/'fields/ends.npy'),[2,4])
+
+    def test_invalid_configuration_rejected_without_reading_data(self):
+        cfg=self.config()
+        for fields in [dict(physical_gpus=[0]),dict(spacing_m=0),dict(cpu_cores=[True]),dict(threads_per_worker=20)]:
+            with self.subTest(fields=fields),self.assertRaises(ValueError):resolve(dict(cfg,**fields))
+
+    def config(self):
+        return resolve(dict(schema_version=2,study_kind='trajectory_audit',run_root='/tmp/a',design='/tmp/p',raw_directory='/tmp/d'))
+
+    def event(self,episode,offset,y=0,direction=1):
+        x=np.arange(-20,21)*.05
+        return dict(episode=episode,order=0,section=0,segment=0,row0=offset+19,row1=offset+20,
+            step=offset+20,speed=2.,xy=[0,y],axis=dict(ticks=np.arange(-20,21),
+            xy=np.c_[x,np.full(41,y)],rows=np.arange(41)+offset,arc=x+1,
+            direction=np.tile([direction,0.],(41,1))))
+
+    def test_parallel_reverse_and_fork_support(self):
+        grid=Grid(np.zeros((3,3)))
+        events=[self.event(0,0),self.event(1,41,.1),self.event(2,82,.2)]
+        acts=np.zeros((123,2));vel=np.zeros((123,2));cfg=self.config()
+        rows=list(local_pairs(events[:2],grid,acts,vel,cfg))
+        self.assertEqual(len(rows),1);self.assertAlmostEqual(rows[0]['distance'],.1)
+        reverse=self.event(1,41,.1,-1)
+        self.assertEqual(list(local_pairs([events[0],reverse],grid,acts,vel,cfg)),[])
+        visits=[dict(entry=e,status='completed',exit_cell=(1,0) if i<2 else (0,1),steps=10,length=4.) for i,e in enumerate(events)]
+        forks=list(local_pairs(events,grid,acts,vel,cfg,True,visits))
+        self.assertEqual(len(forks),2)
+
+    def test_thresholds_and_layer_minimum(self):
+        cfg=self.config();eps=cfg['distance_epsilon_m']
+        self.assertEqual([x<=.1+eps for x in [.099,.100,.101]],[True,True,False])
+        self.assertFalse(.6<=.5+eps);self.assertTrue(.6<=.7+eps)
+        class Filter:
+            def cell(self,p):return (0,0)
+            def traverse(self,p,q):return [],None if np.linalg.norm(p-q)>=.39 else 'wall'
+        def endpoint(xy,rows):
+            return dict(xy=np.asarray(xy),rows=np.asarray(rows),arc=np.arange(len(rows),dtype=float),
+                direction=np.tile([1.,0],(len(rows),1)),inward=np.arange(len(rows))*.1)
+        a=dict(episode=0,start=0,end=1,endpoints={True:endpoint([[0.,0]],[1]),False:None})
+        b=dict(episode=1,start=2,end=3,endpoints={False:endpoint([[.1,0],[.4,0]],[2,3]),True:None})
+        rows=list(endpoint_pairs([a,b],Filter(),cfg,window=.5))
+        values={r['layer']:r['distance'] for r in rows}
+        self.assertAlmostEqual(values['distance'],.1);self.assertAlmostEqual(values['map'],.4)
+
+    def test_chain_censoring_and_velocity_boundary(self):
+        def event(section,row):return dict(section=section,segment=0,row0=row)
+        features=dict(episodes=[dict(episode=0,events=[event(0,0),event(1,1)]),
+                                dict(episode=1,events=[event(1,2),event(2,3)])],quality=[])
+        row=next(r for r in chain_support(features) if r['sections']==[0,1,2])
+        self.assertEqual(row['opportunities'],1);self.assertEqual(row['counts'],{'censored':1})
+        self.assertEqual(speed_layer(2,[1,2,3]),'2')
+        self.assertEqual(speed_layer(float('nan'),[1,2,3]),'unknown')
+
+    def test_support_preserving_removal(self):
+        edges={(0,1):{0,1},(1,2):{2}}
+        self.assertEqual(int(reachability(graph_csr(edges,[],3,3),3).sum()),3)
+        self.assertEqual(int(reachability(graph_csr(edges,[],3,3,[0]),3).sum()),3)
+        self.assertEqual(int(reachability(graph_csr(edges,[],3,3,[2]),3).sum()),1)
+
+    def test_crossing_does_not_invent_turn_and_censoring_conserves_entries(self):
+        from impls.evaluation.trajectory_audit import instance_support
+        grid=Grid(np.zeros((3,3)),unit=1,offset=(0,0))
+        center=(1,1);west=(1,0);east=(1,2);south=(0,1);north=(2,1)
+        def visit(episode,origin,exit_cell,status):
+            return dict(episode=episode,cell=center,origin=origin,exit_cell=exit_cell,status=status,speed=2.,steps=10,
+                entry=dict(section=grid.section_index[origin,center],episode=episode))
+        features=dict(visits=[visit(0,west,east,'completed'),visit(1,south,north,'completed'),visit(2,west,None,'censored')])
+        _,counts,owners=instance_support(features,grid,5)
+        self.assertEqual(counts['1,1:1,0>2,1'],0)
+        row=next(r for r in opportunities(features,grid,[1,2,3]) if r['statistic']==6 and r['instance_id']==grid.section_index[west,center])
+        self.assertEqual((row['events'],row['completed'],row['censored']),(2,1,1))
+
+    def test_native_alignment_matches_naive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.environ['OGPC_TRAJECTORY_CACHE']=folder
+            grid=Grid([[0,0,0],[0,1,0],[0,0,0]],unit=1,offset=(0,0))
+            rng=np.random.default_rng(5)
+            for _ in range(20):
+                a=rng.uniform(-.4,2.4,(5,2));b=rng.uniform(-.4,2.4,(6,2))
+                slow=frechet(a,b,grid);fast=bounded_frechet(a,b,grid,4.+1e-9)
+                if np.isfinite(slow):self.assertAlmostEqual(slow,fast,places=12)
+                else:self.assertTrue(np.isinf(fast))
+
+
+if __name__=='__main__':unittest.main()

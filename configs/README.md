@@ -73,7 +73,25 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/configure
 
 重复执行同一个已完成提交会核验并返回结果。明确重跑时，先用 `prepare --mode fresh` 创建新提交。中途停止的工程验收可使用 `stop_after_step`，总训练预算仍由 `train_steps` 指定。
 
-## 冻结与复核
+## CPU 轨迹关系统计
+
+[giant_stitch_trajectory_audit.json](giant_stitch_trajectory_audit.json) 使用版本二 `trajectory_audit` 类型，经已有的 `segment-recurrence` 入口执行。它读取原始轨迹，不需要方法清单、策略训练 seed 或 GPU。
+
+```bash
+python scripts/ogpc.py segment-recurrence register --config configs/giant_stitch_trajectory_audit.json
+python scripts/ogpc.py segment-recurrence prepare --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
+python scripts/ogpc.py segment-recurrence preflight --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
+python scripts/ogpc.py segment-recurrence execute --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
+python scripts/ogpc.py segment-recurrence report --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
+```
+
+首次登记后按同一请求接续。`cpu_workers` 限制文件任务并发，`cpu_cores` 指定允许使用的核，库内线程另由 `threads_per_worker` 限制。队列先完成 Point train；各身体的 val 依赖本身体 train 的速度分层。共有配置、数据及数值实现确定组目录，已完成文件在校验后复用。
+
+正式计算绑定接纳的预检源码。调度器调整可以单独记录为编排文件替换，所有数值依赖哈希仍须与预检相等。后续预检不会覆盖已接纳的正式来源。报告使用保存的账本独立复算，并将原始签名结果与带关联键的 CSV、图和 Markdown 导出分别保留。
+
+完整命令会进行真实 CPU 计算。当前协议要求 train 用于速度标定，半径清单须包含记录移除分析所用的 0.5 米档，浮点边界容差固定为协议规定的 1e-9 米。
+
+## 来源与复核
 
 登记后的配置、任务和输入身份固定保存。运行进程使用独立源码副本。恢复会核对产物哈希、算法、数据、seed、步数和必要的优化器／随机流状态。观察训练时结合状态页、真实进程和日志，周期评估阶段的 GPU 利用率可以降低。
 
