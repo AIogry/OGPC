@@ -73,3 +73,12 @@
 统计 01 的长度约束补充仍走上述入口：`statistics=[1]` 仅运行局部重合；`local_windows_m` 扫描轴向窗口，`local_pair_rule=length_ratio` 与 `local_length_ratio` 控制路径长度比。配置解析位于原 runtime 模块，其余实现均在已有 trajectory_audit 子包；不新增代码文件。旧九项默认规则保留。
 
 统计 01 长度约束补充已完成：结果在同一研究根 `requests/request_0002`，通过 `FINDINGS.md`、`analysis/local_overlap_summary.csv` 和 `completion_audit.json` 追溯。`reuse_request` 只引用经过规则、实现和产物核验的完成文件；内存修复使用精确区间去重，不改变匹配账本。
+
+
+## 训练地图尺度的配置贯通
+
+`baseline-study preview` 是只读入口；参数仍由 `runtime/configuration.py` 统一解析。`experiments/baseline_training.py` 负责 `maze_scales` 的环境名、计划键、命令、数据来源和 checkpoint 身份；`runtime/groups.py` 按科学配置分组，`experiments/baseline_stitch_training_audit.py` 使用相同任务身份核验预检和完成结果。`baseline_trainer.py` 本身已经按传入环境名加载环境，无须另建 Medium/Large 训练器。
+
+旧 Giant 任务不新增尺度后缀，既有组编号和模型身份保持不变。非 Giant 任务的 `body` 仍是真实身体，`data_key` 区分地图，报告显示完整环境名。历史版本一模板及 Giant 专用图评估保留明确的历史输入约束，不作为新版通用训练的默认数据来源。相关无训练测试在 `tests/runtime/test_experiment_groups.py`；配置示例见 configs/README.md。
+
+训练配方与地图现已独立：`configs/recipes/stitch_baselines.json` 保存可共享的审定配方快照；`baseline_training.recipe_source` 读取独立配方或旧运行兼容来源，`runtime/training.py` 从配方命令绑定本轮目标环境。新配方不依赖已完成的 Giant 运行；`maze_scales` 必须显式选择，三个尺度并列。历史 `training_parent` 路径保留以核验旧模型。

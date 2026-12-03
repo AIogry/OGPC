@@ -13,7 +13,7 @@ COMMON_DEFAULTS = dict(schema_version=2, mode='resume', cpu_workers=1,
                        cpu_cores_per_worker=2, cpu_core_offset=8,
                        physical_gpus=[],
                        groups_root='impls/exp/baseline/experiment_groups')
-TRAIN_DEFAULTS = dict(training_only=True, training_overrides={}, agent_overrides={},
+TRAIN_DEFAULTS = dict(training_only=True, training_parent=None, recipe_plan=None, maze_scales=['giant'], allow_recipe_transfer=False, training_overrides={}, agent_overrides={},
                      gpu_cores_per_worker=4,processes_per_gpu=1,
                      import_parent_seeds=[0], preflight_steps=2000, preflight_split_step=1000,
                      preflight_cases=[], stop_after_step=None, training_search_roots=[],
@@ -62,8 +62,6 @@ def resolve(config, *, base=None):
         raise ValueError(f'Unsupported version-two study_kind: {kind}')
     defaults = {**COMMON_DEFAULTS, **(TRAIN_DEFAULTS if training else GRAPH_DEFAULTS)}
     required = {'study_kind', 'run_root', 'design', 'bodies', 'methods', 'seeds', 'raw_directory'}
-    if training:
-        required.add('training_parent')
     unknown = set(config) - set(defaults) - required
     missing = required - set(config)
     if unknown or missing:
@@ -84,6 +82,11 @@ def resolve(config, *, base=None):
     for index in cfg['physical_gpus']:
         integer(index, 'physical GPU')
     if training:
+        if bool(cfg['training_parent'])==bool(cfg['recipe_plan']):raise ValueError('Select exactly one recipe_plan or historical training_parent')
+        if cfg['recipe_plan'] and 'maze_scales' not in config:raise ValueError('A shared recipe requires an explicit maze_scales selection')
+        if cfg['recipe_plan'] and cfg['allow_recipe_transfer']:raise ValueError('Shared recipes are independent of maze scale; no transfer flag is needed')
+        unique_list(cfg['maze_scales'],'maze_scales',('medium','large','giant'))
+        if type(cfg['allow_recipe_transfer']) is not bool:raise ValueError('allow_recipe_transfer must be boolean')
         for key in ('gpu_cores_per_worker','processes_per_gpu'):
             integer(cfg[key],key,1)
         if cfg['purpose'] not in ('formal','preflight'):
@@ -125,10 +128,12 @@ def resolve(config, *, base=None):
             raise ValueError('preflight_cases must be a list of body/method/seed records')
         cases=set()
         for case in cfg['preflight_cases']:
-            if set(case) != {'body', 'method', 'seed'} or case['body'] not in cfg['bodies'] or case['method'] not in cfg['methods']:
+            if set(case) not in ({'body','method','seed'},{'body','method','seed','maze_scale'}) or case['body'] not in cfg['bodies'] or case['method'] not in cfg['methods']:
                 raise ValueError(f'Preflight case is outside the requested methods and bodies: {case}')
             integer(case['seed'], 'preflight seed')
-            identity=(case['body'],case['method'],case['seed'])
+            maze=case.get('maze_scale','giant')
+            if maze not in cfg['maze_scales']:raise ValueError('Preflight maze is outside the requested matrix')
+            identity=(case['body'],maze,case['method'],case['seed'])
             if identity in cases:
                 raise ValueError('Preflight cases must be unique')
             cases.add(identity)
@@ -181,7 +186,7 @@ def resolve(config, *, base=None):
             raise ValueError('primary_comparison must identify two distinct registered conditions')
     base = Path(base or ogpc_root())
     for key in ('run_root', 'groups_root', 'design', 'raw_directory', 'training_parent', 'reference_root',
-                'validation_receipt'):
+                'validation_receipt','recipe_plan'):
         if cfg.get(key) is not None:
             if not isinstance(cfg[key],str) or not cfg[key]:
                 raise ValueError(f'{key} must be a nonempty path')

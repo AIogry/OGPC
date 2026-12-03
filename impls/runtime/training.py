@@ -8,7 +8,8 @@ PYTHON = sys.executable
 
 def teacher_invocation(ref, cfg, out):
     """Reuse the frozen training flags, with code loaded only from this checkout."""
-    original = read(Path(ref['artifacts']).parent / 'run.json')
+    original = (dict(command=ref['recipe_command'],runtime_environment=ref['recipe_environment'])
+                if ref.get('kind')=='recipe_snapshot' else read(Path(ref['artifacts']).parent/'run.json'))
     source = local_teacher_source(ref)
     _, unbuffered, entry, *flags = original['command']
     if unbuffered != '-u' or Path(entry) != Path(ref['source']) / 'impls/main.py':

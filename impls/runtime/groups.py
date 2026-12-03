@@ -56,6 +56,8 @@ def submission(root):
 def register(directory, scientific, seeds, *, request):
     digest = config_identity(scientific)
     label = f"{scientific['body']}_{scientific['method']}_{digest}"
+    if scientific.get('maze_scale') in ('medium','large'):
+        label=f"{scientific['body']}_{scientific['maze_scale']}_{scientific['method']}_{digest}"
     root = Path(directory) / label
     with locked(root / 'group.lock'):
         config = root / 'config.json'

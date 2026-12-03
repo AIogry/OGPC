@@ -59,3 +59,17 @@
 本补充最终完成 264/264 个组合，六份数据逐账本复算通过，另从原始 XY 重新求和核验全部路径长度分母。0.5 米容差下，训练库的 1/2/3/4 米主覆盖率为 Point 20.87/32.74/29.40/23.71%，Ant 32.16/55.16/55.35/48.33%，Humanoid 40.26/66.44/69.56/65.33%。1 米候选范围内的覆盖率分别为 99.77%、99.36%、97.78%；旧严格直线低值不能当成一般相似片段稀少的证据。严格 0.1 米容差的 4 米 Point 为零，验证库长窗口覆盖明显较低，采样敏感性小样本缺少阳性，均在报告中保留。
 
 [最终报告](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/FINDINGS.md) · [264 格主表](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/analysis/local_overlap_summary.csv) · [完成验收](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0002/completion_audit.json)。33 项相关测试通过，未新增维护代码文件。旧联合 goal 保持暂停。
+
+
+## 训练环境尺度补漏（2026-12-03，仅代码与静态验收）
+
+用户要求先修复 Giant 写死问题，并明确禁止启动实验。新版训练支持顶层 `maze_scales=['medium','large']`，通过同一 `baseline-study` 入口生成目标环境、数据路径、任务、共享 seed 实验组和恢复/审计身份。只读 `preview` 不登记、不启动；原生训练器仍复用 `baseline_trainer.py`。跨尺度配方继承需显式 `allow_recipe_transfer`，实际目标数据和模型环境分别核验，不能把 Giant 权重当成 Medium/Large。
+
+静态示例核验了 30 个组合、90 条命令以及 12 份真实输入；这些 seed 仅是接口检查，不是实际训练安排。6 个已登记 Giant 组编号、12 个已有百万步模型的完成回执与元数据保持一致。20 项相关软件测试通过，包含临时合成数据上的跨尺度隔离、分批 seed 归组和错误地图恢复拒绝。证据在原整改根 `maze_scope_audit/`。没有启动任何训练或评估实验，也未进行新的真实 GPU 预检；下一轮的配方、seed 和真实预检需要按正式计划执行。
+
+
+用户进一步明确：下一轮是 GPU1 上的真实基线训练，Medium/Large/Giant 是并列任务，不能以 CPU 统计或静态预览代替。代码已继续去掉“必须依赖完成父运行”的条件：新配置用 `recipe_plan` 指向共享配方快照，按身体／算法保留原数值；目标尺度独立声明，不需要 Giant 权重或完成回执。旧 `training_parent` / `allow_recipe_transfer` 仅作兼容通道。
+
+独立路径在禁止读取训练运行目录、禁止启动进程的检查中生成了三尺度 45 组、135 条示例命令；六个已登记 Giant 组身份仍相同。21 项软件测试通过。示例 seed 仍不构成正式训练安排，本轮没有启动训练或评估；后续 GPU1 训练需按获准计划完成真实预检。新增的是共享配方配置，不是一次性训练脚本。
+
+2026-12-04 按用户要求发布上述训练入口与共享配方。发布前在 `ogpc`（Python 3.11.15）环境重跑 21 项相关软件测试，均通过，依赖版本与共享配方一致。不同路径和设备编号的只读迁移检查已通过；本轮未启动训练或评估。另一台机器应先同步本版本，再改路径、设备配置并执行当地真实预检。

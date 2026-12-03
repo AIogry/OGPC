@@ -1,4 +1,4 @@
-"""Prepare Giant-Stitch baselines and identify completed frozen training runs."""
+"""Prepare maze Stitch baselines and identify completed frozen training runs."""
 import csv
 import copy
 import fcntl
@@ -23,6 +23,7 @@ from impls.runtime.groups import registered_request as grouped_request
 
 REFERENCE = 'impls/exp/baseline/diagnostics_20261116_mechanism_repair/inventory.json'
 STITCH_TEMPLATE_PLAN = 'impls/exp/baseline/giant_stitch_baselines_seed0_20261123/training_plan.json'
+# These paths and hashes belong only to the frozen version-one Giant protocol.
 POINT_ARCHIVE = 'impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/teacher'
 RAW = '/data/qijunrong/06-RL/offline-rl/data/raw_ogbench'
 FINAL = 1_000_000
@@ -41,8 +42,79 @@ SCIENTIFIC_FLAGS = ('agent','seed','run_group','fixed_validation_batch','train_d
 STREAMS = ('train_dataset_seed', 'validation_dataset_seed', 'environment_seed', 'eval_seed')
 
 
+
+def domain_key(body, maze='giant'):
+    """Private plan/job key; keep historical Giant body keys unchanged."""
+    if body not in ('point','ant','humanoid') or maze not in ('medium','large','giant'):
+        raise ValueError(f'Unsupported training domain: {body}/{maze}')
+    return body if maze=='giant' else f'{body}:{maze}'
+
+
+def domain_parts(key):
+    parts=key.split(':');body=parts[0];maze=parts[1] if len(parts)==2 else 'giant'
+    if len(parts)>2:raise ValueError(f'Invalid training domain: {key}')
+    domain_key(body,maze)
+    return body,maze
+
+
+def dataset_name(key):
+    body,maze=domain_parts(key)
+    return f'{body}maze-{maze}-stitch-v0'
+
+
+def training_domains(cfg):
+    return [domain_key(body,maze) for body in cfg['bodies'] for maze in cfg.get('maze_scales',['giant'])]
+
+
+def task_domain(task):
+    """Physical task.body stays separate from its dataset-axis key."""
+    key=task.get('data_key',task['body']);body,maze=domain_parts(key)
+    if body!=task['body'] or task.get('dataset',dataset_name(key))!=dataset_name(key) or task.get('maze_scale',maze)!=maze:
+        raise ValueError('Task dataset identity is inconsistent')
+    return key
+
+
+def task_job(task):
+    return ('train',task_domain(task),task['method'],str(task['seed']))
+
+
+def task_name(task):
+    return '__'.join(task_job(task))
+
+
+def template_dataset(body,template):
+    expected=dataset_name(body)
+    if template.get('target_dataset',expected)!=expected:raise ValueError('Template target differs from the requested dataset')
+    return expected
+
+def recipe_flags(template):
+    return copy.deepcopy(template['recipe_flags']) if template.get('kind')=='recipe_snapshot' else read(Path(template['artifacts'])/'flags.json')
+
+
+def recipe_runtime(template):
+    return template['recipe_runtime'] if template.get('kind')=='recipe_snapshot' else read(Path(template['artifacts'])/'reproducibility.json')
+
+
+def recipe_digest(template):
+    fields=('source','source_signature','env','recipe_flags','recipe_command','recipe_environment','recipe_runtime')
+    return hashlib.sha256(json.dumps({k:template[k] for k in fields},sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def recipe_source(cfg):
+    """A shared recipe is input configuration, not a completed training run."""
+    if cfg.get('recipe_plan'):
+        path=Path(cfg['recipe_plan']);source=read(path)
+        if source.get('kind')!='baseline_recipe_snapshot' or source.get('schema_version')!=1:raise ValueError('Unsupported recipe plan')
+        for template in source['templates'].values():
+            if template.get('kind')!='recipe_snapshot' or recipe_digest(template)!=template['recipe_sha256']:raise ValueError('Recipe snapshot changed; use explicit overrides or review a new snapshot')
+        return path,source,[]
+    parent=Path(cfg['training_parent']);path=parent/'training_plan.json'
+    if sha(path)!=read(parent/'analysis/completion_audit.json')['training_plan_sha256']:raise ValueError('Parent training recipe is not the audited recipe')
+    return path,read(path),read(parent/'stitch_inventory.json')['selected']
+
+
 def effective_flags(template, seed):
-    original = read(Path(template['artifacts'])/'flags.json')
+    original = recipe_flags(template)
     effective = copy.deepcopy(original)
     effective.update(template.get('training_overrides', {}))
     overrides = template.get('agent_overrides', {})
@@ -72,13 +144,11 @@ def effective_flags(template, seed):
 
 
 def dataset_identity(raw, body):
-    dataset = f'{body}maze-giant-stitch-v0'
+    dataset = dataset_name(body)
     parts = {}
     for subset,suffix in [('train',''),('validation','-val')]:
         path = raw/(dataset+suffix+'.npz')
         digest = sha(path)
-        if subset == 'train' and digest != TRAIN_HASH[body]:
-            raise ValueError(f'Training data differ from registered source: {path}')
         with ZipFile(path) as z:
             shapes = {}
             for field in ('observations','actions'):
@@ -95,6 +165,14 @@ def dataset_identity(raw, body):
     return parts
 
 
+def historical_giant_dataset_identity(raw,body):
+    """Version-one / frozen Giant graph input contract; not a training default."""
+    if body not in TRAIN_HASH:raise ValueError('Historical Giant input requires a physical body name')
+    data=dataset_identity(raw,body)
+    if data['train']['sha256']!=TRAIN_HASH[body]:raise ValueError('Historical Giant input changed')
+    return data
+
+
 def _short_run_flags(original, seed, steps):
     overrides = dict(train_steps=steps, eval_interval=steps+1, eval_tasks=1, eval_episodes=1,
                      save_steps=[str(steps)], save_interval=steps,
@@ -106,10 +184,10 @@ def _short_run_flags(original, seed, steps):
 
 def _verify_flags(body, method, seed, template, data, artifacts, steps, preflight):
     flags = read(artifacts/'flags.json')
-    original = read(Path(template['artifacts'])/'flags.json')
+    original = recipe_flags(template)
     effective = effective_flags(template, seed)
     expected = {k:effective[k] for k in SCIENTIFIC_FLAGS}
-    expected.update(seed=seed, env_name=f'{body}maze-giant-stitch-v0')
+    expected.update(seed=seed, env_name=template_dataset(body,template))
     if preflight:
         expected.update(_short_run_flags(original, seed, steps))
     differences = {key: (flags[key], value) for key, value in expected.items() if flags[key] != value}
@@ -122,7 +200,7 @@ def _verify_flags(body, method, seed, template, data, artifacts, steps, prefligh
 
 def _metadata(body, seed, template):
     flags = effective_flags(template, seed)
-    identity = dict(config=flags['agent'], environment=f'{body}maze-giant-stitch-v0', seed=seed)
+    identity = dict(config=flags['agent'], environment=template_dataset(body,template), seed=seed)
     config_hash = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     return dict(schema_version=1, **identity, configuration_signature=config_hash,
                 git_commit=flags['experiment_git_commit'], code_signature=template['source_signature'])
@@ -203,7 +281,7 @@ def record_for(body, method, template, data, artifacts, *, seed=0, steps=FINAL, 
     if (sizes['train_rows'],sizes['train_valid_transitions'],sizes['validation_rows'],rt['jax_backend'])!=(
             data['train']['rows'],data['train']['transitions'],data['validation']['rows'],'gpu'):
         raise ValueError('Actual framework dataset or JAX backend differs')
-    if rt['package_versions'] != read(Path(template['artifacts'])/'reproducibility.json')['package_versions']:
+    if rt['package_versions'] != recipe_runtime(template)['package_versions']:
         raise ValueError('Training package versions differ')
     if gpu is not None and rt['cuda_visible_devices'] != str(gpu):
         raise ValueError('Actual training device differs from requested GPU')
@@ -234,7 +312,7 @@ def record_for(body, method, template, data, artifacts, *, seed=0, steps=FINAL, 
                 task_final={k:float(v) for k,v in final.items() if k.startswith('evaluation/task')},
                 final_success=float(final['evaluation/overall_success']) if final else None)
     if seed:
-        result.update(body=body, random_streams=stream_values, completion=str(artifacts/'completion.json'),
+        result.update(body=domain_parts(body)[0], random_streams=stream_values, completion=str(artifacts/'completion.json'),
                       completion_sha256=sha(artifacts/'completion.json'),
                       restore_step=flags['restore_epoch'], restore_path=flags['restore_path'])
     return result
@@ -352,11 +430,13 @@ def discover_stitch_checkpoints(search_roots, datasets, methods, bodies, seeds):
     no matching flags are recorded separately in the scan's ``missing_slots``.
     """
     methods, seeds = set(methods), set(seeds)
-    stitch_envs = {f'{body}maze-giant-stitch-v0': body for body in bodies}
+    bodies=tuple(bodies)
+    stitch_envs = {dataset_name(body): body for body in bodies}
     navigate_envs = {env.replace('-stitch-', '-navigate-') for env in stitch_envs}
     requested = {f'{method}__{env}__s{seed}' for env in stitch_envs for method in methods for seed in seeds}
-    receipt = dict(roots=[], flags_scanned=0, flags_errors=[], stitch_flags_by_seed={},
-                   giant_navigate_flags_by_seed={}, candidates=[])
+    navigate_counts='giant_navigate_flags_by_seed' if all(domain_parts(b)[1]=='giant' for b in bodies) else 'navigate_flags_by_seed'
+    receipt = dict(roots=[], flags_scanned=0, flags_errors=[], stitch_flags_by_seed={},candidates=[])
+    receipt[navigate_counts]={}
     seen, file_hashes, records, rejections = set(), {}, {}, {}
     missing = []
     candidates = {key: [] for key in sorted(requested)}
@@ -386,7 +466,7 @@ def discover_stitch_checkpoints(search_roots, datasets, methods, bodies, seeds):
                 receipt['flags_errors'].append(dict(path=str(path), error='Invalid environment, method or seed'))
                 continue
             if env in stitch_envs or env in navigate_envs:
-                counts = receipt['stitch_flags_by_seed' if env in stitch_envs else 'giant_navigate_flags_by_seed']
+                counts = receipt['stitch_flags_by_seed' if env in stitch_envs else navigate_counts]
                 counts[str(seed)] = counts.get(str(seed), 0)+1
             key = f'{method}__{env}__s{seed}'
             if key not in candidates:
@@ -427,6 +507,16 @@ def discover_stitch_checkpoints(search_roots, datasets, methods, bodies, seeds):
 
 
 def _verify_template(body, method, template):
+    if template.get('kind')=='recipe_snapshot':
+        flags=recipe_flags(template)
+        if recipe_digest(template)!=template['recipe_sha256'] or flags['agent']['agent_name']!=method or not template['env'].startswith(domain_parts(body)[0]+'maze-'):
+            raise ValueError('Shared recipe identity mismatch')
+        if flags['restore_path'] is not None or flags['restore_epoch'] is not None:raise ValueError('A shared recipe cannot carry checkpoint initialization')
+        if flags['env_name']!=template['env'] or flags['experiment_code_signature']!=template['source_signature']:raise ValueError('Recipe source identity mismatch')
+        if any(arg.startswith(('--restore_path=','--restore_epoch=')) for arg in template['recipe_command']):raise ValueError('Checkpoint restoration belongs to a target run, not a shared recipe')
+        if '--env_name='+template['env'] not in template['recipe_command']:raise ValueError('Recipe command and flags disagree')
+        local_teacher_source(template)
+        return flags
     artifacts = Path(template['artifacts'])
     paths = {artifacts.parent/'run.json': template['template_run_sha256'],
              artifacts/'flags.json': template['flags_sha256'],
@@ -436,8 +526,10 @@ def _verify_template(body, method, template):
     flags = read(artifacts/'flags.json')
     if (flags['env_name'], flags['agent']['agent_name'], flags['seed'], flags['train_steps'],
         flags['experiment_code_signature'], flags['restore_path'], flags['restore_epoch']) != (
-            f'{body}maze-giant-navigate-v0', method, 0, FINAL, template['source_signature'], None, None):
+            template['env'], method, template.get('seed',0), template.get('updates',FINAL), template['source_signature'], None, None):
         raise ValueError(f'Unexpected training template identity: {artifacts}')
+    if not flags['env_name'].startswith(domain_parts(body)[0]+'maze-'):
+        raise ValueError('Recipe belongs to another body')
     return flags
 
 
@@ -489,7 +581,7 @@ def prepare(root, bodies, methods, raw_directory=RAW, *, seeds=(0,), source_plan
         return _prepare_from_frozen(root, bodies, methods, raw_directory, seeds, source_plan)
     src=baseline_artifact(REFERENCE)
     records=read(src)['selected']
-    data={body:dataset_identity(Path(raw_directory).resolve(),body) for body in bodies}
+    data={body:historical_giant_dataset_identity(Path(raw_directory).resolve(),body) for body in bodies}
     templates={}
     for body in bodies:
         for method in methods:
@@ -583,18 +675,17 @@ def _inputs(root, body, method, seed, preflight_steps):
 
 
 def _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, resume):
-    dataset = f'{body}maze-giant-stitch-v0'
+    dataset = template_dataset(body,template)
     command, cwd, env = teacher_invocation(template, {'dataset': dataset}, out)
     replacements = {'dataset_dir': str(Path(data['train']['path']).parent)}
-    if seed:
-        replacements['seed'] = seed
+    replacements['seed'] = seed
     replacements.update(template.get('training_overrides', {}))
     for key, value in template.get('agent_overrides', {}).items():
         replacements['agent.'+key] = value
     if 'save_steps' in replacements:
         replacements['save_steps'] = ','.join(map(str, replacements['save_steps']))
     if preflight_steps is not None:
-        original = read(Path(template['artifacts'])/'flags.json')
+        original = recipe_flags(template)
         replacements.update(_short_run_flags(original, seed, preflight_steps))
         replacements['save_steps'] = ','.join(replacements['save_steps'])
     if resume is not None:
@@ -639,7 +730,7 @@ def run(root, body, method, seed=0, *, gpu='0', gpu_index=None, preflight_steps=
     steps = preflight_steps if preflight else FINAL
     base = training_output(root, body, method, seed, preflight=preflight, preflight_name=preflight_name)
     resume = _explicit_restore(restore, body, method, seed, template, data, preflight_steps)
-    dataset = f'{body}maze-giant-stitch-v0'
+    dataset = dataset_name(body)
     base.mkdir(parents=True,exist_ok=True)
     with (base/'training.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
@@ -678,7 +769,7 @@ def run(root, body, method, seed=0, *, gpu='0', gpu_index=None, preflight_steps=
         out = base/f'attempt_{attempt_number:03d}'
         command, cwd, env = _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, resume)
         out.mkdir()
-        write(out/'invocation.json', dict(started=stamp(), method=method, body=body, seed=seed, dataset=dataset,
+        write(out/'invocation.json', dict(started=stamp(), method=method, body=domain_parts(body)[0], seed=seed, dataset=dataset,
               steps=steps, preflight=preflight, template_run_sha256=template['template_run_sha256'],
               source_signature=template['source_signature'], command=command, cwd=str(cwd), environment=env,
               dataset_sha256={key: part['sha256'] for key, part in data.items()}, physical_gpu=gpu_index,
@@ -703,27 +794,21 @@ def run(root, body, method, seed=0, *, gpu='0', gpu_index=None, preflight_steps=
         return read(result)
 
 
-def register_grouped(root, config):
-    """Create an immutable submission referencing reusable, seed-independent groups."""
-    from impls.runtime.configuration import resolve
-    from impls.runtime import groups
-
-    cfg = resolve(config)
-    root = Path(root).resolve()
-    groups.ensure_campaign_root(root)
-    cfg['run_root'] = str(root)
-    parent = Path(cfg['training_parent'])
-    parent_plan = parent/'training_plan.json'
-    if sha(parent_plan) != read(parent/'analysis/completion_audit.json')['training_plan_sha256']:
-        raise ValueError('Parent training recipe is not the audited recipe')
-    source = read(parent_plan)
+def grouped_templates(cfg,source):
+    domains=training_domains(cfg)
     # Validate overrides before reading large data files.
     templates = {}
-    for body in cfg['bodies']:
+    for body in domains:
         for method in cfg['methods']:
             key = f'{body}/{method}'
-            template = dict(source['templates'][key], maintained_trainer=True,
-                            training_overrides=cfg['training_overrides'], agent_overrides=cfg['agent_overrides'])
+            candidates=[k for k in source['templates'] if k.rsplit('/',1)[-1]==method and domain_parts(k.rsplit('/',1)[0])[0]==domain_parts(body)[0]]
+            source_key=key if key in source['templates'] else (candidates[0] if len(candidates)==1 else None)
+            if source_key is None:raise ValueError(f'Missing or ambiguous recipe for {key}; select an audited parent with one explicit source per body/method')
+            if source_key!=key and source.get('kind')!='baseline_recipe_snapshot' and not cfg['allow_recipe_transfer']:
+                raise ValueError(f'No matching audited recipe for {key}; explicitly select a recipe transfer before registration')
+            template = dict(source['templates'][source_key], maintained_trainer=True,
+                            training_overrides={**source['templates'][source_key].get('training_overrides',{}),**cfg['training_overrides']},
+                            agent_overrides={**source['templates'][source_key].get('agent_overrides',{}),**cfg['agent_overrides']})
             _verify_template(body, method, template)
             flags = effective_flags(template, 0)
             if any(type(flags[k]) is not int or flags[k] < 1 for k in
@@ -733,19 +818,81 @@ def register_grouped(root, config):
                 raise ValueError(f'Checkpoint schedule is outside the effective update budget: {key}')
             if cfg['stop_after_step'] is not None and cfg['stop_after_step'] > flags['train_steps']:
                 raise ValueError('stop_after_step exceeds train_steps')
+            template['target_dataset']=dataset_name(body)
+            template['recipe_key']=source_key
             templates[key] = template
-    data = {body: dataset_identity(Path(cfg['raw_directory']), body) for body in cfg['bodies']}
-    for body in cfg['bodies']:
-        for split in data[body]:
-            if any(data[body][split][k] != source['dataset_identity'][body][split][k]
-                   for k in ('sha256','bytes','rows','observations','actions')):
-                raise ValueError('Training data content differs from the frozen parent recipe')
-    parent_records = read(parent/'stitch_inventory.json')['selected']
+    return templates
+
+
+def training_scientific(domain,method,template,data):
+    flags=effective_flags(template,0)
+    scientific=dict(kind='baseline_training',body=domain_parts(domain)[0],method=method,
+        dataset=dataset_name(domain),
+        data={split:{k:v for k,v in part.items() if k!='path'} for split,part in data.items()},
+        training={k:flags[k] for k in SCIENTIFIC_FLAGS if k!='seed'},
+        source_signature=template['source_signature'],
+        numeric_packages=recipe_runtime(template)['package_versions'])
+    if domain_parts(domain)[1]!='giant':scientific['maze_scale']=domain_parts(domain)[1]
+    return scientific
+
+
+def preview_training(config):
+    """Read-only rendering of the exact dataset/recipe/seed commands; never launches."""
+    from impls.runtime.configuration import resolve
+    cfg=resolve(config)
+    if cfg['study_kind']!='stitch_baselines':raise ValueError('Training preview requires stitch_baselines')
+    path,source,_=recipe_source(cfg)
+    templates=grouped_templates(cfg,source);tasks=[]
+    for key,template in templates.items():
+        domain,method=key.split('/');body,maze=domain_parts(domain);env=dataset_name(domain)
+        data={split:dict(path=str(Path(cfg['raw_directory'])/(env+suffix+'.npz'))) for split,suffix in (('train',''),('validation','-val'))}
+        for seed in cfg['seeds']:
+            command,cwd,environment=_command(domain,seed,template,data,Path(cfg['run_root'])/'preview'/env/method/f'seed_{seed:03d}',str(cfg['physical_gpus'][0]),cfg['physical_gpus'][0],None,None)
+            tasks.append(dict(body=body,maze_scale=maze,method=method,seed=seed,dataset=env,data_key=domain,
+                job_name=task_name(dict(body=body,data_key=domain,method=method,seed=seed)),
+                input_files={k:dict(**v,exists=Path(v['path']).is_file()) for k,v in data.items()},
+                recipe_key=template['recipe_key'],recipe_environment=template['env'],command=command,cwd=str(cwd),
+                target_metadata=_metadata(domain,seed,template),
+                environment={k:environment[k] for k in ('CUDA_VISIBLE_DEVICES','MUJOCO_EGL_DEVICE_ID','JAX_PLATFORMS','OGBENCH_DATASET_DIR','PYTHONPATH')},device=dict(physical_gpu=cfg['physical_gpus'][0],processes_per_gpu=cfg['processes_per_gpu'])))
+    return dict(status='preview_only',launched=False,registered=False,requires_real_preflight=True,groups=len(templates),tasks=tasks)
+
+
+def register_grouped(root, config):
+    """Create an immutable submission referencing reusable, seed-independent groups."""
+    from impls.runtime.configuration import resolve
+    from impls.runtime import groups
+
+    cfg = resolve(config)
+    root = Path(root).resolve()
+    groups.ensure_campaign_root(root)
+    cfg['run_root'] = str(root)
+    parent_plan,source,parent_records=recipe_source(cfg)
+    parent=parent_plan.parent
+    domains=training_domains(cfg)
+    templates=grouped_templates(cfg,source)
+    data = {body: dataset_identity(Path(cfg['raw_directory']), body) for body in domains}
+    for key,template in templates.items():
+        target=key.rsplit('/',1)[0];origin=template['recipe_key'].rsplit('/',1)[0]
+        if source.get('kind')=='baseline_recipe_snapshot':
+            expected=source['input_schema'][domain_parts(target)[0]]
+            if any(part[field][1:]!=expected[field] for part in data[target].values() for field in ('observations','actions')):raise ValueError(f'Recipe dimensions differ for {key}')
+        else:
+            if origin not in source['dataset_identity']:raise ValueError(f'Missing recipe input identity: {origin}')
+            for split,part in data[target].items():
+                if any(part[field][1:]!=source['dataset_identity'][origin][split][field][1:] for field in ('observations','actions')):raise ValueError(f'Recipe dimensions differ for {key}/{split}')
+    if source.get('kind')!='baseline_recipe_snapshot':
+        for body in domains:
+            if body not in source['dataset_identity']:
+                if not cfg['allow_recipe_transfer']:raise ValueError(f'Missing parent data identity for {body}')
+                continue
+            for split in data[body]:
+                if any(data[body][split][k]!=source['dataset_identity'][body][split][k] for k in ('sha256','bytes','rows','observations','actions')) and not cfg['allow_recipe_transfer']:
+                    raise ValueError('Training data content differs from the frozen parent recipe')
     discovered = {}
     discovery = None
     if cfg['training_search_roots']:
         discovered,rejected,scan = discover_stitch_checkpoints(cfg['training_search_roots'],data,
-                                                              cfg['methods'],cfg['bodies'],cfg['seeds'])
+                                                              cfg['methods'],domains,cfg['seeds'])
         if any('Conflicting verified checkpoints' in reason for reasons in rejected.values() for reason in reasons):
             raise ValueError(f'Conflicting completed checkpoints require an explicit source choice: {rejected}')
         discovery = dict(scan=scan,rejected=rejected,selected=discovered)
@@ -758,12 +905,8 @@ def register_grouped(root, config):
         for key, template in templates.items():
             body, method = key.split('/')
             flags = effective_flags(template, 0)
-            shared_flags = {k:flags[k] for k in SCIENTIFIC_FLAGS if k != 'seed'}
-            scientific = dict(kind='baseline_training', body=body, method=method,
-                              dataset=f'{body}maze-giant-stitch-v0',
-                              data={split:{k:v for k,v in part.items() if k != 'path'} for split,part in data[body].items()},
-                              training=shared_flags, source_signature=template['source_signature'],
-                              numeric_packages=read(Path(template['artifacts'])/'reproducibility.json')['package_versions'])
+            scientific=training_scientific(body,method,template,data[body])
+            shared_flags=scientific['training']
             group = groups.register(cfg['groups_root'], scientific, cfg['seeds'], request=str(request))
             plan['groups'][key] = group
             # Existing seed-0 weights join the group only when their whole recipe matches.
@@ -774,7 +917,7 @@ def register_grouped(root, config):
                 actual = read(Path(record['artifacts'])/'flags.json')
                 if any(actual[k] != v for k,v in shared_flags.items()):
                     continue
-                checked = record_for(body,method,source['templates'][key],data[body],record['artifacts'],
+                checked = record_for(body,method,dict(template,maintained_trainer=False),data[body],record['artifacts'],
                                      seed=record['seed'],steps=flags['train_steps'])
                 _verify_full_state(Path(checked['checkpoint']),read(Path(checked['artifacts'])/f"checkpoint_{checked['updates']}.json"),method)
                 groups.register(cfg['groups_root'],scientific,[record['seed']],request=str(request))
@@ -788,8 +931,10 @@ def register_grouped(root, config):
                         write(folder/'reference.json',dict(parent=str(parent),original_artifacts=record['artifacts'],
                               checkpoint_sha256=record['checkpoint_sha256']))
             for seed in cfg['seeds']:
-                tasks.append(dict(body=body,method=method,seed=seed,updates=flags['train_steps'],group=group,
-                                  model_id=f'{method}__{body}maze-giant-stitch-v0__s{seed}'))
+                task=dict(body=domain_parts(body)[0],method=method,seed=seed,updates=flags['train_steps'],group=group,
+                          model_id=f'{method}__{dataset_name(body)}__s{seed}')
+                if domain_parts(body)[1]!='giant':task.update(data_key=body,dataset=dataset_name(body),maze_scale=domain_parts(body)[1])
+                tasks.append(task)
             groups.summarize(group['path'])
         write(request/'config.json',cfg)
         write(request/'training_plan.json',plan)
@@ -810,7 +955,7 @@ def run_grouped(root, body, method, seed, *, allow_launch=True):
 
     root,cfg = grouped_request(root)
     plan = read(root/'training_plan.json')
-    task, = [t for t in read(root/'tasks.json')['tasks'] if (t['body'],t['method'],t['seed'])==(body,method,seed)]
+    task, = [t for t in read(root/'tasks.json')['tasks'] if (task_domain(t),t['method'],t['seed'])==(body,method,seed)]
     group = task['group']
     groups.verify(group)
     template,data = plan['templates'][f'{body}/{method}'],plan['dataset_identity'][body]
@@ -822,7 +967,7 @@ def run_grouped(root, body, method, seed, *, allow_launch=True):
             try:
                 prior = groups.verify_result(result_path)
                 if (prior.get('env'),prior.get('method'),prior.get('seed'),prior.get('updates')) != (
-                        f'{body}maze-giant-stitch-v0',method,seed,target):
+                        dataset_name(body),method,seed,target):
                     raise ValueError('Completed result belongs to a different seed or recipe')
                 provenance_template = dict(template,maintained_trainer=False) if prior.get('origin_kind')=='imported_parent' else template
                 record_for(body,method,provenance_template,data,Path(prior['checkpoint']).parent,seed=seed,steps=target)
@@ -888,8 +1033,8 @@ def run_grouped(root, body, method, seed, *, allow_launch=True):
         command,cwd,env = _command(body,seed,template,data,out,gpu,physical,None,resume)
         if cfg['stop_after_step'] is not None:
             command.append(f"--stop_after_step={cfg['stop_after_step']}")
-        write(out/'invocation.json',dict(started=stamp(),request=str(root),purpose=cfg['purpose'],generation=generation,group=group,method=method,body=body,
-              seed=seed,dataset=f'{body}maze-giant-stitch-v0',steps=target,preflight=False,
+        write(out/'invocation.json',dict(started=stamp(),request=str(root),purpose=cfg['purpose'],generation=generation,group=group,method=method,body=domain_parts(body)[0],
+              seed=seed,dataset=dataset_name(body),steps=target,preflight=False,
               command=command,cwd=str(cwd),environment=env,source_signature=template['source_signature'],
               dataset_sha256={name:part['sha256'] for name,part in data.items()},physical_gpu=physical,
               resume=resume,rejected_resume_checkpoints=rejected))
@@ -900,8 +1045,8 @@ def run_grouped(root, body, method, seed, *, allow_launch=True):
         with (out/'stdout.log').open('w') as log:
             process = subprocess.Popen(command,cwd=cwd,env={**os.environ,**env},stdout=log,stderr=subprocess.STDOUT,
                                        pass_fds=tuple(fds))
-            write(out/'worker.json',dict(pid=process.pid,gpu=gpu,physical_gpu=physical,method=method,body=body,
-                                        seed=seed,dataset=f'{body}maze-giant-stitch-v0',started=stamp()))
+            write(out/'worker.json',dict(pid=process.pid,gpu=gpu,physical_gpu=physical,method=method,body=domain_parts(body)[0],
+                                        seed=seed,dataset=dataset_name(body),started=stamp()))
             code = process.wait()
         write(out/'exit.json',dict(exit_code=code,finished=stamp()))
         if code:
@@ -939,7 +1084,7 @@ def _publish_task(root, task, result):
     sidecar = folder/f"checkpoint_{result['updates']}.json"
     files[str(sidecar)] = sha(sidecar)
     receipt = dict(task=task,result=result,files=files)
-    name = '__'.join(('train',task['body'],task['method'],str(task['seed'])))
+    name = task_name(task)
     write(Path(root)/'task_results'/(name+'.json'),receipt)
     return result
 
@@ -952,7 +1097,7 @@ def grouped_report(root, *, update_status=False):
     rows = []
     for task in tasks:
         groups.verify(task['group'])
-        name = '__'.join(('train',task['body'],task['method'],str(task['seed'])))
+        name = task_name(task)
         file = root/'task_results'/(name+'.json')
         result = dict(status='pending',updates=None)
         if file.exists():
@@ -962,11 +1107,11 @@ def grouped_report(root, *, update_status=False):
             result = receipt['result']
             if result['status']=='completed':
                 plan = read(root/'training_plan.json')
-                template=plan['templates'][f"{task['body']}/{task['method']}"]
+                template=plan['templates'][f"{task_domain(task)}/{task['method']}"]
                 if result.get('origin_kind')=='imported_parent':
                     template=dict(template,maintained_trainer=False)
-                record_for(task['body'],task['method'],template,
-                           plan['dataset_identity'][task['body']],Path(result['checkpoint']).parent,
+                record_for(task_domain(task),task['method'],template,
+                           plan['dataset_identity'][task_domain(task)],Path(result['checkpoint']).parent,
                            seed=task['seed'],steps=task['updates'])
         else:
             status_file=Path(task['group']['path'])/f"seed_{task['seed']:03d}"/'status.json'
@@ -982,11 +1127,11 @@ def grouped_report(root, *, update_status=False):
     write(root/'analysis/training_status.json',summary)
     write(root/'stitch_inventory.json',dict(selected=completed))
     lines = ['# 基线训练结果','',f'已完成 {len(completed)}/{len(tasks)} 项训练。','',
-             '| 身体 | 方法 | Seed | 状态 | 已验证 / 目标更新数 | checkpoint |', '|---|---|---:|---|---:|---|']
+             '| 环境 | 方法 | Seed | 状态 | 已验证 / 目标更新数 | checkpoint |', '|---|---|---:|---|---:|---|']
     for row in rows:
         checkpoint = row.get('checkpoint')
         link = f'[权重]({checkpoint})' if checkpoint else ''
-        lines.append(f"| {row['body']} | {row['method']} | {row['seed']} | {row['status']} | {row.get('updates') or '—'} / {row['planned_updates']} | {link} |")
+        lines.append(f"| {row.get('env',dataset_name(task_domain(row)))} | {row['method']} | {row['seed']} | {row['status']} | {row.get('updates') or '—'} / {row['planned_updates']} | {link} |")
     (root/'FINDINGS.md').write_text('\n'.join(lines)+'\n')
     if update_status:
         state='paused' if rows and all(row['status']=='paused' for row in rows) else summary['status']
@@ -1004,7 +1149,7 @@ def execute_grouped(root):
     with locked(root/'dispatch.lock'):
         plan = read(root/'training_plan.json')
         for template in plan['templates'].values():
-            expected = read(Path(template['artifacts'])/'reproducibility.json')['package_versions']
+            expected = recipe_runtime(template)['package_versions']
             for package,version in expected.items():
                 if importlib.metadata.version(package) != version:
                     raise ValueError(f'Activate the registered training environment: {package} must be {version}')
@@ -1034,6 +1179,10 @@ def execute_grouped(root):
                 raise ValueError('Training implementation differs from the accepted preflight')
             if gate.get('physical_gpus') != cfg['physical_gpus'] or gate.get('processes_per_gpu') != cfg['processes_per_gpu']:
                 raise ValueError('Device allocation differs from the accepted preflight')
+            if gate.get('recipe_source_sha256') is not None and gate['recipe_source_sha256']!=plan['origin_sha256']:
+                raise ValueError('Recipe source differs from accepted preflight')
+            if not set(cfg.get('maze_scales',['giant']))<=set(gate.get('maze_scales',['giant'])):
+                raise ValueError('Preflight did not cover every requested maze scale')
             if not set(cfg['methods']) <= set(gate.get('methods',[])):
                 raise ValueError('Preflight did not cover every requested algorithm')
             for key,template in plan['templates'].items():
@@ -1051,7 +1200,7 @@ def execute_grouped(root):
             source = snapshot(root)
         tasks = read(root/'tasks.json')['tasks']
         for task in tasks:
-            receipt=root/'task_results'/('__'.join(('train',task['body'],task['method'],str(task['seed'])))+'.json')
+            receipt=root/'task_results'/(task_name(task)+'.json')
             valid=False
             if receipt.exists():
                 try:
@@ -1063,8 +1212,8 @@ def execute_grouped(root):
                 if receipt.exists():
                     rejected=root/'rejected_task_receipts';rejected.mkdir(exist_ok=True)
                     receipt.rename(rejected/(receipt.stem+f'_{len(list(rejected.iterdir())):03d}.json'))
-                run_grouped(root,task['body'],task['method'],task['seed'],allow_launch=False)
-        if all((root/'task_results'/('__'.join(('train',t['body'],t['method'],str(t['seed'])))+'.json')).exists() for t in tasks):
+                run_grouped(root,task_domain(task),task['method'],task['seed'],allow_launch=False)
+        if all((root/'task_results'/(task_name(t)+'.json')).exists() for t in tasks):
             summary=grouped_report(root,update_status=True)
             if summary['completed']==len(tasks):
                 return
@@ -1074,7 +1223,7 @@ def execute_grouped(root):
         runtime = dict(cfg,worker_command='baseline-study',gpu_stages=['train'],gpu_workers=len(slots),
                        gpu_slots=slots,cpu_workers=cfg['cpu_workers'])
         write(root/'device_admission.json',dict(devices=devices,slots=slots))
-        jobs = [Job(('train',row['body'],row['method'],str(row['seed']))) for row in tasks]
+        jobs = [Job(task_job(row)) for row in tasks]
         with ExitStack() as ownership:
             fds = {d['uuid']:ownership.enter_context(gpu_lock(d['uuid'],hold_inherited=True)) for d in devices}
             runtime['_device_lock_fds'] = fds

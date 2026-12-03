@@ -62,7 +62,7 @@ def graph_inventory(cfg):
             found[key]=candidate
     missing=sorted(expected-found.keys())
     if missing and cfg['training_search_roots']:
-        from impls.experiments.baseline_training import dataset_identity, discover_stitch_checkpoints
+        from impls.experiments.baseline_training import historical_giant_dataset_identity as dataset_identity, discover_stitch_checkpoints
         data={body:dataset_identity(Path(cfg['raw_directory']),body) for body in cfg['bodies']}
         discovered,rejections,_=discover_stitch_checkpoints(cfg['training_search_roots'],data,cfg['methods'],cfg['bodies'],cfg['seeds'])
         if any('Conflicting verified checkpoints' in reason for values in rejections.values() for reason in values):
@@ -88,7 +88,7 @@ def graph_inventory(cfg):
 def register_graph(root, configuration):
     from impls.runtime.configuration import resolve
     from impls.runtime import groups
-    from impls.experiments.baseline_training import dataset_identity
+    from impls.experiments.baseline_training import historical_giant_dataset_identity as dataset_identity
     from impls.experiments.graph_inputs import prepare_variant
     from impls.evaluation.giant_tasks import prepare_configured_bank
 
@@ -1334,7 +1334,7 @@ def cli(arguments=None):
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('prepare', 'preflight', 'prepare-data', 'execute',
+    parser.add_argument('action', choices=('preview', 'prepare', 'preflight', 'prepare-data', 'execute',
                                            'status', 'report', 'worker', 'verify'))
     parser.add_argument('--config', type=Path, default=REPO / 'configs/giant_stitch_exact_g4.json')
     parser.add_argument('--root', type=Path)
@@ -1345,6 +1345,14 @@ def cli(arguments=None):
     parser.add_argument('--stop-after-step', type=int)
     args = parser.parse_args(arguments)
     candidate = read(args.config)
+    if args.action=='preview':
+        from impls.experiments.baseline_training import preview_training
+        settings={**candidate}
+        if args.seeds is not None:settings['seeds']=args.seeds
+        if args.root is not None:settings['run_root']=str(args.root)
+        if args.phase is not None or args.mode is not None or args.stop_after_step is not None:raise ValueError('Preview only accepts config/root/seeds')
+        print(json.dumps(preview_training(settings),ensure_ascii=False,indent=2))
+        return
     if args.action in ('prepare','preflight') and candidate.get('schema_version') == 2:
         from impls.runtime.configuration import resolve
         from impls.experiments.baseline_training import grouped_main

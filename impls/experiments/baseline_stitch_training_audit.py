@@ -25,6 +25,8 @@ def run_training_preflight(config, campaign_root):
     from impls.runtime.groups import verify_result
 
     cfg = resolve(config)
+    recipe_path,registered_recipe,_=training.recipe_source(cfg)
+    recipe_sha256=sha(recipe_path)
     root = Path(campaign_root)/'preflight'
     root.mkdir(parents=True,exist_ok=True)
     probe = copy.deepcopy(cfg)
@@ -52,7 +54,7 @@ def run_training_preflight(config, campaign_root):
             valid = all(row['status']==expected for row in prior['results'])
             if valid:
                 for task in read(request/'tasks.json')['tasks']:
-                    result_path=request/'task_results'/('__'.join(('train',task['body'],task['method'],str(task['seed'])))+'.json')
+                    result_path=request/'task_results'/(training.task_name(task)+'.json')
                     saved=read(result_path)
                     if any(sha(p)!=h for p,h in saved['files'].items()):
                         raise ValueError(f'Preflight artifact changed in phase {name}')
@@ -66,7 +68,7 @@ def run_training_preflight(config, campaign_root):
     resume_root = Path(phases['resumed'])
     for row in resumed:
         wrong_seed = next((seed for seed in cfg['seeds'] if seed != row['seed']), row['seed']+1)
-        rejections.append(audit_cross_seed_rejection(resume_root,Path(row['checkpoint']),row['body'],row['method'],wrong_seed))
+        rejections.append(audit_cross_seed_rejection(resume_root,Path(row['checkpoint']),training.task_domain(row),row['method'],wrong_seed))
     initial_groups = read(Path(phases['initial'])/'training_plan.json')['groups']
     current_groups = read(resume_root/'training_plan.json')['groups']
     if initial_groups != current_groups:
@@ -93,7 +95,7 @@ def run_training_preflight(config, campaign_root):
         if subset:
             devices.append(audit_shared_gpu(samples,subset,physical_gpu=index,
                            processes=min(cfg['processes_per_gpu'],len(subset))))
-    cases = cfg['preflight_cases'] or [dict(body=cfg['bodies'][0],method=method,seed=cfg['seeds'][0]) for method in cfg['methods']]
+    cases = cfg['preflight_cases'] or [dict(body=cfg['bodies'][0],maze_scale=maze,method=method,seed=cfg['seeds'][0]) for method in cfg['methods'] for maze in cfg['maze_scales']]
     source_parity = _source_preflight(root,cfg,Path(phases['continuous']),cases)
     executed_sources = {name:dict(path=str(Path(path)/'source'),
                                   manifest_sha256=sha(Path(path)/'source/manifest.json'),
@@ -108,16 +110,15 @@ def run_training_preflight(config, campaign_root):
                   phases=phases,groups=current_groups,resume_parity=parity,cross_seed_rejections=rejections,
                   device_overlap=devices,source_parity=source_parity,repeat_completed=True,
                   training_execution_signature=execution_signature,executed_sources=executed_sources,
-                  training_parent_sha256=sha(Path(cfg['training_parent'])/'training_plan.json'))
-    parent = read(Path(cfg['training_parent'])/'training_plan.json')
+                  recipe_source_sha256=recipe_sha256)
+    if cfg.get('training_parent'):result['training_parent_sha256']=result['recipe_source_sha256']
+    result['maze_scales']=cfg['maze_scales']
     result['formal_recipes'] = {}
-    for body in cfg['bodies']:
-        for method in cfg['methods']:
-            key=f'{body}/{method}'
-            template=dict(parent['templates'][key],training_overrides=cfg['training_overrides'],
-                          agent_overrides=cfg['agent_overrides'])
-            flags=training.effective_flags(template,0)
-            result['formal_recipes'][key]={k:flags[k] for k in training.SCIENTIFIC_FLAGS if k!='seed'}
+    if sha(recipe_path)!=recipe_sha256 or any(read(Path(path)/'training_plan.json')['origin_sha256']!=recipe_sha256 for path in phases.values()):
+        raise ValueError('Recipe changed during preflight; validate one registered recipe version')
+    for key,template in training.grouped_templates(cfg,registered_recipe).items():
+        flags=training.effective_flags(template,0)
+        result['formal_recipes'][key]={k:flags[k] for k in training.SCIENTIFIC_FLAGS if k!='seed'}
     result['dataset_sha256']={body:{split:part['sha256'] for split,part in rows.items()}
                               for body,rows in read(resume_root/'training_plan.json')['dataset_identity'].items()}
     path = Path(cfg['validation_receipt']) if cfg['validation_receipt'] else root/'receipt.json'
@@ -142,8 +143,8 @@ def _source_preflight(root, cfg, continuous_root, cases):
         fds = {index:ownership.enter_context(gpu_lock(device['uuid'],hold_inherited=True)) for index,device in devices.items()}
 
         def compare_case(case):
-            body,method,seed = case['body'],case['method'],case['seed']
-            ident = f'{method}__{body}maze-giant-stitch-v0__s{seed}'
+            body,method,seed = training.domain_key(case['body'],case.get('maze_scale','giant')),case['method'],case['seed']
+            ident = f'{method}__{training.dataset_name(body)}__s{seed}'
             maintained = continuous[ident]
             worker = read(Path(maintained['attempt'])/'worker.json')
             index = worker['physical_gpu']
@@ -169,7 +170,7 @@ def _source_preflight(root, cfg, continuous_root, cases):
             with slots[index],(out/'stdout.log').open('w') as log:
                 process=subprocess.Popen(command,cwd=cwd,env={**os.environ,**environment},stdout=log,
                                          stderr=subprocess.STDOUT,pass_fds=(fds[index],))
-                write(out/'worker.json',dict(pid=process.pid,gpu=gpu,physical_gpu=index,seed=seed,body=body,method=method))
+                write(out/'worker.json',dict(pid=process.pid,gpu=gpu,physical_gpu=index,seed=seed,body=training.domain_parts(body)[0],method=method))
                 code=process.wait()
             write(out/'exit.json',dict(exit_code=code,at=stamp()))
             if code:
@@ -432,7 +433,8 @@ def audit_grouped_completion(root):
     checked_data, checked_sources, outcomes = {}, {}, []
     for task in tasks:
         body, method, seed, step = (task[k] for k in ('body', 'method', 'seed', 'updates'))
-        name = '__'.join(('train', body, method, str(seed)))
+        domain=training.task_domain(task)
+        name = training.task_name(task)
         receipt_path = root/'task_results'/(name+'.json')
         receipt = read(receipt_path)
         if receipt['task'] != task or any(sha(p) != digest for p, digest in receipt['files'].items()):
@@ -445,14 +447,14 @@ def audit_grouped_completion(root):
         payload, digest = _signed_state(checkpoint)
         metadata = payload['metadata']
         if (payload['step'], metadata['seed'], metadata['environment'], metadata['config']['agent_name'], digest) != (
-                step, seed, f'{body}maze-giant-stitch-v0', method, result['checkpoint_sha256']):
+                step, seed, training.dataset_name(domain), method, result['checkpoint_sha256']):
             raise ValueError(f'Checkpoint payload differs from the requested task: {name}')
-        template = plan['templates'][f'{body}/{method}']
+        template = plan['templates'][f'{domain}/{method}']
         imported = result.get('origin_kind') == 'imported_parent'
         if imported:
             template = dict(template, maintained_trainer=False)
-        data = plan['dataset_identity'][body]
-        training.record_for(body, method, template, data, artifacts, seed=seed, steps=step)
+        data = plan['dataset_identity'][domain]
+        training.record_for(domain, method, template, data, artifacts, seed=seed, steps=step)
         for split, part in data.items():
             path = part['path']
             if path not in checked_data:
@@ -460,7 +462,7 @@ def audit_grouped_completion(root):
             if checked_data[path] != part['sha256']:
                 raise ValueError(f'Registered {body} {split} dataset changed')
         runtime = read(artifacts/'reproducibility.json')
-        outcome = dict(model_id=task['model_id'], body=body, method=method, seed=seed, updates=step,
+        outcome = dict(model_id=task['model_id'], body=body, dataset=training.dataset_name(domain), method=method, seed=seed, updates=step,
                        checkpoint=str(checkpoint), checkpoint_sha256=digest,
                        network_step=int(payload['agent']['network']['step']),
                        optimizer_counts=_optimizer_counts(payload['agent']['network']['opt_state']),

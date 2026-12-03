@@ -1,6 +1,6 @@
 # OGPC 实验配置与运行
 
-日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py baseline-study`。使用项目的 Python 3.11 数值环境。在本机可激活 `brain_nav`。
+日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py baseline-study`。在本机先运行 `conda activate ogpc`，使用项目的 Python 3.11.15 数值环境。历史运行记录中的 `brain_nav` 是这些运行实际使用的环境。
 
 ## 当前配置
 
@@ -27,7 +27,7 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/giant_sti
 
 全部任务完成后，`report` 还会直接读回签名 checkpoint，核对参数、优化器计数、随机流、数据哈希、原生完成回执及实际执行的冻结源码，保存 `analysis/completion_audit.json`。复用的模型按其原执行记录检查。
 
-训练配方由 `training_parent` 指定的已核验模板提供。`training_overrides` 可明确指定更新预算、保存及评估周期，`agent_overrides` 可覆盖模板中已有的算法参数。未知字段、错误类型和不合法的预算会在启动任务前报错。数据、模板和实际保存的参数会再次核对。
+新训练的共享配方由 `recipe_plan` 指定，旧运行仍可用 `training_parent` 追溯历史模板；两者互斥。`training_overrides` 可明确指定更新预算、保存及评估周期，`agent_overrides` 可覆盖模板中已有的算法参数。未知字段、错误类型和不合法的预算会在启动任务前报错。数据、模板和实际保存的参数会再次核对。
 
 ## 图评估
 
@@ -102,3 +102,46 @@ python scripts/ogpc.py segment-recurrence report --root impls/exp/baseline/giant
 补充报告的主覆盖率仍以全部记录路径长度为分母；`eligible_windows.csv` 另列有完整轴向窗口的候选范围，主表中的 `coverage_fraction_of_eligible` 是该候选范围内的匹配覆盖比例。这是解释分母的诊断，不改变距离或长度匹配规则。
 
 统计 01 可用可选的 `reuse_request` 指向同一研究根内的明确旧请求目录。只有输入、地图、科学参数、匹配实现、独立复算循环和产物哈希均一致时，才引用已完成文件，并在新组登记来源及特征缓存只读链接；未完成或设置不同的文件按新请求计算。不能用研究根的活动指针代替明确请求目录。
+
+
+## Stitch 基线训练的地图尺度
+
+版本二 `baseline-study` 训练通过 `maze_scales` 选择 `medium`、`large`、`giant`。新共享配方入口必须显式填写尺度；只有旧 `training_parent` 配置保留省略时的 Giant 默认值，用于兼容旧身份。环境全名由身体、尺度和 Stitch 数据域生成，参与数据路径、模型身份、任务键、恢复校验和报告；不能只替换输入文件名。
+
+在已有完整训练配置中可使用以下片段（seed 数量和正式预算另由研究计划确定）：
+
+```json
+{
+  "recipe_plan": "configs/recipes/stitch_baselines.json",
+  "bodies": ["point", "ant", "humanoid"],
+  "methods": ["gcbc", "gcivl", "gciql", "hiql", "crl"],
+  "maze_scales": ["medium", "large"],
+  "physical_gpus": [1],
+  "processes_per_gpu": 2
+}
+```
+
+这对应每个 seed 30 个任务。Medium/Large 有独立实验组；同一环境和配方分次增加 seed 仍进入同组。新组目录为 `身体_尺度_方法_配置编号/seed_XXX/`；旧 Giant 组保留原路径和编号。
+
+推荐新训练使用 `recipe_plan: "configs/recipes/stitch_baselines.json"`，不填写 `training_parent`。共享配方按身体／算法组织，Medium、Large、Giant 并列选择，不需要 `allow_recipe_transfer`，也不要求先完成任何 Giant 训练。快照保存已有审定配方的相同数值、软件版本和来源；执行时不访问原训练目录、完成回执或模型。环境在配方中是尺度占位符，实际数据及目标环境由本轮配置绑定。`training_overrides` / `agent_overrides` 用于明确覆盖配方参数。
+
+`training_parent` 只保留为旧运行的兼容来源；仅在使用这种历史来源跨尺度取配方时，才需显式 `allow_recipe_transfer=true`。该旧兼容限制不是新训练的默认路径。已有权重始终不能跨地图改名复用。配方源哈希在预检各阶段和正式训练间核对，不能用不同版本的配方共用一份预检回执。
+
+只读检查使用：
+
+```bash
+python scripts/ogpc.py baseline-study preview --config 配置文件.json
+```
+
+`preview` 展示完整任务、数据路径、原配方环境、实际目标环境、命令和设备设置，不创建实验组，不启动训练或模拟器。`prepare` 会登记，`preflight` 会进行真实短训，因此两者不等同于只读预览。新地图正式训练必须取得覆盖其方法、数据及尺度的真实预检回执，旧 Giant 回执不能代替。
+
+2026-12-03 的修复仅执行静态预览、只读输入核验和软件测试：90 条示例命令无碰撞，12 个 Medium/Large 输入文件完整，6 个旧 Giant 组编号和 12 个百万步模型元数据保持一致。三个示例 seed 仅用于接口验收，不代表下一轮实际训练分配。证据见 `impls/exp/baseline/project_management_rectification_01_20261202/maze_scope_audit/`。
+
+独立配方入口已做三尺度并列的只读验收：45 个组合、135 条示例命令，在禁止读取任何训练运行目录并禁止启动子进程的测试下通过；六个既有 Giant 组身份不变。当前用户要求是 GPU1 的新基线训练，CPU 只读检查只用于代码验收，不是对训练请求的替代。本轮仍按“先修复、不启动实验”执行。
+
+
+## 在另一台机器新开训练
+
+同步包含共享配方的完整代码版本（含 `vendor/teachers`），准备兼容的 Python、CUDA 与配方记录的依赖版本。新实验选择 `recipe_plan`，不需要复制本机旧训练目录。修改配置中的 `raw_directory`、`run_root`、`groups_root`、`design`、GPU 编号和 CPU 配额；真实预检回执应在新机器生成。先用 `baseline-study preview` 检查目标环境和命令，再按批准的计划登记、预检、训练。
+
+代码已通过迁移到不同目录（含空格）、改数据/输出路径及 GPU 编号的只读预览检查。这不等于已在另一台机器完成 GPU 数值训练验证。将旧运行整体搬迁后直接续训另需处理绝对路径和来源记录，不能只改新配置路径。
