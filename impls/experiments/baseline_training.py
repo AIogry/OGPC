@@ -697,6 +697,9 @@ def _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, r
     if resume is not None:
         replacements.update(restore_epoch=resume['step'], restore_path=resume['artifacts'])
     command = [arg for arg in command if arg.split('=')[0].removeprefix('--') not in replacements]
+    if 'agent' in replacements:
+        # ml_collections requires the config file before its field overrides.
+        command.insert(3, f"--agent={replacements.pop('agent')}")
     command += [f'--{key}={value}' for key, value in replacements.items()]
     env.update(CUDA_VISIBLE_DEVICES=str(gpu), MUJOCO_EGL_DEVICE_ID=str(0 if gpu_index is None else gpu_index),
                OGBENCH_DATASET_DIR=replacements['dataset_dir'], XLA_PYTHON_CLIENT_PREALLOCATE='false',

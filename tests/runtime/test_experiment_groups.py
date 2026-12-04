@@ -79,6 +79,8 @@ class ExperimentGroups(unittest.TestCase):
             self.assertFalse(Path(cfg['run_root']).exists())
             for row in result['tasks']:
                 self.assertIn('--env_name='+row['dataset'],row['command'])
+                selector = next(i for i, arg in enumerate(row['command']) if arg.startswith('--agent='))
+                self.assertTrue(all(i > selector for i, arg in enumerate(row['command']) if arg.startswith('--agent.')))
                 self.assertEqual(row['target_metadata']['environment'],row['dataset'])
                 self.assertEqual(row['environment']['CUDA_VISIBLE_DEVICES'],'1')
             with self.assertRaises(ValueError):resolve({k:v for k,v in cfg.items() if k!='maze_scales'})
