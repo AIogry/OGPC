@@ -95,3 +95,12 @@
 研究分支的交接记录称，另一台 labserver 上的 `local-metric-study` 完成了 Point、Ant、Humanoid 各九个 seed 0 actor 的共享题库评估。入口、配置和模块见 [源码索引](OGPC_SOURCES.md#giant-stitch-局部距离对照)。DDL 和 QRL／IQE 每机体各训练 50,000 次更新。汇总从保存的物理 XY 轨迹独立复算了 331,776 个首次到达结果。完整四容差和保留量分析在运行根的 `FINDINGS.md`、`analysis/` 和逐 actor 账本中。
 
 本机将按合并后的同一科学配置独立执行，远端既有成绩不计入本机完成数。
+
+
+### 本机合并与启动（2026-12-07）
+
+已将 `research/local-metric-giant-stitch`（f239727）合入 main，保留本地 Medium/Large 配置及修复；合并提交 dbbb5c5，本机输入兼容提交 4afc3b6。读取 GCRL 下 `metric.md` 和 `local-metric-ddl-qrl.md`，按分支原科学配置独立运行，不复用 labserver 成绩。`--inputs` 增加直接接受签名权重清单的能力，数学实现与预算不变。29 项相关测试通过，27 份 actor 和六份数据哈希核验通过。
+
+本机运行根为 `impls/exp/baseline/giant_stitch_local_metric/requests/request_0000`。三身体各八条状态恢复 smoke 已通过，记录时进入 Ant 的独立 400 查询 pilot。GPU0 单进程、CPU8–15，调度 PID 1764696；随后自动完成其余 pilot、题库冻结、六个 50,000 步模型、27 actor 评价与报告。实时状态看 `launcher_status.json`，不能把本段启动记录当最终完成状态。所有阶段使用 4afc3b6 冻结源码；输入文档副本和哈希、阶段命令、逐步轨迹、恢复及失败证据保留在该请求。
+
+GPU0 首次入场被旧 512 MiB 空闲占用阈值拒绝，未启动计算；已核实占用来自桌面图形进程，重启使用“无计算客户端且空闲至少 8,000 MiB”的检查及既有 GPU 锁。GPU1 原 Medium/Large 队列保留原进程与冻结源码，启动核对时为 88/90 完成、两个 Humanoid Large CRL 正在运行。新实验不会改写这些产物。
