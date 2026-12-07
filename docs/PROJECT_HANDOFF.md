@@ -89,3 +89,9 @@
 启动时预检发现 ml_collections 要求配置文件先于 `--agent.*` 参数，而维护版命令替换后顺序相反；已在原 `_command` 内修复并补回归检查，24 项相关测试通过。原失败预检与源码保留在 `preflight/requests/request_0000`，正式训练未越过门禁。修复后的预检在 `preflight_retry_001/preflight`，本次记录时 GPU1 已观察到两个实际训练 PID，首批 GCBC/GCIQL/GCIVL 短训通过。
 
 后台调度 PID 3821082 已排定预检、正式训练、完成报告三个顺序阶段，任一阶段失败即停止后续阶段。启动时仍在预检，不能把已登记的 90 项写成正式完成或正在百万步训练。实时阶段看研究根 `launcher_status.json`，日志看 `launch.log`；启动核验与修复说明见 `startup_audit.json`。本次没有新增长期运行脚本。
+
+## Giant-Stitch 局部距离对照（2026-12-07）
+
+研究分支的交接记录称，另一台 labserver 上的 `local-metric-study` 完成了 Point、Ant、Humanoid 各九个 seed 0 actor 的共享题库评估。入口、配置和模块见 [源码索引](OGPC_SOURCES.md#giant-stitch-局部距离对照)。DDL 和 QRL／IQE 每机体各训练 50,000 次更新。汇总从保存的物理 XY 轨迹独立复算了 331,776 个首次到达结果。完整四容差和保留量分析在运行根的 `FINDINGS.md`、`analysis/` 和逐 actor 账本中。
+
+本机将按合并后的同一科学配置独立执行，远端既有成绩不计入本机完成数。
