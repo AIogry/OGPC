@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMANDS = ('review-plan', 'baseline-study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range')
+COMMANDS = ('review-plan', 'baseline-study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range', 'local-metric-study')
 
 def main():
     parser = argparse.ArgumentParser(
@@ -21,6 +21,10 @@ def main():
         sys.path.insert(0, str(ROOT))
         from impls.experiments.baseline_campaign import cli
         return cli(args.arguments)
+    if args.command == 'local-metric-study':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.local_metric.study import main as local_metric_study
+        return local_metric_study(args.arguments)
     if args.command == 'ant-local-policy-range':
         sys.path.insert(0, str(ROOT))
         from impls.experiments.local_control.policy_range import main as ant_local_policy_range

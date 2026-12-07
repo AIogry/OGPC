@@ -89,3 +89,19 @@
 `impls/agents/__init__.py:BASELINES` 是可训练方法及其采样器绑定的唯一清单；配置解析、维护中算法配置文件选择和完成审计共享它。`impls/data/__init__.py:SAMPLERS` 是采样器清单，`baseline_trainer.py` 通过它解析实际数据类，包括 MQEGCDataset。历史恢复别名仍单独保留，不自动作为新 baseline 开放。
 
 `configs/recipes/stitch_baselines.json` 已含九方法、三身体配方。接入说明和接口约定见 configs/README.md；覆盖性与缺失绑定检查在 tests/runtime/test_experiment_groups.py。没有新增按算法命名的训练脚本。
+
+## Giant-Stitch 局部距离对照
+
+`python scripts/ogpc.py local-metric-study` 使用
+[`configs/giant_stitch_local_metric.json`](../configs/giant_stitch_local_metric.json)。
+`check` 验证配置。依次执行 `smoke`、`pilot`、`prepare`、`train`、`evaluate` 和 `report`。
+评估通过 `--body` 和 `--method` 选择一个冻结的 seed 0 actor。
+
+| 职责 | 文件 |
+| --- | --- |
+| 权重、数据和命令登记 | [study.py](../impls/experiments/local_metric/study.py) |
+| 制作正式题库、拟合与运行编排 | [execution.py](../impls/experiments/local_metric/execution.py) |
+| DDL 与 QRL／IQE 独立目标 | [training.py](../impls/experiments/local_metric/training.py)，复用 `GCIQEValue` |
+| 分层题库与状态恢复 | [bank.py](../impls/evaluation/local_metric/bank.py)、[rollout.py](../impls/evaluation/local_metric/rollout.py)，复用 episode、地图与冻结策略接口 |
+| 配对与复算 | [report.py](../impls/evaluation/local_metric/report.py)、[回归测试](../tests/graphs/test_local_metric.py) |
+| 运行位置 | `--root` 指定的数据盘目录，保存配置、题库、权重签名、逐查询 CSV、轨迹和汇总 |

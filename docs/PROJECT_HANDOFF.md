@@ -80,3 +80,7 @@
 用户指出 QRL/CoGHP/OTA/MQE 未完整接入共享训练。现补齐共享配方中的 12 个身体／算法条目，原 15 个条目内容保持不变；MQE 已连接现有专用采样器。可训练算法、配置校验及实际类核验由 agents/BASELINES 同一清单驱动，数据类通过 data/SAMPLERS 加载，配置文件定位到维护中的算法模块。新增方法不再另写启动脚本或另改一份方法白名单。
 
 软件检查覆盖九方法三身体三尺度三示例 seed 的 81 组／243 条命令，MQE 批次标签和随机流恢复、缺采样器拒绝、临时新方法登记，以及原算法和采样器数值源码保持性。原六个 Giant 组身份未变。证据在原整改根 baseline_registry_audit/。本轮未启动训练、更新模型或进行模拟器评估；真实 GPU 数值预检仍待获准执行。
+
+## Giant-Stitch 局部距离对照（2026-12-07）
+
+`local-metric-study` 完成了 Point、Ant、Humanoid 各九个 seed 0 actor 的共享题库评估。入口、配置和模块见 [源码索引](OGPC_SOURCES.md#giant-stitch-局部距离对照)。DDL 和 QRL／IQE 每机体各训练 50,000 次更新。汇总从保存的物理 XY 轨迹独立复算了 331,776 个首次到达结果。完整四容差和保留量分析在运行根的 `FINDINGS.md`、`analysis/` 和逐 actor 账本中。
