@@ -9,8 +9,8 @@ import numpy as np
 from impls.evaluation.local_metric.bank import episode_partitions
 from impls.evaluation.local_metric.report import compare, first_hit, independent_precision
 from impls.evaluation.local_metric.rollout import restore, run
-from impls.experiments.local_metric.study import CONFIG, resolve
-from impls.runtime.artifacts import write
+from impls.experiments.local_metric.study import CONFIG, actor_record, resolve
+from impls.runtime.artifacts import sha, write
 
 
 class FakeEnv:
@@ -52,6 +52,24 @@ def settings():
 
 
 class LocalMetricTests(unittest.TestCase):
+    def test_inventory_input_preserves_actor_identity_and_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'actor'
+            folder.mkdir()
+            checkpoint = folder / 'params_1000000.pkl'
+            checkpoint.write_bytes(b'identity fixture; not a loadable checkpoint')
+            write(folder / 'flags.json', dict(env_name='pointmaze-giant-stitch-v0',
+                                             agent=dict(agent_name='gcivl'), seed=0))
+            inventory = Path(tmp) / 'inventory.json'
+            write(inventory, dict(selected=[dict(env='pointmaze-giant-stitch-v0', method='gcivl',
+                  seed=0, artifacts=str(folder), checkpoint_sha256=sha(checkpoint),
+                  flags_sha256=sha(folder / 'flags.json'))]))
+            result = actor_record(inventory, 'point', 'gcivl', 0)
+            self.assertEqual(result['checkpoint'], str(checkpoint))
+            checkpoint.write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                actor_record(inventory, 'point', 'gcivl', 0)
+
     def test_no_start_episode_leaks_across_splits(self):
         phases = list(episode_partitions(100, 7).values())
         self.assertEqual(len(set(np.concatenate(phases))), 100)

@@ -6,7 +6,7 @@ import numpy as np
 
 from impls.evaluation.local_metric.bank import Records, QuerySampler, calibration_plan, episode_partitions
 from impls.evaluation.local_metric.rollout import run, save_traces
-from impls.runtime.artifacts import read, sha, status, write
+from impls.runtime.artifacts import baseline_artifact, read, sha, status, write
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -48,11 +48,15 @@ def paths(datasets, body):
 
 def actor_record(inputs, body, method, seed):
     env = f'{body}maze-giant-stitch-v0'
-    records = read(inputs / CAMPAIGN / 'stitch_inventory.json')['selected']
+    inventory = inputs if inputs.is_file() else inputs / CAMPAIGN / 'stitch_inventory.json'
+    records = read(inventory)['selected']
     record, = (r for r in records if (r['env'], r['method'], r['seed']) == (env, method, seed))
-    directory = inputs / CAMPAIGN / 'teachers' / body / method / 'attempt_000/artifacts'
-    if (body, method) == ('point', 'gcivl'):
-        directory = inputs / HISTORICAL_POINT_GCIVL
+    if inputs.is_file():
+        directory = baseline_artifact(record['artifacts'])
+    else:
+        directory = inputs / CAMPAIGN / 'teachers' / body / method / 'attempt_000/artifacts'
+        if (body, method) == ('point', 'gcivl'):
+            directory = inputs / HISTORICAL_POINT_GCIVL
     checkpoint = directory / 'params_1000000.pkl'
     flags = read(directory / 'flags.json')
     if (flags['env_name'], flags['agent']['agent_name'], flags['seed']) != (env, method, seed):
@@ -116,7 +120,7 @@ def main(argv=None):
     parser.add_argument('phase', choices=('check', 'smoke', 'pilot', 'prepare', 'train', 'evaluate', 'report'))
     parser.add_argument('--config', type=Path, default=CONFIG)
     parser.add_argument('--datasets', type=Path)
-    parser.add_argument('--inputs', type=Path)
+    parser.add_argument('--inputs', type=Path, help='Frozen actor inventory JSON, or historical backup root')
     parser.add_argument('--root', type=Path)
     parser.add_argument('--body', choices=('point', 'ant', 'humanoid'), default='ant')
     parser.add_argument('--method')

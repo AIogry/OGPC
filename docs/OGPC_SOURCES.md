@@ -99,6 +99,8 @@ Medium／Large 五方法三 seed 的实际配置见 [medium_large_stitch_baselin
 `check` 验证配置。依次执行 `smoke`、`pilot`、`prepare`、`train`、`evaluate` 和 `report`。
 评估通过 `--body` 和 `--method` 选择一个冻结的 seed 0 actor。
 
+`--datasets` 指定原始数据目录，`--inputs` 可传入冻结权重清单 JSON（使用已有 artifact 解析器），也兼容原 labserver 备份根目录。两种方式都核验数据、权重和配置摘要。2026-12-07 本机执行见 [协议](plans/12-07/giant_stitch_local_metric_local.md)，结果根为 `impls/exp/baseline/giant_stitch_local_metric/requests/request_0000`；输入副本、源码快照、日志和输出均保存在该请求下。输入清单读取与损坏拒绝测试仍在 `tests/graphs/test_local_metric.py`。
+
 | 职责 | 文件 |
 | --- | --- |
 | 权重、数据和命令登记 | [study.py](../impls/experiments/local_metric/study.py) |
