@@ -7,9 +7,10 @@
 | 配置 | 用途 |
 |---|---|
 | [giant_stitch_hiql_crl.json](giant_stitch_hiql_crl.json) | HIQL／CRL 三身体 seed 1、2 的百万步补训，物理 GPU1 双进程 |
+| [medium_large_stitch_baselines.json](medium_large_stitch_baselines.json) | 五方法、三身体、Medium／Large Stitch、seed 0／1／2，共 90 项百万步训练，物理 GPU1 双进程 |
 | [graph_evaluation.json](graph_evaluation.json) | 配置贯通的工程验收示例，五方法、三身体、少量回合和短时限 |
 
-这两份配置使用 `schema_version: 2`。其他日期实验的配置保留各自历史协议，已有运行按其冻结版本复核。
+这些配置使用 `schema_version: 2`。其他日期实验的配置保留各自历史协议，已有运行按其冻结版本复核。
 
 ## 训练
 

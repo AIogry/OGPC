@@ -81,6 +81,11 @@ class ExperimentGroups(unittest.TestCase):
                 self.assertIn('--env_name='+row['dataset'],row['command'])
                 self.assertEqual(row['target_metadata']['environment'],row['dataset'])
                 self.assertEqual(row['environment']['CUDA_VISIBLE_DEVICES'],'1')
+                config_positions=[i for i,arg in enumerate(row['command']) if arg.startswith('--agent=')]
+                self.assertEqual(len(config_positions),1)
+                for i,arg in enumerate(row['command']):
+                    if arg.startswith('--agent.'):
+                        self.assertLess(config_positions[0],i,'ml_collections requires config before overrides')
             with self.assertRaises(ValueError):resolve({k:v for k,v in cfg.items() if k!='maze_scales'})
             with self.assertRaises(ValueError):resolve(dict(cfg,training_parent='also-a-parent'))
             plan_file=Path(folder)/'plan.md';plan_file.write_text('Synthetic interface test only')

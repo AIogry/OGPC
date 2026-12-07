@@ -80,3 +80,12 @@
 用户指出 QRL/CoGHP/OTA/MQE 未完整接入共享训练。现补齐共享配方中的 12 个身体／算法条目，原 15 个条目内容保持不变；MQE 已连接现有专用采样器。可训练算法、配置校验及实际类核验由 agents/BASELINES 同一清单驱动，数据类通过 data/SAMPLERS 加载，配置文件定位到维护中的算法模块。新增方法不再另写启动脚本或另改一份方法白名单。
 
 软件检查覆盖九方法三身体三尺度三示例 seed 的 81 组／243 条命令，MQE 批次标签和随机流恢复、缺采样器拒绝、临时新方法登记，以及原算法和采样器数值源码保持性。原六个 Giant 组身份未变。证据在原整改根 baseline_registry_audit/。本轮未启动训练、更新模型或进行模拟器评估；真实 GPU 数值预检仍待获准执行。
+
+
+## Medium／Large Stitch 五方法训练启动（2026-12-04）
+
+用户授权本机 GPU1 继续训练 GCBC、GCIQL、GCIVL、HIQL、CRL，Point／Ant／Humanoid，Medium／Large，seed 0／1／2，共 90 项百万步任务。配置为 `configs/medium_large_stitch_baselines.json`，协议为 `docs/plans/12-04/medium_large_stitch_baselines.md`。研究根 `impls/exp/baseline/medium_large_stitch_baselines`，正式清单在 `requests/request_0000`，三个 seed 仍写入共享 `experiment_groups` 的同组子目录。GPU1 双进程，原配方的周期验证和保存节点保留。
+
+启动时预检发现 ml_collections 要求配置文件先于 `--agent.*` 参数，而维护版命令替换后顺序相反；已在原 `_command` 内修复并补回归检查，24 项相关测试通过。原失败预检与源码保留在 `preflight/requests/request_0000`，正式训练未越过门禁。修复后的预检在 `preflight_retry_001/preflight`，本次记录时 GPU1 已观察到两个实际训练 PID，首批 GCBC/GCIQL/GCIVL 短训通过。
+
+后台调度 PID 3821082 已排定预检、正式训练、完成报告三个顺序阶段，任一阶段失败即停止后续阶段。启动时仍在预检，不能把已登记的 90 项写成正式完成或正在百万步训练。实时阶段看研究根 `launcher_status.json`，日志看 `launch.log`；启动核验与修复说明见 `startup_audit.json`。本次没有新增长期运行脚本。

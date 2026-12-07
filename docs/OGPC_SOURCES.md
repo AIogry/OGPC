@@ -83,6 +83,8 @@
 
 训练配方与地图现已独立：`configs/recipes/stitch_baselines.json` 保存可共享的审定配方快照；`baseline_training.recipe_source` 读取独立配方或旧运行兼容来源，`runtime/training.py` 从配方命令绑定本轮目标环境。新配方不依赖已完成的 Giant 运行；`maze_scales` 必须显式选择，三个尺度并列。历史 `training_parent` 路径保留以核验旧模型。
 
+Medium／Large 五方法三 seed 的实际配置见 [medium_large_stitch_baselines.json](../configs/medium_large_stitch_baselines.json)，协议见 [2026-12-04 训练计划](plans/12-04/medium_large_stitch_baselines.md)。研究根为 `impls/exp/baseline/medium_large_stitch_baselines`，模型仍写入共享 `experiment_groups`，没有新增运行模块。真实预检发现并修复维护版配置参数的解析顺序；`--agent` 先于所有 `--agent.*`，由已有接口测试覆盖。
+
 
 ## 基线训练的统一登记
 

@@ -703,8 +703,11 @@ def _command(body, seed, template, data, out, gpu, gpu_index, preflight_steps, r
                JAX_PLATFORMS='cuda,cpu')
     if template.get('maintained_trainer'):
         import sys
+        # ml_collections requires the config file before any --agent.* overrides.
+        arguments=command[3:]
+        arguments=[arg for arg in arguments if arg.startswith('--agent=')]+[arg for arg in arguments if not arg.startswith('--agent=')]
         command = [sys.executable, '-u', '-m', 'impls.experiments.baseline_training', 'native',
-                   '--source-signature', template['source_signature'], *command[3:]]
+                   '--source-signature', template['source_signature'], *arguments]
         env['PYTHONPATH'] = str(ogpc_root())
     return command, cwd, env
 
