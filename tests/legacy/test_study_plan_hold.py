@@ -10,7 +10,7 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts import run_study as runner
+from scripts.legacy.joint_planner import run_study as runner
 from tests.legacy.test_plan_hold_queue import FAKE_EVALUATOR
 
 
@@ -103,6 +103,21 @@ class StudyPlanHoldTests(unittest.TestCase):
         self.assertTrue((Path(record['output']) / 'summary.json').is_file())
         with self.assertRaises(FileExistsError):
             runner.run_diagnostics(job, self.study, self.source, self.root)
+
+    def test_hook_runs_evaluator_from_archived_snapshot_layout(self):
+        previous = self.source / 'scripts/evaluate_plan_hold.py'
+        archived = self.source / 'scripts/legacy/joint_planner/evaluate_plan_hold.py'
+        archived.parent.mkdir(parents=True)
+        previous.rename(archived)
+        archived.write_text(FAKE_EVALUATOR.replace('parents[1]', 'parents[3]'))
+        job = self.make_job()
+
+        result = runner.run_diagnostics(job, self.study, self.source, self.root)
+
+        self.assertEqual(result['status'], 'completed')
+        record, = result['records']
+        self.assertIn(str(archived), record['command'])
+        self.assertEqual(record['validation']['verified_episodes'], 5)
 
     def test_legacy_probe_failure_prevents_hold_and_remains_cpu_only(self):
         job = self.make_job()

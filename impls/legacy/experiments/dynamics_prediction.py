@@ -18,7 +18,7 @@ from impls.legacy.evaluation.dynamics_prediction import (diagnostic_strata, epis
                                                    evaluate_windows, plot_history)
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/ant_dynamics_prediction.json'
+CONFIG = REPO / 'configs/legacy/dynamics_prediction/ant_dynamics_prediction.json'
 SOURCES = ['scripts/ogpc.py', 'impls/experiments/__init__.py', 'impls/legacy/experiments/dynamics_prediction.py',
            'impls/evaluation/__init__.py', 'impls/legacy/evaluation/dynamics_prediction.py',
            'impls/utils/__init__.py', 'impls/legacy/utils/dynamics_model.py', 'impls/runtime/artifacts.py',

@@ -6,9 +6,9 @@
 
 ## 数据与策略
 
-静态统计用原始 `antmaze-giant-stitch-v0.npz`。按 `terminals` 恢复完整回合，从原始 `qpos[0:2]` 读取 XY，保留终止帧、原行号和轨迹号。父批次已登记 5,000 条训练轨迹和 1,005,000 帧，执行时核对文件哈希、布局及数量，分母取全部核验通过的训练轨迹。正式闭环的接缝和路线从这张训练图生成。对应的 `-val.npz` 用于独立预检。[回合布局实现](../../../impls/utils/supervision_decomposition.py) · [OGBench Stitch 数据定义](https://seohong.me/projects/ogbench/)
+静态统计用原始 `antmaze-giant-stitch-v0.npz`。按 `terminals` 恢复完整回合，从原始 `qpos[0:2]` 读取 XY，保留终止帧、原行号和轨迹号。父批次已登记 5,000 条训练轨迹和 1,005,000 帧，执行时核对文件哈希、布局及数量，分母取全部核验通过的训练轨迹。正式闭环的接缝和路线从这张训练图生成。对应的 `-val.npz` 用于独立预检。[回合布局实现](../../../impls/legacy/utils/supervision_decomposition.py) · [OGBench Stitch 数据定义](https://seohong.me/projects/ogbench/)
 
-比较 **CoGHP、GCIVL、GCIQL、HIQL、OTA、QRL、CRL、GCBC、MQE**。各用 AntMaze-Giant-Stitch 同域训练的 seed 0 百万步权重，以完整原生策略、动作温度 0 执行。逐方法核对 `impls/exp/baseline/giant_stitch_baselines_seed0_20261123/teachers/ant/<方法>/result.json` 的权重、训练数据、参数和源码身份。为各方法使用独立进程，并登记实际加载的模拟器和软件版本。[方法配置](../../../configs/giant_navigation_scale.json) · [同域基线计划](giant_scale_and_stitch_baselines.md) · [原生策略适配器](../../../vendor/diagnostics/round3/diagnostics/adapter.py)
+比较 **CoGHP、GCIVL、GCIQL、HIQL、OTA、QRL、CRL、GCBC、MQE**。各用 AntMaze-Giant-Stitch 同域训练的 seed 0 百万步权重，以完整原生策略、动作温度 0 执行。逐方法核对 `impls/exp/baseline/giant_stitch_baselines_seed0_20261123/teachers/ant/<方法>/result.json` 的权重、训练数据、参数和源码身份。为各方法使用独立进程，并登记实际加载的模拟器和软件版本。[方法配置](../../../configs/graph_evaluation/giant_navigation_scale.json) · [同域基线计划](giant_scale_and_stitch_baselines.md) · [原生策略适配器](../../../vendor/diagnostics/round3/diagnostics/adapter.py)
 
 ## 1 · 整库连通半径
 
@@ -27,7 +27,7 @@
 | 策略衔接 | 从 A 接点恢复记录的 `qpos`、`qvel`，用策略追 B 接点，20 步内进到 10 厘米。起点已经在 10 厘米内时立即切换。随后保留实际到达状态，同一策略在 50 步内追到 $B^+$ 的 0.5 米成功圈。两段均完成才算成功。 |
 | B 原始起点 | 从 B 接点的原始状态出发，用同一策略和匹配的续走随机流，50 步内追同一个 $B^+$。 |
 
-10 厘米是策略内部切换容差，三组试验的接缝选择半径取自第 1 阶段。完整目标观测来自真实帧。续走以实际后继状态继续，切换时保留姿态、速度和接触状态。模拟器目标设为最终目标，中间切换由单独的 XY 判定触发。接入与续走使用独立的随机流，两臂续走从同一个键开始。遇到提前终止或超时按实际阶段记分。预检核对零步切换、非零步接入和动作接口。[局部见证状态恢复](../../11-16/evidence/round1/code/diagnostics/local_witness.py) · [接续诊断依据](../../experiments/directed_reachability_20261119.md)
+10 厘米是策略内部切换容差，三组试验的接缝选择半径取自第 1 阶段。完整目标观测来自真实帧。续走以实际后继状态继续，切换时保留姿态、速度和接触状态。模拟器目标设为最终目标，中间切换由单独的 XY 判定触发。接入与续走使用独立的随机流，两臂续走从同一个键开始。遇到提前终止或超时按实际阶段记分。预检核对零步切换、非零步接入和动作接口。[局部见证状态恢复](../../legacy/11-16/evidence/round1/code/diagnostics/local_witness.py) · [接续诊断依据](../../legacy/experiments/directed_reachability_20261119.md)
 
 逐方法、逐半径报告可试方向数、接入数、两段联合成功数、B 原始成功数、在 B 成功配对中的两段成功数，以及首次到达步数。把真实成功的方向写回轨迹图，报告最大弱连通分量、最大强连通分量及其占全部训练轨迹的比例。该图表示已测试骨架下的连通覆盖下界。每条成功边对应一次从记录起点启动的见证，路线是否能连续执行由第 3 阶段实测。
 

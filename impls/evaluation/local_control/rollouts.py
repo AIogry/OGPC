@@ -10,8 +10,7 @@ import time
 
 import numpy as np
 
-from impls.evaluation.giant_tasks import _archive_env
-from impls.evaluation.physics import reset_identity
+from impls.evaluation.physics import archive_giant_navigate_env, reset_identity
 from impls.runtime.artifacts import read, sha, stamp, use_local_diagnostics, write
 from impls.evaluation.local_control.bank import load_bank_shell, restore_start
 
@@ -95,7 +94,7 @@ class RangeEvaluator:
             self.jax = jax
             if jax.default_backend() != 'cpu':
                 raise RuntimeError('Zero-torque evaluation requires the registered CPU platform')
-            self.env = _archive_env('antmaze')
+            self.env = archive_giant_navigate_env('antmaze')
             # Environments for zero torque come from the same frozen factory as the bank.
             self.env_factory = self._control_env
         try:
@@ -106,7 +105,7 @@ class RangeEvaluator:
         self.load_seconds = time.monotonic() - started
 
     def _control_env(self):
-        return _archive_env('antmaze')
+        return archive_giant_navigate_env('antmaze')
 
     def _verify_env(self, env):
         raw = env.unwrapped

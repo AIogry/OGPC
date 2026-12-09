@@ -1,9 +1,11 @@
 """Source lineage for new and archived Navigate campaigns."""
+import json
 from pathlib import Path
 import tempfile
 import unittest
 from zipfile import ZipFile
 
+from impls.runtime.artifacts import sha
 from impls.runtime.sources import ogpc_root
 from impls.legacy.utils.supervision_sources import freeze_stage, round4_planner, verify_snapshot
 
@@ -30,3 +32,14 @@ class SupervisionSourceTests(unittest.TestCase):
             freeze_stage(source, ['vendor/navigate/round4_planner.py'])
             self.assertIn('checkout', verify_snapshot(source, Path(tmp)/'label_source_manifest.json'))
             self.assertTrue(Path(round4_planner(tmp).__file__).resolve().is_relative_to(ogpc_root()))
+
+    def test_detached_manifest_resolves_relocated_protocol_by_digest(self):
+        original = 'docs/experiments/round4_supervision_decomposition_20261118.md'
+        protocol = ogpc_root() / original.replace('docs/', 'docs/legacy/', 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / 'source_manifest.json'
+            manifest.write_text(json.dumps({original: sha(protocol)}))
+            self.assertIn('checkout', verify_snapshot(Path(tmp) / 'source', manifest))
+            manifest.write_text(json.dumps({original: '0' * 64}))
+            with self.assertRaises(ValueError):
+                verify_snapshot(Path(tmp) / 'source', manifest)

@@ -8,8 +8,8 @@ from impls.runtime.artifacts import read,write,sha,stamp,status,dependencies
 from impls.legacy.experiments.baseline_actor_value_study import FILES as CORE_FILES,spec,execute,report
 
 PROJECT=Path(__file__).resolve().parents[3]
-CONFIG=PROJECT/'configs/planner_value_supervision.json'
-FILES=sorted(set(CORE_FILES+['configs/planner_value_supervision.json','impls/legacy/experiments/planner_value_study.py',
+CONFIG=PROJECT/'configs/legacy/baseline_mechanisms/planner_value_supervision.json'
+FILES=sorted(set(CORE_FILES+['configs/legacy/baseline_mechanisms/planner_value_supervision.json','impls/legacy/experiments/planner_value_study.py',
     'impls/legacy/utils/planner_value_supervision.py','impls/legacy/networks/baseline_planner.py',
     'docs/experiments/planner_value_supervision_20261117.md','tests/legacy/test_planner_value_supervision.py']))
 

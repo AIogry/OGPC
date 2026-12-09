@@ -1,6 +1,6 @@
 # Giant 任务尺度评估与 Stitch 原生基线
 
-同一张 Giant 地图上检验现有 Navigate 策略能完成的任务尺度。独立比较同方法、同 seed 的 Navigate 和 Stitch 原生策略，分别测官方任务和共享的 Medium 尺度。执行参数见 [尺度配置](../../../configs/giant_navigation_scale.json) 与 [Stitch 配置](../../../configs/giant_stitch_baselines.json)。
+同一张 Giant 地图上检验现有 Navigate 策略能完成的任务尺度。独立比较同方法、同 seed 的 Navigate 和 Stitch 原生策略，分别测官方任务和共享的 Medium 尺度。执行参数见 [尺度配置](../../../configs/graph_evaluation/giant_navigation_scale.json) 与 [Stitch 配置](../../../configs/baseline_training/giant_stitch_baselines.json)。
 
 ## Giant 任务尺度
 

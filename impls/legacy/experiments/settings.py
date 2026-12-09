@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_CONFIG = ROOT / 'configs/goal_planning.json'
+DEFAULT_CONFIG = ROOT / 'configs/legacy/goal_planning/goal_planning.json'
 
 
 def load_config(path=None):

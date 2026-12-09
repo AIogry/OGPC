@@ -13,7 +13,7 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install numpy scipy
 python scripts/ogpc.py --help
-python scripts/ogpc.py baseline-study --help
+python scripts/ogpc.py study --help
 python -m unittest discover -s tests/graphs
 python -m unittest discover -s tests/runtime
 ```
@@ -42,19 +42,19 @@ GCBC, GCIVL, GCIQL, HIQL, CRL, QRL, OTA, CoGHP and MQE share the maintained algo
 
 ## Configuration-driven execution
 
-The maintained training and graph-evaluation interfaces use `schema_version: 2` and the existing `baseline-study` command. Methods, bodies, seeds, graph resolution, lookahead distance, episode counts and checkpoint steps are explicit configuration values. Repeated seed submissions reference shared experiment groups. See the [configuration and execution guide](configs/README.md).
+The maintained training and graph-evaluation interfaces use `schema_version: 2` and the typed `study train` and `study graph-eval` commands. Methods, bodies, seeds, graph resolution, lookahead distance, episode counts and checkpoint steps are explicit configuration values. Repeated seed submissions reference shared experiment groups. See the [configuration and execution guide](configs/README.md).
 
-The [graph evaluation configuration](configs/graph_evaluation.json) is a short engineering acceptance example. The [HIQL/CRL configuration](configs/giant_stitch_hiql_crl.json) registers the approved seed-completion batch. Input data and checkpoints are resolved from their recorded identities.
+The [graph evaluation configuration](configs/graph_evaluation/graph_evaluation.json) is a short engineering acceptance example. The [HIQL/CRL configuration](configs/baseline_training/giant_stitch_hiql_crl.json) registers the approved seed-completion batch. Input data and checkpoints are resolved from their recorded identities.
 
 ## Experiments
 
 | Question | Entry point | Configuration |
 |---|---|---|
-| Does exact graph guidance improve frozen policies? | `python scripts/ogpc.py baseline-study --help` | [Giant-Stitch EXACT_G4](configs/giant_stitch_exact_g4.json) |
-| Does the improvement persist across training seeds? | `python scripts/ogpc.py baseline-study --help` | [Three-seed protocol](configs/giant_stitch_exact_g4_three_seeds.json) |
-| How does performance vary with task scale? | `python scripts/ogpc.py baseline-study --help` | [Three-scale comparison](configs/giant_stitch_scale_extension.json) |
-| Can recorded motion segments be matched? | `python scripts/ogpc.py segment-recurrence --help` | [Segment recurrence](configs/giant_stitch_segment_recurrence.json) |
-| Can frozen policies execute trajectory handoffs? | `python scripts/ogpc.py ant-stitch-handoff --help` | [Ant handoff](configs/ant_stitch_handoff_radius.json) |
+| Does exact graph guidance improve frozen policies? | `python scripts/ogpc.py study --help` | [Giant-Stitch EXACT_G4](configs/graph_evaluation/giant_stitch_exact_g4.json) |
+| Does the improvement persist across training seeds? | `python scripts/ogpc.py study --help` | [Three-seed protocol](configs/graph_evaluation/giant_stitch_exact_g4_three_seeds.json) |
+| How does performance vary with task scale? | `python scripts/ogpc.py study --help` | [Three-scale comparison](configs/graph_evaluation/giant_stitch_scale_extension.json) |
+| Can recorded motion segments be matched? | `python scripts/ogpc.py segment-recurrence --help` | [Segment recurrence](configs/trajectory_audit/giant_stitch_segment_recurrence.json) |
+| Can frozen policies execute trajectory handoffs? | `python scripts/ogpc.py ant-stitch-handoff --help` | [Ant handoff](configs/handoff/ant_stitch_handoff_radius.json) |
 
 ## Provenance and validation
 

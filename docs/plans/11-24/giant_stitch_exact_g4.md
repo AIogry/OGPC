@@ -21,7 +21,7 @@
 
 沿有向最短路，从实际 `s` 累计路长，返回首次达到 4 米的代表点的**完整观测**。如果先走到目标节点、起终点在同一节点，给原 `g`。起点或目标无法附着、或图上无有向路线时，也用原 `g`，并分别记录回退原因。Point、Ant、Humanoid 的目标维度用真实数据和环境接口核对，预期为 2／29／69。图只用 XY 选路，Ant 和 Humanoid 的身体分量来自同一实录代表行。地图仅用于诊断。
 
-优先复用 [RouteGraph 和构边逻辑](../../../impls/utils/point_ant_routes.py)、[附着和路标读出](../../../impls/utils/stitch_routes.py)、[图教师评估接口](../../../impls/evaluation/point_ant.py)及 [Giant 官方题库和评估](../../../impls/evaluation/giant_tasks.py)。将硬编码的数据来源和身体适配放回原职责模块处理。Point 先核对历史 Stitch 图的来源与边、代表、读出一致性，再决定是否复用。[历史 Point-Stitch 教师方案](../11-18/action_g4_pointmaze_giant_stitch_20261118.md)
+优先复用 [RouteGraph 和构边逻辑](../../../impls/legacy/utils/point_ant_routes.py)、[附着和路标读出](../../../impls/legacy/utils/stitch_routes.py)、[图教师评估接口](../../../impls/legacy/evaluation/point_ant.py)及 [Giant 官方题库和评估](../../../impls/evaluation/graph_eval/tasks.py)。将硬编码的数据来源和身体适配放回原职责模块处理。Point 先核对历史 Stitch 图的来源与边、代表、读出一致性，再决定是否复用。[历史 Point-Stitch 教师方案](../11-18/action_g4_pointmaze_giant_stitch_20261118.md)
 
 ## 预算与验收
 

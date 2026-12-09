@@ -10,7 +10,7 @@ import time
 import numpy as np
 from scipy.spatial import cKDTree
 
-from impls.evaluation.giant_tasks import _archive_env
+from impls.evaluation.physics import archive_giant_navigate_env
 from impls.evaluation.physics import time_limit
 from impls.evaluation.handoff.questions import crosses_wall, giant_wall_boxes
 from impls.runtime.artifacts import baseline_artifact, read, sha, stamp, use_local_diagnostics, write
@@ -464,7 +464,7 @@ def prepare_bank(root, cfg):
     write(history_path, evidence)
     spec_sha = sha(spec_path)
     use_local_diagnostics()
-    env = _archive_env('antmaze')
+    env = archive_giant_navigate_env('antmaze')
     try:
         raw = env.unwrapped
         if (env.spec.id, raw._goal_tol, raw.dt, raw.model.nq, raw.model.nv) != (

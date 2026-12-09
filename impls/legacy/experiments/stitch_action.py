@@ -15,7 +15,7 @@ from impls.runtime.artifacts import read, sha, stamp, write
 from impls.runtime.sources import local_teacher_source
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/stitch_action.json'
+CONFIG = REPO / 'configs/legacy/action_distillation/stitch_action.json'
 CFG = read(CONFIG)
 ROOT = REPO / CFG['run_root']
 PYTHON = Path(sys.executable)

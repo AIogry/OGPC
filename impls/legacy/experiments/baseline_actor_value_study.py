@@ -14,8 +14,8 @@ from impls.runtime.artifacts import read, write, sha, stamp, status, dependencie
 from impls.legacy.agents.baseline_actor_value import arms_for
 
 PROJECT = Path(__file__).resolve().parents[3]
-CONFIG = PROJECT/'configs/baseline_actor_value_study.json'
-FILES = ['scripts/navigation.py', 'configs/baseline_actor_value_study.json',
+CONFIG = PROJECT/'configs/legacy/baseline_mechanisms/baseline_actor_value_study.json'
+FILES = ['scripts/legacy/navigation/navigation.py', 'configs/legacy/baseline_mechanisms/baseline_actor_value_study.json',
     'impls/experiments/__init__.py', 'impls/legacy/experiments/baseline_actor_value_study.py',
     'impls/legacy/agents/baseline_actor_value.py', 'impls/legacy/utils/baseline_actor_value_training.py',
     'impls/runtime/sources.py', 'impls/runtime/artifacts.py', 'impls/legacy/utils/baseline_training.py',
@@ -303,7 +303,7 @@ def execute(root):
                     available = sorted(os.sched_getaffinity(0)); total = cfg['cpu_workers']+cfg['gpu_workers']
                     affinity = available[(slot+cfg['gpu_workers'] if cpu else slot)::total]
                     command = ['taskset', '-c', ','.join(map(str, affinity)), sys.executable, '-u',
-                        str(worker_source()/'scripts/navigation.py'), 'actor-value-study', 'worker', '--root', str(root), '--job', j['id']]
+                        str(worker_source()/'scripts/legacy/navigation/navigation.py'), 'actor-value-study', 'worker', '--root', str(root), '--job', j['id']]
                     with (root/'logs'/f"{j['id']}.log").open('xb') as stream:
                         proc = subprocess.Popen(command, env=child_environment(root, cpu), cwd=worker_source(),
                             stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)

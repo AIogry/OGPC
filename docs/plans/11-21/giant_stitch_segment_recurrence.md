@@ -8,7 +8,7 @@
 
 ## 1. 输入、时间和合法窗口
 
-使用 `<dataset-dir>/` 下三个 `*-giant-stitch-v0.npz` 训练归档。轨迹 ID 用原文件内从零开始的回合序号。按原始 `terminals` 恢复各回合首末帧。若一条轨迹有 $T_A+1$ 帧，则有 $T_A$ 个有效动作，时长 $h$ 的合法起点为 $0\le t\le T_A-h$。末帧可作窗口终点，动作行 $t,\ldots,t+h-1$ 须属于同一条记录。可复用仓库的 [episode_layout](../../../impls/utils/supervision_decomposition.py) 与 [原始数据布局](../../../ogbench/utils.py)。
+使用 `<dataset-dir>/` 下三个 `*-giant-stitch-v0.npz` 训练归档。轨迹 ID 用原文件内从零开始的回合序号。按原始 `terminals` 恢复各回合首末帧。若一条轨迹有 $T_A+1$ 帧，则有 $T_A$ 个有效动作，时长 $h$ 的合法起点为 $0\le t\le T_A-h$。末帧可作窗口终点，动作行 $t,\ldots,t+h-1$ 须属于同一条记录。可复用仓库的 [episode_layout](../../../impls/legacy/utils/supervision_decomposition.py) 与 [原始数据布局](../../../ogbench/utils.py)。
 
 | 训练数据集 | 生成配置下的记录数 × 每条有效步数 | 每控制步模拟时间 | 本轮用途 |
 |---|---:|---:|---|

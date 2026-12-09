@@ -38,7 +38,7 @@ def verify_registered_source(root, files):
 
 
 def snapshot(root,repo,cfg):
-    files=['configs/stitch_action.json',cfg['design'],cfg['teacher_reference'],'scripts/navigation.py',
+    files=['configs/legacy/action_distillation/stitch_action.json',cfg['design'],cfg['teacher_reference'],'scripts/legacy/navigation/navigation.py',
         'impls/legacy/experiments/stitch_action.py','impls/legacy/experiments/stitch_action_runner.py',
         'impls/runtime/sources.py','impls/legacy/utils/stitch_routes.py','impls/legacy/utils/stitch_students.py','impls/legacy/evaluation/stitch_action.py','impls/legacy/evaluation/stitch_action_analysis.py',
         'impls/legacy/utils/supervision_decomposition.py','impls/legacy/utils/supervision_decomposition_training.py',
@@ -70,7 +70,7 @@ def dispatch(root,cfg,repo,python):
         def stage(name,arm=None,seed=None,marker=None):
             if marker and marker.exists():return
             args=[name];args+=(['--arm',arm] if arm else []);args+=(['--seed',str(seed)] if seed is not None else [])
-            tag='_'.join(str(x) for x in (name,arm,seed) if x is not None);cmd=[str(python),'-u',str(repo/'scripts/navigation.py'),'stitch-action',*args]
+            tag='_'.join(str(x) for x in (name,arm,seed) if x is not None);cmd=[str(python),'-u',str(repo/'scripts/legacy/navigation/navigation.py'),'stitch-action',*args]
             cores=sorted(os.sched_getaffinity(0));slot=(sum(ord(c) for c in tag)%2 if seed is None else seed%2)
             # CPU thread caps keep independent JAX processes from oversubscribing the host. Both student processes see only the authorized GPU.
             use=cores[slot::2][:5];env={**os.environ,'OMP_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1','MKL_NUM_THREADS':'1','NUMEXPR_NUM_THREADS':'1',

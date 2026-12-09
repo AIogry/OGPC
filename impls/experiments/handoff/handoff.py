@@ -9,13 +9,13 @@ import subprocess
 import sys
 import time
 
-from impls.experiments.baseline_campaign import stage_source
+from impls.runtime.queue import stage_source
 from impls.runtime.queue import Job, run_wave
 from impls.runtime.locks import dispatcher_lock
 from impls.runtime.artifacts import read, sha, stamp, write
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/ant_stitch_handoff_radius.json'
+CONFIG = REPO / 'configs/handoff/ant_stitch_handoff_radius.json'
 
 
 def register(root, cfg):
@@ -23,7 +23,7 @@ def register(root, cfg):
         from impls.experiments.handoff.transfer import register_transfer
 
         return register_transfer(root, cfg)
-    from impls.experiments.baseline_training import dataset_identity
+    from impls.experiments.policy_training.batch import dataset_identity
 
     parent = Path(cfg['parent_root'])
     parent_plan = parent / 'training_plan.json'
@@ -97,7 +97,7 @@ def refresh_weights(root, cfg):
         from impls.experiments.handoff.transfer import refresh_transfer_weights
 
         return refresh_transfer_weights(root, cfg)
-    from impls.experiments.baseline_training import record_for
+    from impls.experiments.policy_training.batch import record_for
     from impls.runtime.sources import local_teacher_source
 
     parent = Path(cfg['parent_root'])

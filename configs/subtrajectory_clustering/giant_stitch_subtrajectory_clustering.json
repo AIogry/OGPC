@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "metric": {
+    "seed": 0,
+    "width": 512,
+    "batch_size": 1024,
+    "updates": 1000000,
+    "checkpoints": [100000, 250000, 500000, 750000, 1000000],
+    "far_push": 250
+  },
+  "clustering": {
+    "seed": 0,
+    "episodes": 16,
+    "frame_stride": 6,
+    "anchor_every": 4,
+    "max_centers": 96,
+    "lengths_m": [1, 2, 4],
+    "min_member_m": 0.5,
+    "min_support": 3,
+    "xy_thresholds": [0.10, 0.14, 0.20, 0.28, 0.40, 0.56, 0.80, 1.12, 1.60],
+    "iqe_thresholds": [0.5, 0.7, 1, 1.4, 2, 2.8, 4, 5.6, 8, 11.2, 16]
+  }
+}

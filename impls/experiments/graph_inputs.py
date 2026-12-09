@@ -168,7 +168,9 @@ def _prepare_stitch_graph(folder, body, cfg, raw):
     routes = RouteGraph.__new__(RouteGraph)
     routes._load(folder,bin_width=width,attach_limit=attachment)
     verification = _verify_route_samples(routes, obs, terminals,cfg['lookahead_m'])
-    history = _historical_point_graph(cfg, raw, graph, routes, obs) if body == 'point' and width == .5 and attachment == 1. else None
+    history = None
+    if cfg['study_kind'] == 'giant_stitch_exact_g4' and body == 'point' and width == .5 and attachment == 1.:
+        history = _historical_point_graph(cfg, raw, graph, routes, obs)
     components, labels = connected_components(csr_matrix((costs, (a, b)), shape=(n, n)),
                                               directed=True, connection='strong')
     summary = {'body': body, 'experiment': cfg['study_kind'], 'training_file': raw,

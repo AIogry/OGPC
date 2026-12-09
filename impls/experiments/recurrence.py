@@ -13,7 +13,7 @@ import time
 from impls.runtime.artifacts import read, sha, stamp, write
 
 REPO = Path(__file__).resolve().parents[2]
-CONFIG = REPO / 'configs/giant_stitch_segment_recurrence.json'
+CONFIG = REPO / 'configs/trajectory_audit/giant_stitch_segment_recurrence.json'
 
 
 def register(root, cfg):
@@ -362,6 +362,6 @@ def worker(root, stage, *parts):
     if stage=='search':
         return search_shard(root,parts[0],map(int,parts[1:]))
     if stage=='report':
-        from impls.evaluation.recurrence import report
+        from impls.evaluation.recurrence.report import report
         return report(root)
     raise ValueError(f'Unknown worker stage: {stage}')

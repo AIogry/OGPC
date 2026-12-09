@@ -9,7 +9,7 @@
 ## 训练配方和运行入口
 
 - 每个身体使用上一轮登记的原始 Giant-Stitch 训练集和验证集，数据集名为 `pointmaze-giant-stitch-v0`、`antmaze-giant-stitch-v0`、`humanoidmaze-giant-stitch-v0`。开跑前逐份核对两个 split 的 SHA-256。每个身体和方法复用上一轮登记的训练器源码及配置模板，保留超参数、采样规则和训练预算。模板来源是 Navigate seed 0 的配置与源码。新训练不加载模板权重；初始化和各随机流按本次训练 seed 及原生训练器的派生规则生成，并记录实际值。[冻结模板与数据清单](../../../impls/exp/baseline/giant_stitch_baselines_seed0_20261123/training_plan.json) · [历史权重清单](../../../impls/exp/baseline/giant_stitch_baselines_seed0_20261123/stitch_inventory.json)
-- 在现有 `baseline-study` 入口扩展训练 seed 和设备分配。旧配置将 worker 和物理 GPU 0 绑定，训练任务、输出及续跑检查也按 seed 0 编写。由新配置生成这 18 个训练任务，按数据集、身体、方法和 seed 区分任务、锁、输出及续跑身份，兼容旧 seed 0 路径。把实现留在现有训练编排、训练调用和设备调度模块中。[原训练配置](../../../configs/giant_stitch_baselines.json) · [训练编排](../../../impls/experiments/baseline_campaign.py) · [训练调用与权重校验](../../../impls/utils/baseline_stitch_training.py) · [设备调度](../../../impls/experiments/point_ant_dispatch.py) · [项目复现规范](../../OGPC_SOURCES.md)
+- 在现有 `baseline-study` 入口扩展训练 seed 和设备分配。旧配置将 worker 和物理 GPU 0 绑定，训练任务、输出及续跑检查也按 seed 0 编写。由新配置生成这 18 个训练任务，按数据集、身体、方法和 seed 区分任务、锁、输出及续跑身份，兼容旧 seed 0 路径。把实现留在现有训练编排、训练调用和设备调度模块中。[原训练配置](../../../configs/baseline_training/giant_stitch_baselines.json) · [训练编排](../../../impls/legacy/experiments/stitch_campaign.py) · [训练调用与权重校验](../../../impls/experiments/policy_training/batch.py) · [设备调度](../../../impls/legacy/experiments/point_ant_dispatch.py) · [项目复现规范](../../OGPC_SOURCES.md)
 - 新运行根为 `impls/exp/baseline/giant_stitch_baselines_seed12_20261125`。登记计划、18 项任务表、实际训练命令及解析后的配置、源码提交及相关未提交改动的快照、运行环境版本、随机流和数据校验值。正式训练用 `baseline-study execute --phase train`，并指定新配置和运行根。任务失败后，只有通过完整身份和哈希校验的同任务全状态断点可用于续跑；记录失败原因、尝试及所用断点。
 
 ## GPU 0 和 GPU 1 并行

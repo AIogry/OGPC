@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "study_name": "baseline_mechanism_repair",
+  "registered_date": "2026-11-16",
+  "baseline_root": "/data/qijunrong/06-RL/offline-rl/exp/baseline",
+  "prior_graph": "docs/legacy/11-16/evidence/round3/data_graph",
+  "run_root": "impls/exp/baseline/diagnostics_20261116_mechanism_repair",
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "methods": [
+    "gcbc",
+    "gcivl",
+    "gciql",
+    "crl",
+    "qrl",
+    "mqe",
+    "hiql",
+    "ota",
+    "coghp"
+  ],
+  "environments": [
+    "pointmaze-giant-navigate-v0",
+    "antmaze-giant-navigate-v0",
+    "humanoidmaze-giant-navigate-v0"
+  ],
+  "selection_rationale": "Include all nine completed baselines, including GCBC; compare targeted changes against equal-budget unchanged-objective continuation and test new start-goal combinations.",
+  "physical_gpu": 1,
+  "gpu_uuid": "GPU-8c1feab3-0fcf-396d-1a2e-f12af187f066",
+  "gpu_workers": 2,
+  "cpu_workers": 4,
+  "rollout_batch_size": 16,
+  "pilot_episodes_per_task": 10,
+  "confirmation_episode_start": 10,
+  "confirmation_episodes_per_task": 40,
+  "transfer_episodes_per_task": 20,
+  "fine_tune_steps": 50000,
+  "training_milestones": [
+    10000,
+    50000
+  ],
+  "scratch_stability_steps": 600000,
+  "scratch_stability_milestones": [
+    100000,
+    300000,
+    600000
+  ],
+  "log_interval": 1000,
+  "sampling_seed": 16112026,
+  "training_pilot_seed": 0,
+  "training_promotion_gain_pp": 10,
+  "training_promotion_max_per_method_environment": 2,
+  "goal_invariance_promotion": "Joint success under both nominal and fixed alternate descriptions must improve by>=10pp over matched continuation, and nominal success may fall by at most5pp. Both descriptions preserve the same physical task; joint success is the intersection on paired episodes.",
+  "training_arms_point": [
+    "continuation",
+    "actor_short",
+    "value_uniform"
+  ],
+  "training_arms_body": [
+    "continuation",
+    "goal_invariance"
+  ],
+  "gcivl_extra_arm": "bounded_targets",
+  "goal_region_reward_methods": [
+    "gcivl",
+    "gciql",
+    "hiql",
+    "ota",
+    "coghp"
+  ],
+  "nontraining_point_conditions": [
+    "native",
+    "checkpoint_fixed800",
+    "checkpoint_fixed900",
+    "graph_2m",
+    "graph_4m",
+    "graph_8m",
+    "direct_4m",
+    "graph_hold10",
+    "graph_hold25",
+    "checkpoint_periodic",
+    "checkpoint_mean"
+  ],
+  "nontraining_promotion_gain_pp": 10,
+  "nontraining_promotion_max_per_method": 2,
+  "planner_seeds": [
+    0,
+    1,
+    2
+  ],
+  "planner_steps": 30000,
+  "planner_batch_size": 256,
+  "planner_hidden_dims": [
+    256,
+    256,
+    256
+  ],
+  "planner_lr": 0.0003,
+  "planner_training_queries": 500000,
+  "planner_validation_queries": 20000,
+  "planner_label_horizon": 25,
+  "planner_route_lookahead": 4.0,
+  "planner_variants": [
+    "trajectory_regression",
+    "trajectory_classification",
+    "route_regression",
+    "route_classification"
+  ],
+  "confirmation_rule": "Pilot is seed0 and episodes0..9. A training arm must beat matched continuation by >=10pp to qualify; at most two arms per method/environment. Qualifying arms and their control are trained on seeds1/2 and evaluated on episodes10..49 for all three seeds. Inference arms must beat paired native by >=10pp, at most two per method; checkpoint portfolios instead must beat the best of fixed800k/fixed900k/1M. Planner screens use all3 paired seeds and require mean gain>=10pp and at least2 improved seeds, at most2 variants per method. No parameter retuning on confirmation; new Point start-goal pairs form a separate transfer bank.",
+  "scope": "Fine-tuning preserves full original optimizer/target state but uses controlled independent state-index and goal RNG streams shared between arms. It is not bitwise continuation of the original sampler. Only GPU1 may be used; closed-loop evaluation is CPU. Original checkpoints and data are read-only. Distilled planner training uses only original training observations; its held-out query split is not a new map."
+}

@@ -17,13 +17,13 @@ from impls.runtime.sources import ogpc_root
 
 PROJECT = ogpc_root()
 FILES=['impls/runtime/sources.py','impls/legacy/utils/supervision_sources.py','vendor/navigate/round4_planner.py',
-    'scripts/navigation.py','configs/supervision_decomposition.json',
+    'scripts/legacy/navigation/navigation.py','configs/legacy/baseline_mechanisms/supervision_decomposition.json',
     'impls/legacy/experiments/supervision_decomposition.py','impls/legacy/experiments/supervision_decomposition_runner.py',
     'impls/runtime/artifacts.py','impls/legacy/utils/supervision_decomposition.py','impls/legacy/utils/supervision_decomposition_labels.py',
     'impls/legacy/utils/supervision_decomposition_training.py','impls/legacy/networks/baseline_planner.py',
     'impls/legacy/evaluation/supervision_decomposition_models.py','impls/legacy/evaluation/supervision_decomposition_analysis.py',
     'impls/legacy/evaluation/supervision_decomposition_rollouts.py','tests/graphs/test_supervision_decomposition.py',
-    'docs/experiments/round4_supervision_decomposition_20261118.md']
+    'docs/legacy/experiments/round4_supervision_decomposition_20261118.md']
 
 
 def identity(pid):
@@ -175,7 +175,7 @@ def execute(root):
                 available=possible
             if not available:continue
             slot=available[0];cpu_slot=slot if gpu else slot+2;affinity=cores[cpu_slot::6]
-            command=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
+            command=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
                 'supervision-decomposition','worker','--root',str(root),'--job',job['id']]
             stream=(root/'logs'/(job['id']+'.log')).open('x')
             proc=subprocess.Popen(command,cwd=worker_source(),env=child_environment(root,slot if gpu else None),

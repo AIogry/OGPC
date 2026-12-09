@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
-from impls.experiments.baseline_campaign import stage_source
+from impls.runtime.queue import stage_source
 from impls.runtime.queue import Job, run_wave, snapshot
 from impls.runtime.artifacts import read, sha, stamp, write
 

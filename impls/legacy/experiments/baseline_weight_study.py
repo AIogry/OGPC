@@ -10,7 +10,7 @@ from impls.runtime.artifacts import worker_source, worker_pythonpath, verify_stu
 from impls.runtime.artifacts import read,write,status,sha,stamp
 
 PROJECT = Path(__file__).resolve().parents[3]
-FILES = ['scripts/navigation.py','impls/legacy/experiments/baseline_weight_study.py',
+FILES = ['scripts/legacy/navigation/navigation.py','impls/legacy/experiments/baseline_weight_study.py',
          'impls/legacy/evaluation/baseline_weight_audit.py','impls/legacy/agents/baseline_actor_weights.py',
          'impls/legacy/agents/baseline_actor_value.py','impls/legacy/utils/baseline_actor_value_training.py',
          'impls/runtime/sources.py', 'impls/runtime/artifacts.py','impls/legacy/utils/baseline_training.py']
@@ -50,7 +50,7 @@ def execute(output):
     for job in cfg['jobs']:
         out=output/'jobs'/job
         if out.exists():raise FileExistsError('Use a new audited execution directory: '+str(out))
-        command=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
+        command=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
             'audit-actor-weights','worker','--root',cfg['root'],'--job',job,'--output',str(out),
             '--batches',str(cfg['batches']),'--gradient-batches',str(cfg['gradient_batches'])]
         with (output/'logs'/f'{job}.log').open('xb') as stream:

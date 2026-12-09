@@ -91,7 +91,7 @@ def audit(output=None):
                ('planner_weighting', 'planner_value_supervision.json')]
     roots = {}; all_jobs = {}; all_configs = {}; launchers = {}; registry_hashes = {}
     for name, file in configs:
-        root = baseline_artifact(read(PROJECT/'configs'/file)['run_root']); roots[name] = root
+        root = baseline_artifact(read(PROJECT/'configs/legacy/baseline_mechanisms'/file)['run_root']); roots[name] = root
         cfg = read(root/'config.json'); all_configs[name] = cfg
         registry_hashes[name]=sha(root/'jobs.json')
         jobs = read(root/'jobs.json'); all_jobs[name] = {j['id']: j for j in jobs}

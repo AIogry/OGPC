@@ -6,25 +6,29 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMANDS = ('review-plan', 'baseline-study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range', 'local-metric-study')
+COMMANDS = ('review-plan', 'study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range', 'local-metric-study', 'subtrajectory-clustering')
 
 def main():
     parser = argparse.ArgumentParser(
         description="OGPC — Offline graph construction for frozen-policy test-time control",
-        epilog="Graph research: review-plan, baseline-study, segment-recurrence, "
+        epilog="Graph research: review-plan, study, segment-recurrence, "
                "ant-stitch-handoff, ant-local-policy-range. "
                "Other commands restore the historical research workflows.")
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
-    if args.command == 'baseline-study':
+    if args.command == 'study':
         sys.path.insert(0, str(ROOT))
-        from impls.experiments.baseline_campaign import cli
+        from impls.experiments.study import cli
         return cli(args.arguments)
     if args.command == 'local-metric-study':
         sys.path.insert(0, str(ROOT))
         from impls.experiments.local_metric.study import main as local_metric_study
         return local_metric_study(args.arguments)
+    if args.command == 'subtrajectory-clustering':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.subtrajectory_clustering import main as subtrajectory_clustering
+        return subtrajectory_clustering(args.arguments)
     if args.command == 'ant-local-policy-range':
         sys.path.insert(0, str(ROOT))
         from impls.experiments.local_control.policy_range import main as ant_local_policy_range
@@ -51,7 +55,7 @@ def main():
         from impls.experiments.review_plan import main as review_plan
         return review_plan(args.arguments)
     os.chdir(ROOT)  # Legacy study output paths are relative to the checkout.
-    os.execv(sys.executable, [sys.executable, str(ROOT / "scripts/navigation.py"), args.command, *args.arguments])
+    os.execv(sys.executable, [sys.executable, str(ROOT / "scripts/legacy/navigation/navigation.py"), args.command, *args.arguments])
 
 if __name__ == "__main__":
     raise SystemExit(main())

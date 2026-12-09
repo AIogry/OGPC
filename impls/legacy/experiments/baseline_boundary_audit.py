@@ -10,7 +10,7 @@ from impls.runtime.artifacts import worker_source, worker_pythonpath, verify_stu
 from impls.runtime.artifacts import read,write,sha,stamp,policy_for
 
 PROJECT=Path(__file__).resolve().parents[3]
-FILES=['scripts/navigation.py','impls/legacy/experiments/baseline_boundary_audit.py','impls/runtime/sources.py', 'impls/runtime/artifacts.py']
+FILES=['scripts/legacy/navigation/navigation.py','impls/legacy/experiments/baseline_boundary_audit.py','impls/runtime/sources.py', 'impls/runtime/artifacts.py']
 
 
 def locate(root,output):
@@ -116,7 +116,7 @@ def execute(output):
         MKL_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1',MUJOCO_GL='egl',MUJOCO_EGL_DEVICE_ID='1',PYTHONPATH=worker_pythonpath())
     (output/'logs').mkdir(exist_ok=True)
     for index,case in enumerate(cfg['cases']):
-        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
+        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
                  'audit-goal-boundaries','worker','--output',str(output),'--case-index',str(index)]
         with (output/'logs'/f'{index:03d}.log').open('xb') as log:
             proc=subprocess.Popen(command,cwd=worker_source(),env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)

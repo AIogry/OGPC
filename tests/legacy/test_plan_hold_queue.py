@@ -11,7 +11,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from scripts.run_plan_hold_queue import child_environment, load_plan, run_queue, sha256
+from scripts.legacy.joint_planner.run_plan_hold_queue import child_environment, load_plan, run_queue, sha256
 
 
 FAKE_EVALUATOR = r'''
@@ -122,7 +122,7 @@ class PlanHoldQueueTests(unittest.TestCase):
         self.assertEqual(record['returncode'], 0)
         self.assertTrue((self.root / 'jobs/first/evaluation/protocol.json').exists())
         self.assertFalse((self.root / 'jobs/first/protocol.json').exists())
-        with patch('scripts.run_plan_hold_queue.subprocess.Popen', side_effect=AssertionError('duplicate launch')):
+        with patch('scripts.legacy.joint_planner.run_plan_hold_queue.subprocess.Popen', side_effect=AssertionError('duplicate launch')):
             self.assertEqual(self.run_queue(execute=True)['status'], 'already_completed')
 
     def test_working_evaluator_changes_do_not_change_frozen_queue(self):

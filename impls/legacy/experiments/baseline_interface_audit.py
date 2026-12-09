@@ -14,7 +14,7 @@ from impls.runtime.artifacts import worker_source, worker_pythonpath, verify_stu
 from impls.runtime.artifacts import read, write, sha, stamp, plain
 
 PROJECT=Path(__file__).resolve().parents[3]
-FILES=['scripts/navigation.py','impls/legacy/experiments/baseline_interface_audit.py','impls/runtime/sources.py', 'impls/runtime/artifacts.py',
+FILES=['scripts/legacy/navigation/navigation.py','impls/legacy/experiments/baseline_interface_audit.py','impls/runtime/sources.py', 'impls/runtime/artifacts.py',
        'docs/experiments/baseline_interface_audit_20261117.md']
 
 
@@ -132,7 +132,7 @@ def execute(output):
         if (folder/'summary.json').exists():continue
         if not ready(root,model):continue
         if folder.exists():raise RuntimeError('Review incomplete interface audit before resuming: '+model)
-        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
+        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
                  'audit-value-interface','worker','--output',str(output),'--model',model]
         with (output/'logs'/f'{model}.log').open('xb') as log:
             proc=subprocess.Popen(command,cwd=worker_source(),env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)

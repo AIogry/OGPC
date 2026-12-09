@@ -4,9 +4,15 @@
 
 当前主线是离线图构建对冻结目标条件策略的测试时增强，以 EXACT_G4 为固定比较起点。输入为离线记录和已经训练好的完整策略。图的有向可达、策略的局部控制能力、路标状态适配及最终闭环成功分别验证。
 
-当前目录职责与入口见[源码索引](OGPC_SOURCES.md)。已公开的研究结果和本次源码迁移检查见[结果页](RESULTS.md)。配置位于 `configs`，正式协议位于 `docs/plans`，实际运行在配置指定的独立目录中保存输入身份、冻结源码、回合记录和报告。
+当前目录职责与入口见[源码索引](OGPC_SOURCES.md)。已公开的研究结果和本次源码迁移检查见[结果索引](RESULTS.md)，早期诊断与报告包见[历史资料](legacy/README.md)。配置位于 `configs`，正式协议位于 `docs/plans`，实际运行在配置指定的独立目录中保存输入身份、冻结源码、回合记录和报告。
 
-九种基线及 MQE 的统一恢复入口位于 `impls/agents/frozen.py`。图构建与查询位于 `impls/graphs`，执行时目标选择位于 `impls/controllers`。Giant EXACT_G4 从 `scripts/ogpc.py baseline-study` 直接进入实验编排。环境按原最终目标判成功，Ant 与 Humanoid 的图路标保留代表行的完整状态。
+现行 `study train` 直接交给[策略训练批次](../impls/experiments/policy_training/batch.py)，`study graph-eval` 由[冻结策略图评估](../impls/experiments/graph_eval.py)编排。训练的单任务入口与审计位于同一训练子包。已有请求的执行签名和 worker 命令按各自冻结源码的目录结构核验。
+
+日常实验仍通过 `scripts/ogpc.py` 启动。数据下载和早期实验脚本按用途归档，路径及旧快照的调用规则见[命令脚本索引](OGPC_SOURCES.md#命令脚本)。
+
+AQM 距离训练与 XY／IQE 子轨迹聚类的 pilot 入口见[子轨迹聚类调用索引](OGPC_SOURCES.md#giant-stitch-子轨迹聚类)。它使用离线训练记录和配对候选，交付稳定区间、实录见证及覆盖率。
+
+九种基线及 MQE 的统一恢复入口位于 `impls/agents/frozen.py`。图构建与查询位于 `impls/graphs`，执行时目标选择位于 `impls/controllers`。Giant EXACT_G4 从 `scripts/ogpc.py study graph-eval` 显式选定配置后进入实验编排。环境按原最终目标判成功，Ant 与 Humanoid 的图路标保留代表行的完整状态。
 
 此前蒸馏、续训、动力学和导航学习实现在 `impls/legacy`，已有命令保留对应解析。历史精确复现使用对应运行的冻结源码与已登记输入。当前参数迁移的验收摘要见[来源与验证记录](../experiment_records/graph_migration_validation.json)。
 
@@ -18,13 +24,13 @@
 
 图侧已通过短时工程评估核验 0.5／1 米网格、4／2 米路标、五／九方法、不同回合数、分批 seed 和不同 checkpoint 步数。复用、明确重跑及损坏产物恢复均保留对应证据。工程检查与正式训练的最终完成状态见 `impls/exp/baseline/project_management_rectification_01_20261202/EXECUTION_STATUS.md`。后续正式网格效果比较另行登记。
 
-整改方案的 16 项工程验收已有逐项证据，保存在同一整改运行根的 `requirements.json` 和 `AUDIT.md`。两份真实并行提交已验证同一 seed 共用一个有效结果。登记失败保留原因及目录，最近有效请求保持可用；无显示环境的图登记也已通过。最终全库回归为 334 项测试、35 项跳过。完成的训练可通过 `baseline-study report` 独立读回模型、优化器、数据和实际源码，保存 `analysis/completion_audit.json`。正式百万步任务的最终验收仍待训练完成。
+整改方案的 16 项工程验收已有逐项证据，保存在同一整改运行根的 `requirements.json` 和 `AUDIT.md`。两份真实并行提交已验证同一 seed 共用一个有效结果。登记失败保留原因及目录，最近有效请求保持可用；无显示环境的图登记也已通过。最终全库回归为 334 项测试、35 项跳过。完成的训练可通过 `study train report` 独立读回模型、优化器、数据和实际源码，保存 `analysis/completion_audit.json`。正式百万步任务的最终验收仍待训练完成。
 
 ## Giant-Stitch 多尺度轨迹审计
 
 用户另行授权按[九项统计协议](plans/12-02/giant-stitch-multiscale-trajectory-audit.md)完成三身体 train／val、11 档容差的全量数据统计。旧联合 goal 的推进保持暂停，已经启动的补训队列继续运行。本统计使用 CPU 8–11，数值库单线程，不调用策略或模拟器闭环，不占用 GPU。
 
-配置为 `configs/giant_stitch_trajectory_audit.json`，经已有 `segment-recurrence` 入口进入版本二 `trajectory_audit` 模式。输入、源码和任务登记在 `impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000`；共有数据与科学配置对应根目录内的组，续跑核验并复用已完成文件。公共队列先完成 Point train，再按依赖安排文件任务；各身体 val 沿用本身体 train 的速度分层。
+配置为 `configs/trajectory_audit/giant_stitch_trajectory_audit.json`，经已有 `segment-recurrence` 入口进入版本二 `trajectory_audit` 模式。输入、源码和任务登记在 `impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000`；共有数据与科学配置对应根目录内的组，续跑核验并复用已完成文件。公共队列先完成 Point train，再按依赖安排文件任务；各身体 val 沿用本身体 train 的速度分层。
 
 2026-12-03 已完成全部 66 个组合、594 个统计交付项，并通过逐文件独立复算及最终交付审计。覆盖 22,000 条轨迹、6,622,000 行记录，完整配对证据共 79,784,982 行（包含不同实例、模式和筛选层）。[结果报告](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/FINDINGS.md) · [交付审计](../impls/exp/baseline/giant_stitch_multiscale_trajectory_audit/requests/request_0000/analysis/delivery_audit.json)。
 
@@ -84,7 +90,7 @@
 
 ## Medium／Large Stitch 五方法训练启动（2026-12-04）
 
-用户授权本机 GPU1 继续训练 GCBC、GCIQL、GCIVL、HIQL、CRL，Point／Ant／Humanoid，Medium／Large，seed 0／1／2，共 90 项百万步任务。配置为 `configs/medium_large_stitch_baselines.json`，协议为 `docs/plans/12-04/medium_large_stitch_baselines.md`。研究根 `impls/exp/baseline/medium_large_stitch_baselines`，正式清单在 `requests/request_0000`，三个 seed 仍写入共享 `experiment_groups` 的同组子目录。GPU1 双进程，原配方的周期验证和保存节点保留。
+用户授权本机 GPU1 继续训练 GCBC、GCIQL、GCIVL、HIQL、CRL，Point／Ant／Humanoid，Medium／Large，seed 0／1／2，共 90 项百万步任务。配置为 `configs/baseline_training/medium_large_stitch_baselines.json`，协议为 `docs/plans/12-04/medium_large_stitch_baselines.md`。研究根 `impls/exp/baseline/medium_large_stitch_baselines`，正式清单在 `requests/request_0000`，三个 seed 仍写入共享 `experiment_groups` 的同组子目录。GPU1 双进程，原配方的周期验证和保存节点保留。
 
 启动时预检发现 ml_collections 要求配置文件先于 `--agent.*` 参数，而维护版命令替换后顺序相反；已在原 `_command` 内修复并补回归检查，24 项相关测试通过。原失败预检与源码保留在 `preflight/requests/request_0000`，正式训练未越过门禁。修复后的预检在 `preflight_retry_001/preflight`，本次记录时 GPU1 已观察到两个实际训练 PID，首批 GCBC/GCIQL/GCIVL 短训通过。
 

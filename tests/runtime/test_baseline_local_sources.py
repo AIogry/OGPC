@@ -88,7 +88,7 @@ class LocalBaselineSources(unittest.TestCase):
     def test_launcher_uses_selected_round_outside_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
             for number in (1, 2, 3):
-                subprocess.run([sys.executable, PROJECT / 'scripts/early_diagnostics.py', str(number),
+                subprocess.run([sys.executable, PROJECT / 'scripts/legacy/navigation/early_diagnostics.py', str(number),
                                 'cli', '--help'], check=True, cwd=tmp, stdout=subprocess.DEVNULL)
 
 

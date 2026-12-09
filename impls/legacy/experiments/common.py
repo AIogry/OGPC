@@ -57,7 +57,7 @@ def phase(root, stage, **extra):
 def source_files(root=ROOT):
     files = {p for folder in SOURCE_FOLDERS for p in (root / folder).rglob('*')
              if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'}
-    files.update(root / name for name in ('scripts/navigation.py', 'README.md',
+    files.update(root / name for name in ('scripts/legacy/navigation/navigation.py', 'README.md',
                  'experiment_records/index.json', 'experiment_records/source_layout.json',
                  'experiment_records/dual_value_history.md'))
     return sorted(files)

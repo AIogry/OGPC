@@ -43,7 +43,7 @@ class LayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'jax.py').write_text("raise RuntimeError('JAX imported by metadata command')\n")
             env = dict(os.environ, PYTHONPATH=tmp)
-            result = subprocess.run([sys.executable, str(ROOT / 'scripts/navigation.py'), '--show-config'],
+            result = subprocess.run([sys.executable, str(ROOT / 'scripts/legacy/navigation/navigation.py'), '--show-config'],
                                     cwd=tmp, env=env, capture_output=True, text=True, check=True)
             config = json.loads(result.stdout)
             self.assertTrue(Path(config['paths']['data']).is_absolute())
@@ -61,7 +61,7 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(set(files), {str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()})
             for name, sha in files.items():
                 self.assertEqual(digest(source / name), sha)
-            for name in ('scripts/navigation.py', 'impls/legacy/experiments/train.py',
+            for name in ('scripts/legacy/navigation/navigation.py', 'impls/legacy/experiments/train.py',
                          'impls/legacy/agents/goal_planning.py', 'impls/legacy/networks/goal_planning.py',
                          'experiment_records/source_layout.json', 'configs/resolved.json'):
                 self.assertIn(name, files)

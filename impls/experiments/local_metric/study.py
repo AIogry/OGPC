@@ -10,7 +10,7 @@ from impls.runtime.artifacts import baseline_artifact, read, sha, status, write
 
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/giant_stitch_local_metric.json'
+CONFIG = REPO / 'configs/local_metric/giant_stitch_local_metric.json'
 CAMPAIGN = Path('OGPC/impls/exp/baseline/giant_stitch_baselines_seed0_20261123')
 HISTORICAL_POINT_GCIVL = Path(
     'historical/CoGHP/impls/exp/baseline/action_g4_pointmaze_giant_stitch_20261118/teacher/artifacts')

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts.launch_study_after import launch_once
+from scripts.legacy.joint_planner.launch_study_after import launch_once
 
 
 class DeferredStudyTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class DeferredStudyTests(unittest.TestCase):
     def invoke(self, execute=True):
         return launch_once(self.runner, self.after, self.root, ['1'], 2, execute)
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_missing_or_running_dependency_does_not_launch(self, popen):
         self.assertEqual(self.invoke()['status'], 'waiting')
         self.state(status='running', returncode=None)
@@ -50,14 +50,14 @@ class DeferredStudyTests(unittest.TestCase):
         popen.assert_not_called()
         self.runner.check_gpu_occupancy.assert_not_called()
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_failed_dependency_requires_attention(self, popen):
         self.state(status='failed', returncode=1)
         with self.assertRaisesRegex(ValueError, 'needs attention'):
             self.invoke()
         popen.assert_not_called()
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_completed_flag_without_valid_metrics_is_not_enough(self, popen):
         self.state()
         self.runner.validate_completed.side_effect = ValueError('missing exact evaluation step')
@@ -65,28 +65,45 @@ class DeferredStudyTests(unittest.TestCase):
             self.invoke()
         popen.assert_not_called()
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_ready_check_is_read_only(self, popen):
         self.state()
         self.assertEqual(self.invoke(False)['status'], 'ready')
         self.assertFalse((self.root / 'launcher.log').exists())
         popen.assert_not_called()
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_successful_launch_is_not_repeated(self, popen):
         self.state()
+        runner = self.source / 'scripts/run_study.py'
+        runner.parent.mkdir()
+        runner.touch()
         popen.return_value.pid = 12345
         first = self.invoke()
         self.assertEqual(first['status'], 'started')
         self.assertEqual(first['pid'], 12345)
         command = popen.call_args.args[0]
+        self.assertEqual(command[2], str(runner))
         self.assertEqual(command[command.index('--gpus')+1], '1')
         self.assertEqual(command[command.index('--workers-per-gpu')+1], '2')
         self.assertTrue(popen.call_args.kwargs['start_new_session'])
         self.assertEqual(self.invoke()['status'], 'already_launched')
         self.assertEqual(popen.call_count, 1)
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
+    def test_launch_uses_runner_from_archived_snapshot_layout(self, popen):
+        self.state()
+        runner = self.source / 'scripts/legacy/joint_planner/run_study.py'
+        runner.parent.mkdir(parents=True)
+        runner.touch()
+        popen.return_value.pid = 12345
+
+        result = self.invoke()
+
+        self.assertEqual(result['status'], 'started')
+        self.assertEqual(result['command'][2], str(runner))
+
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_busy_gpu_waits_without_creating_launch_intent(self, popen):
         self.state()
         self.runner.check_gpu_occupancy.side_effect = ValueError('Selected GPUs already have compute processes: example')
@@ -94,7 +111,7 @@ class DeferredStudyTests(unittest.TestCase):
         self.assertFalse((self.root / 'launcher.log').exists())
         popen.assert_not_called()
 
-    @patch('scripts.launch_study_after.subprocess.Popen')
+    @patch('scripts.legacy.joint_planner.launch_study_after.subprocess.Popen')
     def test_partial_launch_intent_is_not_retried(self, popen):
         (self.root / 'launcher.log').write_text('startup was interrupted')
         with self.assertRaisesRegex(ValueError, 'inspect before retrying'):

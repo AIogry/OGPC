@@ -1,6 +1,6 @@
 # Giant-Stitch local metric 本机执行
 
-2026-12-07 用户授权：将 `research/local-metric-giant-stitch` 合入 main，阅读 `/home/eai/GCRL/metric.md` 与 `/home/eai/GCRL/local-metric-ddl-qrl.md`，在本机启动。两份输入文档以内容哈希和副本保存在请求目录。本文只登记本机路径、资源和执行范围；科学参数采用分支的 [原配置](../../../configs/giant_stitch_local_metric.json)。文档中 labserver 的既有成绩不作为本机结果。
+2026-12-07 用户授权：将 `research/local-metric-giant-stitch` 合入 main，阅读 `/home/eai/GCRL/metric.md` 与 `/home/eai/GCRL/local-metric-ddl-qrl.md`，在本机启动。两份输入文档以内容哈希和副本保存在请求目录。本文只登记本机路径、资源和执行范围；科学参数采用分支的 [原配置](../../../configs/local_metric/giant_stitch_local_metric.json)。文档中 labserver 的既有成绩不作为本机结果。
 
 ## 范围
 

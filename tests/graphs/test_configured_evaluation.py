@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from impls.evaluation.giant_tasks import prepare_configured_bank
-from impls.evaluation.baseline_campaign_report import choose_scales
+from impls.evaluation.graph_eval.tasks import prepare_configured_bank
+from impls.evaluation.baseline.report import choose_scales
 from impls.runtime.artifacts import read,write
 from impls.evaluation.statistics import write_csv
 
@@ -30,8 +30,8 @@ class ConfiguredEvaluation(unittest.TestCase):
 
     def test_task_count_and_seed_are_used_and_recorded(self):
         with tempfile.TemporaryDirectory() as tmp, \
-             patch('impls.evaluation.giant_tasks._archive_env',side_effect=lambda body:self.environment()), \
-             patch('impls.evaluation.giant_tasks._registered_cohorts',return_value={}):
+             patch('impls.evaluation.graph_eval.tasks.archive_giant_navigate_env',side_effect=lambda body:self.environment()), \
+             patch('impls.evaluation.graph_eval.tasks._registered_cohorts',return_value={}):
             config=dict(bodies=['point'],max_steps=dict(point=10),episodes_per_task=2,episode_start=700,task_seed=10)
             first=prepare_configured_bank(Path(tmp)/'first',config)
             same=prepare_configured_bank(Path(tmp)/'same',config)
@@ -48,13 +48,13 @@ class ConfiguredEvaluation(unittest.TestCase):
         models=[dict(id=str(seed)) for seed in range(3)]
         evaluations=[SimpleNamespace(rows=list(range(100)),result=dict(successes=85,records_sha256='fixture')) for _ in models]
         with tempfile.TemporaryDirectory() as tmp, \
-             patch('impls.evaluation.baseline_campaign_report.navigate_models',return_value={('point','gcbc'):models}), \
-             patch('impls.evaluation.baseline_campaign_report.verify_context'), \
-             patch('impls.evaluation.baseline_campaign_report.check_pairing'):
+             patch('impls.evaluation.baseline.report.navigate_models',return_value={('point','gcbc'):models}), \
+             patch('impls.evaluation.baseline.report.verify_context'), \
+             patch('impls.evaluation.baseline.report.check_pairing'):
             for i,(average,minimum,expected) in enumerate([(.9,.8,'half_medium'),(.8,.8,'large'),(.8,.86,'half_medium')]):
                 root=Path(tmp)/str(i);root.mkdir()
                 write(root/'config.json',dict(promotion_average=average,promotion_min_seed=minimum))
-                with patch('impls.evaluation.baseline_campaign_report.load_evaluation',side_effect=evaluations):
+                with patch('impls.evaluation.baseline.report.load_evaluation',side_effect=evaluations):
                     decision=choose_scales(root)
                 self.assertEqual(set(decision.values()),{expected})
                 self.assertEqual(read(root/'scale_decision.json')['completed_medium_episodes'],300)

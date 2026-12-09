@@ -16,7 +16,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDY_ROOT = Path(os.environ.get('COGHP_STUDY_DIR', ROOT.parent / 'docs' / 'CoGHP' / 'experiments'))
-spec = importlib.util.spec_from_file_location('study_runner', ROOT / 'scripts/run_study.py')
+spec = importlib.util.spec_from_file_location('study_runner', ROOT / 'scripts/legacy/joint_planner/run_study.py')
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 
@@ -560,7 +560,7 @@ for step in (800000,900000,1000000): (p/f'params_{step}.pkl').write_bytes(b'fixt
         extension = runner.load_study(STUDY_ROOT / 'navigation_hrm_action_multiseed_extension.json')
         for name, expected in extension['environments'].items():
             task = name.removesuffix('-navigate-v0').replace('-', '_')
-            result = subprocess.run(['bash', str(ROOT / 'scripts/train_hrm_action_coghp.sh'), task],
+            result = subprocess.run(['bash', str(ROOT / 'scripts/legacy/hrm_training/train_hrm_action_coghp.sh'), task],
                                     env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             args = json.loads(capture.read_text())

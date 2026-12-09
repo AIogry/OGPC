@@ -1,35 +1,23 @@
-# Selected OGPC results
+# OGPC 实验结果索引
+
+实验结果和分析正文放在 `docs/results/`。正式结果应链接相应的实验计划、配置和运行证据。
 
 ## Segment recurrence in Giant-Stitch
 
-Each query is a recorded window. Donors come from a different trajectory of the same body and have the same control-step length. Matching allows XY translation and compares signed net displacement. Ant and Humanoid must also match entry and exit physical state within specified tolerances. Point uses displacement alone. Rates weight each exact duration from 1 to 100 steps equally.
-
-| Body | Queries with a donor / sampled queries | Weighted recurrence |
-| --- | ---: | ---: |
-| Point | 39,999 / 40,000 | 99.995% |
-| Ant | 1,122 / 40,000 | 1.279% |
-| Humanoid | 200 / 80,000 | 0.206% |
-
-These are support statistics for candidate recorded segments under the matching criteria. [Configuration](../configs/giant_stitch_segment_recurrence.json)
+[片段复现结果](results/selected-results.md#segment-recurrence-in-giant-stitch)
 
 ## AntMaze-Giant-Stitch trajectory connectivity
 
-In the training library of 5,000 traces, the minimum XY distance threshold at which a single connected component reaches each coverage target was as follows.
-
-| Trajectories in the component | Minimum radius |
-| --- | ---: |
-| 90% | 1.278320 mm |
-| 95% | 1.462067 mm |
-| 100% | 9.605331 mm |
-
-The closed-loop study evaluated nine frozen seed-0 policies on the same registered task bank. At the largest radius, all 31,878 edge pairs started inside the 10 cm handoff tolerance. The largest weak component of the successful tested edges for any method contained 30 traces. On the multi-handoff cases, the paired final-goal counts were 130/288 for chained control and 246/288 for direct control over two seams, and 59/288 versus 279/288 over four seams. These results characterize the registered skeleton edges, frozen checkpoints, and tested chains. [Configuration](../configs/ant_stitch_handoff_radius.json)
+[Ant 训练轨迹连通性与闭环接续](results/selected-results.md#antmaze-giant-stitch-trajectory-connectivity)
 
 ## PointMaze-Giant-Stitch action distillation
 
-On the registered five tasks, native GCIVL succeeded in 0/200 episodes. The exact graph teacher succeeded in 153/200. The student trained using mixed goals and full-graph supervision succeeded in 566/600 evaluations across three student seeds. The query intervention changed goal source, distance, and coverage together. [Study and matched controls](11-18/stitch_results.md)
+[动作蒸馏结果摘要](results/selected-results.md#pointmaze-giant-stitch-action-distillation) · [ACTION_G4 历史报告包](legacy/11-18/README.md)
 
 ## Frozen-policy graph implementation migration
 
-The graph-construction refactor was verified on the existing trained policies before publication. All 126 registered Navigate and Stitch checkpoints restored the same complete state and produced identical scalar and batched actions on the fixed queries. Three complete empirical graphs reproduced the original graph arrays, full-state representatives, distance tables and next-hop files byte for byte. Recomputed paired statistics agreed for the original 5,400 Giant-Stitch episodes.
+[冻结策略与图实现兼容性验收](results/selected-results.md#frozen-policy-graph-implementation-migration)
 
-Eighteen full direct/EXACT_G4 episodes across Point, Ant and Humanoid and GCBC, GCIQL and MQE reproduced all 33,419 actions and physical XY positions. The normal `baseline-study` entry point also passed 54 paired preflight episodes. These checks used CPU execution. The development regression suite ran 320 tests, with 283 passing, 35 skipped and two previously failing historical source-layout tests. The baseline and migration source identities and evidence hashes are recorded in the [validation summary](../experiment_records/graph_migration_validation.json).
+## 有向可达性与近程控制
+
+[实验结果与分析入口](results/selected-results.md#有向可达性与近程控制)

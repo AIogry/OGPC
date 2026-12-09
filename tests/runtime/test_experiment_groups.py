@@ -64,7 +64,7 @@ class ExperimentGroups(unittest.TestCase):
         for key in first:np.testing.assert_array_equal(first[key],second[key])
 
     def test_shared_recipe_has_no_completed_run_dependency(self):
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         from impls.runtime import training as commands
         from impls.runtime.sources import ogpc_root
         cfg=dict(self.configuration(),training_parent=None,recipe_plan=str(ogpc_root()/'configs/recipes/stitch_baselines.json'),maze_scales=['medium','large','giant'],bodies=['point'],methods=['gcbc','gcivl','gciql','hiql','crl'],seeds=[0,1])
@@ -78,6 +78,7 @@ class ExperimentGroups(unittest.TestCase):
             self.assertEqual((result['groups'],len(result['tasks'])),(15,30))
             self.assertFalse(Path(cfg['run_root']).exists())
             for row in result['tasks']:
+                self.assertIn('impls.experiments.policy_training.train_one',row['command'])
                 self.assertIn('--env_name='+row['dataset'],row['command'])
                 self.assertEqual(row['target_metadata']['environment'],row['dataset'])
                 self.assertEqual(row['environment']['CUDA_VISIBLE_DEVICES'],'1')
@@ -100,7 +101,7 @@ class ExperimentGroups(unittest.TestCase):
             self.assertEqual(set(plan['dataset_identity']),{'point','point:medium','point:large'})
 
     def test_maze_scale_matrix_and_legacy_keys(self):
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         cfg=resolve(dict(self.configuration(),bodies=['point','ant','humanoid'],methods=['gcbc','gcivl','gciql','hiql','crl'],seeds=[0,1,2],maze_scales=['medium','large']))
         tasks=[dict(body=t.domain_parts(d)[0],data_key=d,method=m,seed=s) for d in t.training_domains(cfg) for m in cfg['methods'] for s in cfg['seeds']]
         self.assertEqual(len(tasks),90);self.assertEqual(len({t.task_name(x) for x in tasks}),90)
@@ -111,7 +112,7 @@ class ExperimentGroups(unittest.TestCase):
 
     def test_medium_large_input_identity_is_content_based(self):
         import numpy as np
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             for maze in ('medium','large'):
@@ -123,7 +124,7 @@ class ExperimentGroups(unittest.TestCase):
                 self.assertEqual(data['train']['sha256'],sha(data['train']['path']))
 
     def test_checkpoint_discovery_keeps_maze_slots_and_inputs_separate(self):
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);datasets={d:dict(marker=d) for d in ('point:medium','point:large')};seen={}
             for maze in ('medium','large','giant'):
@@ -141,7 +142,7 @@ class ExperimentGroups(unittest.TestCase):
             self.assertIn('navigate_flags_by_seed',scan)
 
     def test_wrong_maze_checkpoint_rejected_before_loading_weights(self):
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         flags=dict(agent=dict(agent_name='gcbc'),experiment_git_commit='fixture')
         template=dict(source_signature='fixture',target_dataset='pointmaze-medium-stitch-v0')
         with patch.object(t,'effective_flags',return_value=flags),tempfile.TemporaryDirectory() as folder:
@@ -154,7 +155,7 @@ class ExperimentGroups(unittest.TestCase):
                 t.validate_resume_checkpoint(root,1,'point:medium','gcbc',0,template,{})
 
     def test_training_registration_separates_mazes_and_collects_split_seeds(self):
-        from impls.experiments import baseline_training as t
+        from impls.experiments.policy_training import batch as t
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);parent=root/'parent';art=root/'recipe/artifacts';plan_file=root/'plan.md';plan_file.write_text('Fixture only; no training')
             flags={k:None for k in t.SCIENTIFIC_FLAGS}
@@ -287,11 +288,11 @@ class ExperimentGroups(unittest.TestCase):
             with self.assertRaises(ValueError):_fixed_gpu_slots({**cfg,'_device_lock_fds':{}},2)
 
     def test_command_handler_returns_a_success_exit_value(self):
-        from impls.experiments.baseline_training import grouped_main
-        with patch('impls.experiments.baseline_training.register_grouped',return_value=Path('/unused')):
+        from impls.experiments.policy_training.batch import grouped_main
+        with patch('impls.experiments.policy_training.batch.register_grouped',return_value=Path('/unused')):
             self.assertIsNone(grouped_main('prepare',Path('/unused'),config={}))
-        with patch('impls.experiments.baseline_training.grouped_request',return_value=(Path('/unused'),{})), \
-             patch('impls.experiments.baseline_training.run_grouped',return_value={'status':'completed'}):
+        with patch('impls.experiments.policy_training.batch.grouped_request',return_value=(Path('/unused'),{})), \
+             patch('impls.experiments.policy_training.batch.run_grouped',return_value={'status':'completed'}):
             self.assertIsNone(grouped_main('worker',Path('/unused'),job='["train","ant","hiql",1]'))
 
 

@@ -8,6 +8,7 @@ import numpy as np
 import optax
 
 from impls.data.episodes import episode_layout
+from impls.metrics import xy
 from impls.networks.baseline import GCIQEValue
 from impls.runtime.artifacts import read, sha, status, write
 
@@ -175,7 +176,7 @@ def scores(cfg, output, state, goal):
     mean = np.array(stats['mean'], dtype=np.float32)
     scale = np.array(stats['scale'], dtype=np.float32)
     x, y = (state - mean) / scale, (goal - mean) / scale
-    result = {'xy': np.linalg.norm(state[:, :2] - goal[:, :2], axis=-1)}
+    result = {'xy': xy.distance(state, goal)}
     for name, model in models(cfg).items():
         path = output / f"{name}-{cfg['metric_updates']}.msgpack"
         if sha(path) != completed['models'][name]:

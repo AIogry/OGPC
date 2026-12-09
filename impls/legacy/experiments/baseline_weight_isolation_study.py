@@ -11,9 +11,9 @@ from impls.legacy.experiments.baseline_actor_value_study import (
 from impls.legacy.utils.baseline_weight_isolation import ARMS
 
 PROJECT=Path(__file__).resolve().parents[3]
-CONFIG=PROJECT/'configs/baseline_weight_isolation.json'
+CONFIG=PROJECT/'configs/legacy/baseline_mechanisms/baseline_weight_isolation.json'
 FILES=sorted(set(CORE_FILES+[
-    'configs/baseline_weight_isolation.json','impls/legacy/experiments/baseline_weight_isolation_study.py',
+    'configs/legacy/baseline_mechanisms/baseline_weight_isolation.json','impls/legacy/experiments/baseline_weight_isolation_study.py',
     'impls/legacy/utils/baseline_weight_isolation.py','tests/legacy/test_baseline_weight_isolation.py',
     'docs/experiments/baseline_weight_isolation_20261117.md']))
 

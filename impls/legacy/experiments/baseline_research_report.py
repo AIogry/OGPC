@@ -405,13 +405,13 @@ def build(output=DEFAULT_OUTPUT, finalize=False, baseline_root=None):
             return configured
         return Path(baseline_root).resolve()/configured.relative_to(DEFAULT_BASELINE_ROOT)
 
-    round4 = result_root(PROJECT/'configs/baseline_mechanism_study.json')
-    r5 = result_root(PROJECT/'configs/baseline_actor_value_study.json')
+    round4 = result_root(PROJECT/'configs/legacy/baseline_mechanisms/baseline_mechanism_study.json')
+    r5 = result_root(PROJECT/'configs/legacy/baseline_mechanisms/baseline_actor_value_study.json')
     s4, s5 = snapshot(round4), snapshot(r5)
-    isolation_config = PROJECT/'configs/baseline_weight_isolation.json'
+    isolation_config = PROJECT/'configs/legacy/baseline_mechanisms/baseline_weight_isolation.json'
     isolation_root = result_root(isolation_config) if isolation_config.exists() else None
     isolated = snapshot(isolation_root) if isolation_root is not None and (isolation_root/'launcher.json').exists() else None
-    planner_config = PROJECT/'configs/planner_value_supervision.json'
+    planner_config = PROJECT/'configs/legacy/baseline_mechanisms/planner_value_supervision.json'
     planner_root = result_root(planner_config) if planner_config.exists() else None
     planner_followup = snapshot(planner_root) if planner_root is not None and (planner_root/'launcher.json').exists() else None
     context = r5.parent.parent/'analysis_context'
@@ -455,7 +455,7 @@ def build(output=DEFAULT_OUTPUT, finalize=False, baseline_root=None):
     if finalize:
         copy(final_sources['conclusions.md'], 'conclusions.md')
     # Prior package is kept intact, including its own checksums and offline HTML.
-    prior = PROJECT/'docs/11-16'
+    prior = PROJECT/'docs/legacy/11-16'
     for src in sorted(prior.rglob('*')):
         if src.is_file() and '__pycache__' not in src.parts:
             copy(src, 'prior_rounds/'+src.relative_to(prior).as_posix())

@@ -21,4 +21,4 @@ GCIQL 优先做配对预检和逐题复核，三个身体与三个 seed 均保�
 
 交付每份权重的成功数／分母、配对差及救回／损害。汇总表并列三个 seed 的成绩，再给等权平均和最小至最大范围。配对 95% 区间沿用上轮按官方任务内抽题的办法。汇总时每次抽取的题目索引在所有 seed 和两臂共享，区间条件于这三份权重，seed 间波动另由逐 seed 结果反映。从物理 XY 轨迹独立复算首次命中和配对计数。
 
-按 [AGENTS.md](../../../AGENTS.md)、[项目交接](../../PROJECT_HANDOFF.md)和 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md)执行。沿用[基线批次入口](../../../impls/experiments/baseline_campaign.py)和 [Giant 评估器](../../../impls/evaluation/giant_tasks.py)。当前批次有 seed 0 的硬编码校验，扩展原入口，并复核已有单 seed 行为。静态审查、输入与预算登记、配对预检都完成后再正式运行。在新运行根保存冻结配置、权重／图／题库／源码哈希、实际命令与设备、逐题账本、失败和恢复记录、独立复算及 `FINDINGS.md`，然后更新项目交接。
+按 [AGENTS.md](../../../AGENTS.md)、[项目交接](../../PROJECT_HANDOFF.md)和 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md)执行。沿用[基线批次入口](../../../impls/legacy/experiments/stitch_campaign.py)和 [Giant 评估器](../../../impls/evaluation/graph_eval/tasks.py)。当前批次有 seed 0 的硬编码校验，扩展原入口，并复核已有单 seed 行为。静态审查、输入与预算登记、配对预检都完成后再正式运行。在新运行根保存冻结配置、权重／图／题库／源码哈希、实际命令与设备、逐题账本、失败和恢复记录、独立复算及 `FINDINGS.md`，然后更新项目交接。

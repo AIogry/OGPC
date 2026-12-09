@@ -1,0 +1,7 @@
+# Reproduction archives and manifests must retain their exact Git blob bytes.
+docs/legacy/11-16/** -text
+docs/legacy/11-18/** -text
+docs/legacy/experiments/round4_supervision_decomposition_20261118.md -text
+vendor/diagnostics/history/files/** -text
+vendor/diagnostics/history/manifests/** -text
+vendor/navigate/round4_planner.py -text

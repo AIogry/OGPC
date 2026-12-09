@@ -4,7 +4,7 @@
 
 ## 配方与输入
 
-使用 [配置](../../../configs/medium_large_stitch_baselines.json) 和 [共享配方](../../../configs/recipes/stitch_baselines.json)。逐身体／算法保留已核验的网络、优化器、batch、目标采样和全部数值参数，实际环境为对应身体的 medium/large-stitch-v0。Giant 模型不参与初始化或结果复用。原始 train/val NPZ 只读，登记其哈希、行数、维度和实际目标环境。
+使用 [配置](../../../configs/baseline_training/medium_large_stitch_baselines.json) 和 [共享配方](../../../configs/recipes/stitch_baselines.json)。逐身体／算法保留已核验的网络、优化器、batch、目标采样和全部数值参数，实际环境为对应身体的 medium/large-stitch-v0。Giant 模型不参与初始化或结果复用。原始 train/val NPZ 只读，登记其哈希、行数、维度和实际目标环境。
 
 每项保留原配方：日志每 5,000 步，周期评估每 100,000 步、各官方任务 50 回合；保存 800,000、900,000、1,000,000 步。周期评估只用于记录，不据此改变配方或选最终模型。本批次到训练与其既定周期验证为止，不增加 EXACT_G4 或其他对照评估。
 

@@ -36,6 +36,18 @@ def snapshot(root):
     return dest
 
 
+def stage_source(root, name):
+    stage = root/'stages'/name
+    stage.mkdir(parents=True,exist_ok=True)
+    versions = sorted(stage.glob('attempt_*'))
+    attempt = stage/f'attempt_{len(versions):03d}'
+    attempt.mkdir()
+    source = snapshot(attempt)
+    write(attempt/'dispatch.json',dict(at=stamp(),source_manifest_sha256=sha(source/'manifest.json'),
+                              previous_attempt=versions[-1].name if versions else None,python=sys.executable))
+    return source,attempt
+
+
 @dataclass(frozen=True)
 class Job:
     args: tuple
@@ -150,10 +162,7 @@ def run_process(root,source,job,slot,cores,cfg,folder,*,gpu=None,gpu_fd=None):
     attempt=folder/f'attempt_{len(attempts):03d}'
     attempt.mkdir()
     use_gpu=job.args[0] in cfg.get('gpu_stages',('train',))
-    workflow = cfg.get('worker_command','point-ant-action')
-    arguments = ['--job',json.dumps(job.args)] if workflow=='baseline-study' else list(job.args)
-    cmd=[sys.executable,'-B','-u',str(source/'scripts/ogpc.py'),workflow,
-         'worker','--root',str(root),*arguments]
+    cmd = worker_invocation(root, source, job, cfg)
     accelerator = (gpu['gpu_uuid'] if gpu else cfg['gpu_uuid']) if use_gpu else ''
     env=dict(os.environ,OGPC_ROOT=str(source),PYTHONPATH=str(source),PYTHONDONTWRITEBYTECODE='1',
              OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1',
@@ -192,6 +201,22 @@ def run_process(root,source,job,slot,cores,cfg,folder,*,gpu=None,gpu_fd=None):
         if any(sha(path) != expected for path,expected in files.items()):
             raise ValueError(f'Worker receipt does not match its artifacts: {job.name}')
     write(folder/'completed.json',dict(at=stamp(),attempt=attempt.name,files=files))
+
+
+def worker_invocation(root, source, job, cfg):
+    workflow = cfg.get('worker_command', 'point-ant-action')
+    command = [workflow]
+    arguments = list(job.args)
+    if workflow in ('study', 'baseline-study'):
+        if (source / 'impls/experiments/study.py').is_file():
+            from impls.experiments.study import study_type
+            command = ['study', study_type(cfg)]
+        else:
+            # Use the CLI implemented by the byte-verified frozen source.
+            command = ['baseline-study']
+        arguments = ['--job', json.dumps(job.args)]
+    return [sys.executable, '-B', '-u', str(source / 'scripts/ogpc.py'),
+            *command, 'worker', '--root', str(root), *arguments]
 
 
 def _completed(root, job, cfg):

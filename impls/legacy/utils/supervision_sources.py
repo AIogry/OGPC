@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 from zipfile import ZipFile
 
-from impls.runtime.artifacts import read, sha, write
+from impls.runtime.artifacts import read, sha, source_witness, write
 from impls.runtime.sources import ogpc_root
 
 
@@ -53,6 +53,9 @@ def verify_snapshot(directory, manifest_path):
     # New workers execute from the checkout. Also check those active files
     # against their registration, even when a local snapshot verified above.
     for relative, digest in manifest.items():
+        if relative == 'docs/experiments/round4_supervision_decomposition_20261118.md':
+            source_witness(directory, relative, digest)
+            continue
         base = project / 'vendor/diagnostics/round3' if relative.startswith('diagnostics/') else project
         path = (base / relative).resolve()
         if not path.is_relative_to(base) or not path.is_file() or sha(path) != digest:

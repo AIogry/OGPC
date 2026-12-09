@@ -16,4 +16,4 @@ Medium 和半尺度使用[原冻结题库](../../../impls/exp/baseline/giant_loc
 
 主要结果为每种身体与算法在各档的 Stitch 和 Navigate 成功数／分母、成功率、同题配对差和 95% 区间。Point 成功半径为 1 米，Ant／Humanoid 为 0.5 米，按首次命中计成功。按端点对做配对重采样。另用同一轨迹统一截到 **17.5 秒**报告三档成功率，帮助区分距离与时间预算的影响。各档题库独立，跨档差异按独立任务解释。
 
-执行前按 [AGENTS.md](../../../AGENTS.md) 和 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md) 读交接、审查方案、登记新配置和新运行根。复用 [Giant 任务生成与评估](../../../impls/evaluation/giant_tasks.py) 和 [基线批次流程](../../../impls/experiments/baseline_campaign.py)，把中点建题放进现有任务生成职责。登记数据、权重、源码、配置和题库标识，以及命令、设备、实际预算和重试。冻结题库后进行配对预检，再正式评估。由逐题轨迹复算首次命中和主表，保存 `FINDINGS.md`、逐题账本及复核记录，并把结论与入口更新到项目交接。建议新运行根为 `impls/exp/baseline/giant_stitch_scale_extension_20261124`。
+执行前按 [AGENTS.md](../../../AGENTS.md) 和 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md) 读交接、审查方案、登记新配置和新运行根。复用 [Giant 任务生成与评估](../../../impls/evaluation/graph_eval/tasks.py) 和 [基线批次流程](../../../impls/legacy/experiments/stitch_campaign.py)，把中点建题放进现有任务生成职责。登记数据、权重、源码、配置和题库标识，以及命令、设备、实际预算和重试。冻结题库后进行配对预检，再正式评估。由逐题轨迹复算首次命中和主表，保存 `FINDINGS.md`、逐题账本及复核记录，并把结论与入口更新到项目交接。建议新运行根为 `impls/exp/baseline/giant_stitch_scale_extension_20261124`。

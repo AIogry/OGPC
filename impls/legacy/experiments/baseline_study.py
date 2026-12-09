@@ -1,6 +1,6 @@
 """Controlled baseline study: prepare, preflight, execute, status, and report.
 
-Use through scripts/navigation.py baseline-study. Numerical code stays in
+Use through scripts/legacy/navigation/navigation.py baseline-mechanism. Numerical code stays in
 impls/utils, impls/networks and impls/evaluation; generated runs stay in impls/exp.
 """
 import argparse
@@ -17,8 +17,8 @@ from impls.runtime.artifacts import worker_source, worker_pythonpath, use_local_
 from impls.runtime.artifacts import read,write,sha,stamp,status,dependencies
 
 PROJECT=Path(__file__).resolve().parents[3]
-CONFIG=PROJECT/'configs/baseline_mechanism_study.json'
-FILES=['scripts/navigation.py','configs/baseline_mechanism_study.json',
+CONFIG=PROJECT/'configs/legacy/baseline_mechanisms/baseline_mechanism_study.json'
+FILES=['scripts/legacy/navigation/navigation.py','configs/legacy/baseline_mechanisms/baseline_mechanism_study.json',
        'impls/experiments/__init__.py','impls/legacy/experiments/baseline_study.py','impls/legacy/experiments/baseline_analysis.py',
        'impls/runtime/sources.py', 'impls/runtime/artifacts.py','impls/legacy/utils/baseline_training.py',
        'impls/legacy/evaluation/baseline_interventions.py','impls/legacy/evaluation/baseline_verify.py','impls/legacy/networks/baseline_planner.py',
@@ -280,7 +280,7 @@ def execute(root):
         raise ValueError('Authorized physical GPU identity changed')
     if not (root/'planner_data/metadata.json').exists() or not (root/'transfer_bank.json').exists():
         env=child_environment(root,cpu=True)
-        cmd=[sys.executable,str(worker_source()/'scripts/navigation.py'),'baseline-study','prepare-data','--root',str(root)]
+        cmd=[sys.executable,str(worker_source()/'scripts/legacy/navigation/navigation.py'),'baseline-mechanism','prepare-data','--root',str(root)]
         with (root/'prepare_data.log').open('ab') as stream:
             subprocess.run(cmd,env=env,cwd=worker_source(),stdout=stream,stderr=subprocess.STDOUT,check=True)
     live=[];finished=set();failed=set();promoted=(root/'promotion_decisions.json').exists();started=time.monotonic()
@@ -325,8 +325,8 @@ def execute(root):
                     available=sorted(os.sched_getaffinity(0))
                     total_slots=cfg['cpu_workers']+cfg['gpu_workers'];idx=slot+(cfg['gpu_workers'] if cpu else 0)
                     affinity=available[idx::total_slots]
-                    cmd=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
-                         'baseline-study','worker','--root',str(root),'--job',j['id']]
+                    cmd=['taskset','-c',','.join(map(str,affinity)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
+                         'baseline-mechanism','worker','--root',str(root),'--job',j['id']]
                     with (root/'logs'/f"{j['id']}.log").open('xb') as stream:
                         proc=subprocess.Popen(cmd,env=env,cwd=worker_source(),stdin=subprocess.DEVNULL,stdout=stream,
                                               stderr=subprocess.STDOUT,start_new_session=True)
@@ -385,7 +385,7 @@ def main():
     campaign_config = root/'config.json' if (root/'config.json').is_file() else args.config
     if read(campaign_config).get('study_kind') in ('giant_scale','stitch_baselines','giant_stitch_scale_extension',
                                                   'giant_stitch_exact_g4'):
-        from impls.experiments.baseline_campaign import main as campaign_main
+        from impls.legacy.experiments.stitch_campaign import main as campaign_main
         return campaign_main(args.action,root,args.config,args.job,args.phase)
     if args.action in ('prepare','preflight'):prepare(args.config,args.root,args.action=='preflight');return
     root=args.root or PROJECT / read(args.config)['run_root']

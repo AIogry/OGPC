@@ -11,7 +11,7 @@ from impls.runtime.artifacts import worker_source, worker_pythonpath, verify_stu
 from impls.runtime.artifacts import read,write,sha,stamp,status
 
 PROJECT=Path(__file__).resolve().parents[3]
-FILES=['scripts/navigation.py','impls/legacy/experiments/baseline_replay_study.py',
+FILES=['scripts/legacy/navigation/navigation.py','impls/legacy/experiments/baseline_replay_study.py',
        'impls/legacy/evaluation/baseline_replay_audit.py','impls/runtime/sources.py', 'impls/runtime/artifacts.py']
 
 
@@ -55,7 +55,7 @@ def execute(output):
     env.update(CUDA_VISIBLE_DEVICES='',JAX_PLATFORMS='cpu',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',
         MKL_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1',MUJOCO_GL='egl',MUJOCO_EGL_DEVICE_ID='1',PYTHONPATH=worker_pythonpath())
     for model in cfg['groups']:
-        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/navigation.py'),
+        command=['taskset','-c',','.join(map(str,cores)),sys.executable,'-u',str(worker_source()/'scripts/legacy/navigation/navigation.py'),
             'audit-baseline-replay','worker','--output',str(output),'--model',model]
         with (output/'logs'/f'{model}.log').open('xb') as stream:
             child=subprocess.Popen(command,env=env,cwd=worker_source(),stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.STDOUT)

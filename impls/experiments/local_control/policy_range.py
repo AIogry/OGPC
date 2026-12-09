@@ -6,13 +6,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from impls.experiments.baseline_campaign import stage_source
+from impls.runtime.queue import stage_source
 from impls.runtime.queue import Job, run_wave, snapshot
 from impls.runtime.locks import dispatcher_lock
 from impls.runtime.artifacts import read, sha, stamp, write
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/ant_local_policy_range.json'
+CONFIG = REPO / 'configs/local_policy_range/ant_local_policy_range.json'
 WORKFLOW = 'ant-local-policy-range'
 
 

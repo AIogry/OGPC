@@ -12,7 +12,7 @@ from impls.runtime.artifacts import baseline_artifact, read, sha, stamp, write
 from impls.runtime.sources import local_teacher_source
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / 'configs/point_ant_action.json'
+CONFIG = REPO / 'configs/legacy/action_distillation/point_ant_action.json'
 
 
 def register(root, cfg):

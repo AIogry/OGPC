@@ -22,11 +22,11 @@ from impls.legacy.utils.supervision_decomposition import (
     grouped_consistency, statistics)
 
 PROJECT = ogpc_root()
-CONFIG = PROJECT/'configs/supervision_decomposition.json'
-PREPARATION_FILES = ['scripts/navigation.py', 'configs/supervision_decomposition.json',
+CONFIG = PROJECT/'configs/legacy/baseline_mechanisms/supervision_decomposition.json'
+PREPARATION_FILES = ['scripts/legacy/navigation/navigation.py', 'configs/legacy/baseline_mechanisms/supervision_decomposition.json',
     'impls/runtime/artifacts.py', 'impls/legacy/utils/supervision_decomposition.py',
     'impls/legacy/experiments/supervision_decomposition.py', 'tests/graphs/test_supervision_decomposition.py',
-    'docs/experiments/round4_supervision_decomposition_20261118.md']
+    'docs/legacy/experiments/round4_supervision_decomposition_20261118.md']
 
 
 def progress(root, phase, **extra):

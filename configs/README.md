@@ -1,14 +1,27 @@
 # OGPC 实验配置与运行
 
-日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py baseline-study`。在本机先运行 `conda activate ogpc`，使用项目的 Python 3.11.15 数值环境。历史运行记录中的 `brain_nav` 是这些运行实际使用的环境。
+日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py study <类型> <操作>`。在本机先运行 `conda activate ogpc`，使用项目的 Python 3.11.15 数值环境。历史运行记录中的 `brain_nav` 是这些运行实际使用的环境。
+
+## 目录与选择规则
+
+| 目录 | 用途 |
+|---|---|
+| `baseline_training/` | 为建图实验训练或补齐冻结策略 |
+| `graph_evaluation/` | 图评估和可显式选择的历史建图对照，包括两份 EXACT_G4 原协议 |
+| `trajectory_audit/`、`local_metric/`、`subtrajectory_clustering/` | 轨迹审计、距离评估、子轨迹聚类 |
+| `handoff/`、`local_policy_range/` | 图上的策略接续与局部控制评估 |
+| `recipes/` | 跨实验复用的训练配方 |
+| `legacy/` | 按功能归档的早期非建图实验 |
+
+`study train` 和 `study graph-eval` 的 `preview`、`prepare`、`preflight` 通过 `--config` 显式选择协议。带历史协议的短测先 `prepare`，随后用 `execute --phase preflight`。 `execute`、`status` 和 `report` 通过 `--root` 读取已登记配置。已有请求按原配置和已登记的冻结源码运行，worker 使用冻结版本提供的命令格式。
 
 ## 当前配置
 
 | 配置 | 用途 |
 |---|---|
-| [giant_stitch_hiql_crl.json](giant_stitch_hiql_crl.json) | HIQL／CRL 三身体 seed 1、2 的百万步补训，物理 GPU1 双进程 |
-| [medium_large_stitch_baselines.json](medium_large_stitch_baselines.json) | 五方法、三身体、Medium／Large Stitch、seed 0／1／2，共 90 项百万步训练，物理 GPU1 双进程 |
-| [graph_evaluation.json](graph_evaluation.json) | 配置贯通的工程验收示例，五方法、三身体、少量回合和短时限 |
+| [giant_stitch_hiql_crl.json](baseline_training/giant_stitch_hiql_crl.json) | HIQL／CRL 三身体 seed 1、2 的百万步补训，物理 GPU1 双进程 |
+| [medium_large_stitch_baselines.json](baseline_training/medium_large_stitch_baselines.json) | 五方法、三身体、Medium／Large Stitch、seed 0／1／2，共 90 项百万步训练，物理 GPU1 双进程 |
+| [graph_evaluation.json](graph_evaluation/graph_evaluation.json) | 配置贯通的工程验收示例，五方法、三身体、少量回合和短时限 |
 
 这些配置使用 `schema_version: 2`。其他日期实验的配置保留各自历史协议，已有运行按其冻结版本复核。
 
@@ -17,11 +30,11 @@
 以下命令会执行真实预检或训练，应先核对配置中的输入、设备和输出位置。
 
 ```bash
-python scripts/ogpc.py baseline-study preflight --config configs/giant_stitch_hiql_crl.json
-python scripts/ogpc.py baseline-study prepare --config configs/giant_stitch_hiql_crl.json --seeds 1 2
-python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/giant_stitch_hiql_crl --phase train
-python scripts/ogpc.py baseline-study status --root impls/exp/baseline/giant_stitch_hiql_crl
-python scripts/ogpc.py baseline-study report --root impls/exp/baseline/giant_stitch_hiql_crl
+python scripts/ogpc.py study train preflight --config configs/baseline_training/giant_stitch_hiql_crl.json
+python scripts/ogpc.py study train prepare --config configs/baseline_training/giant_stitch_hiql_crl.json --seeds 1 2
+python scripts/ogpc.py study train execute --root impls/exp/baseline/giant_stitch_hiql_crl --phase train
+python scripts/ogpc.py study train status --root impls/exp/baseline/giant_stitch_hiql_crl
+python scripts/ogpc.py study train report --root impls/exp/baseline/giant_stitch_hiql_crl
 ```
 
 `preflight` 验证输入、分批 seed、同卡进程数、保存、停止恢复和原训练实现的一致性。正式训练使用验收回执指向的源码副本。每次执行保留完整命令、运行库、设备和源码证据。
@@ -33,10 +46,10 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/giant_sti
 ## 图评估
 
 ```bash
-python scripts/ogpc.py baseline-study prepare --config configs/graph_evaluation.json
-python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/configured_graph_evaluation --phase preflight
-python scripts/ogpc.py baseline-study execute --root impls/exp/baseline/configured_graph_evaluation
-python scripts/ogpc.py baseline-study report --root impls/exp/baseline/configured_graph_evaluation
+python scripts/ogpc.py study graph-eval prepare --config configs/graph_evaluation/graph_evaluation.json
+python scripts/ogpc.py study graph-eval execute --root impls/exp/baseline/configured_graph_evaluation --phase preflight
+python scripts/ogpc.py study graph-eval execute --root impls/exp/baseline/configured_graph_evaluation
+python scripts/ogpc.py study graph-eval report --root impls/exp/baseline/configured_graph_evaluation
 ```
 
 `methods`、`bodies`、`seeds` 定义权重清单。`conditions` 定义每个控制条件，`primary_comparison` 按“左条件减右条件”指定主要比较。图条件使用 `controller: exact_graph`，并明确填写 `graph_bin_m`、`lookahead_m` 和 `attach_limit_m`。直达条件使用 `controller: native`。
@@ -76,10 +89,10 @@ python scripts/ogpc.py baseline-study report --root impls/exp/baseline/configure
 
 ## CPU 轨迹关系统计
 
-[giant_stitch_trajectory_audit.json](giant_stitch_trajectory_audit.json) 使用版本二 `trajectory_audit` 类型，经已有的 `segment-recurrence` 入口执行。它读取原始轨迹，不需要方法清单、策略训练 seed 或 GPU。
+[giant_stitch_trajectory_audit.json](trajectory_audit/giant_stitch_trajectory_audit.json) 使用版本二 `trajectory_audit` 类型，经已有的 `segment-recurrence` 入口执行。它读取原始轨迹，不需要方法清单、策略训练 seed 或 GPU。
 
 ```bash
-python scripts/ogpc.py segment-recurrence register --config configs/giant_stitch_trajectory_audit.json
+python scripts/ogpc.py segment-recurrence register --config configs/trajectory_audit/giant_stitch_trajectory_audit.json
 python scripts/ogpc.py segment-recurrence prepare --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
 python scripts/ogpc.py segment-recurrence preflight --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
 python scripts/ogpc.py segment-recurrence execute --root impls/exp/baseline/giant_stitch_multiscale_trajectory_audit
@@ -107,7 +120,7 @@ python scripts/ogpc.py segment-recurrence report --root impls/exp/baseline/giant
 
 ## Stitch 基线训练的地图尺度
 
-版本二 `baseline-study` 训练通过 `maze_scales` 选择 `medium`、`large`、`giant`。新共享配方入口必须显式填写尺度；只有旧 `training_parent` 配置保留省略时的 Giant 默认值，用于兼容旧身份。环境全名由身体、尺度和 Stitch 数据域生成，参与数据路径、模型身份、任务键、恢复校验和报告；不能只替换输入文件名。
+版本二 `study train` 训练通过 `maze_scales` 选择 `medium`、`large`、`giant`。新共享配方入口必须显式填写尺度；只有旧 `training_parent` 配置保留省略时的 Giant 默认值，用于兼容旧身份。环境全名由身体、尺度和 Stitch 数据域生成，参与数据路径、模型身份、任务键、恢复校验和报告；不能只替换输入文件名。
 
 在已有完整训练配置中可使用以下片段（seed 数量和正式预算另由研究计划确定）：
 
@@ -131,7 +144,7 @@ python scripts/ogpc.py segment-recurrence report --root impls/exp/baseline/giant
 只读检查使用：
 
 ```bash
-python scripts/ogpc.py baseline-study preview --config 配置文件.json
+python scripts/ogpc.py study train preview --config 配置文件.json
 ```
 
 `preview` 展示完整任务、数据路径、原配方环境、实际目标环境、命令和设备设置，不创建实验组，不启动训练或模拟器。`prepare` 会登记，`preflight` 会进行真实短训，因此两者不等同于只读预览。新地图正式训练必须取得覆盖其方法、数据及尺度的真实预检回执，旧 Giant 回执不能代替。
@@ -143,14 +156,14 @@ python scripts/ogpc.py baseline-study preview --config 配置文件.json
 
 ## 在另一台机器新开训练
 
-同步包含共享配方的完整代码版本（含 `vendor/teachers`），准备兼容的 Python、CUDA 与配方记录的依赖版本。新实验选择 `recipe_plan`，不需要复制本机旧训练目录。修改配置中的 `raw_directory`、`run_root`、`groups_root`、`design`、GPU 编号和 CPU 配额；真实预检回执应在新机器生成。先用 `baseline-study preview` 检查目标环境和命令，再按批准的计划登记、预检、训练。
+同步包含共享配方的完整代码版本（含 `vendor/teachers`），准备兼容的 Python、CUDA 与配方记录的依赖版本。新实验选择 `recipe_plan`，不需要复制本机旧训练目录。修改配置中的 `raw_directory`、`run_root`、`groups_root`、`design`、GPU 编号和 CPU 配额；真实预检回执应在新机器生成。先用 `study train preview` 检查目标环境和命令，再按批准的计划登记、预检、训练。
 
 代码已通过迁移到不同目录（含空格）、改数据/输出路径及 GPU 编号的只读预览检查。这不等于已在另一台机器完成 GPU 数值训练验证。将旧运行整体搬迁后直接续训另需处理绝对路径和来源记录，不能只改新配置路径。
 
 
 ## 九种基线与后续扩展
 
-共享配方现覆盖 GCBC、GCIQL、GCIVL、HIQL、CRL、QRL、CoGHP、OTA、MQE 的三种身体，共 27 份身体／算法配方。上面的五方法配置只是选择示例；新增四种同样使用 `baseline-study preview/prepare/preflight/execute/report`，不需要独立启动脚本。
+共享配方现覆盖 GCBC、GCIQL、GCIVL、HIQL、CRL、QRL、CoGHP、OTA、MQE 的三种身体，共 27 份身体／算法配方。上面的五方法配置只是选择示例；新增四种同样使用 `study train preview/prepare/preflight/execute/report`，不需要独立启动脚本。
 
 训练方法由 `impls/agents/__init__.py` 的 `BASELINES` 统一登记算法模块、类和所需采样器，配置允许值、命令绑定、实际加载和完成审计都从这里读取。采样器由 `impls/data/__init__.py` 的 `SAMPLERS` 登记并按需加载：GCBC/GCIQL/GCIVL/CRL/QRL 使用 GCDataset，HIQL 使用 HGCDataset，CoGHP 使用 MultiHGCDataset，OTA 使用 OTAHGCDataset，MQE 使用 MQEGCDataset。统一入口保留各方法自己的采样规则，MQE 的多步目标及偏移标签不由通用采样器替代。
 

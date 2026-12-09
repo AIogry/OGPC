@@ -1,6 +1,6 @@
 # AntMaze-Giant-Navigate 的 CoGHP 动作学生续训
 
-本次研究检验在教师、监督与优化算法固定时，增加学生更新次数能追回多少闭环成功率。父实验见 [Point/Ant 协议](../11-19/action_g4_pointmaze_antmaze_giant_baselines.md)。参数见 [续训配置](../../../configs/ant_action_continuation.json)。
+本次研究检验在教师、监督与优化算法固定时，增加学生更新次数能追回多少闭环成功率。父实验见 [Point/Ant 协议](../11-19/action_g4_pointmaze_antmaze_giant_baselines.md)。参数见 [续训配置](../../../configs/legacy/action_distillation/ant_action_continuation.json)。
 
 - 三个 seed 各从对应的 30,000 步学生恢复模型、累计步数、Adam 一二阶矩和小批次采样位置。使用原训练查询 500,000 行、验证查询 20,000 行、同一行序、动作标签、归一化、原始尺度动作 MSE、三层 256 单元 GELU、Adam 学习率 0.0003、batch 256。新增 810,000 次更新。固定样本比较父学生和刚恢复的学生输出，核对优化器计数与抽样流；复核完成后训练。
 - 中间点 100,000，主要终点 300,000。保留父运行的 10,000、30,000 步拟合记录。每 10,000 步在固定的 2,048 条训练和 2,048 条验证查询上记录误差，随机种子 2026112001。各检查点报告全量训练与验证的部署动作 L2 和原始网络输出的逐动作维 MSE。10,000 步用于拟合曲线。

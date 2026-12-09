@@ -145,7 +145,7 @@ $$
 
 ## 5. 分组、输出与验收
 
-**本仓库实现约定。** 先读 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md) 和[第一次项目整改方案](../../project-management/第一次项目整改_2026-12-02.md)。复用已有的 `scripts/ogpc.py`、配置校验、请求登记、来源记录、分块恢复和报告机制。已有 `segment-recurrence` 入口及 `impls/experiments/recurrence.py`、`impls/evaluation/recurrence.py`、`impls/graphs/recurrence/` 可提供复用点，但其原统计问题不同，不能直接当作本协议的九项实现；当前版本二配置也尚未声明本离线审计类型。实施时将新的统计模式接入既有入口与配置体系，明确实际支持的字段和阶段后再登记正式命令。数据边界、几何／图查询、统计报告和阶段编排分别放入现有职责模块；确需新增可复用模块时说明职责，不创建按本次日期命名的一次性运行脚本。
+**本仓库实现约定。** 先读 [OGPC 研究 skill](../../../.agents/skills/ogpc-research/SKILL.md) 和[第一次项目整改方案](../../project-management/第一次项目整改_2026-12-02.md)。复用已有的 `scripts/ogpc.py`、配置校验、请求登记、来源记录、分块恢复和报告机制。已有 `segment-recurrence` 入口及 `impls/experiments/recurrence.py`、`impls/evaluation/recurrence/report.py`、`impls/graphs/recurrence/` 可提供复用点，但其原统计问题不同，不能直接当作本协议的九项实现；当前版本二配置也尚未声明本离线审计类型。实施时将新的统计模式接入既有入口与配置体系，明确实际支持的字段和阶段后再登记正式命令。数据边界、几何／图查询、统计报告和阶段编排分别放入现有职责模块；确需新增可复用模块时说明职责，不创建按本次日期命名的一次性运行脚本。
 
 本实验没有策略训练 seed。结果按共有配置、dataset、split、统计编号及尺度组织；抽样 seed 只用于已登记的小样本预检。两切分分别分析，按 §4 规定将 train 得到的速度切点用于对应 val。分批完成的统计回到同一研究根与相应实验组，不为每个尺度或续跑日期另立研究根。每次请求、失败与恢复尝试分别留记录。
 

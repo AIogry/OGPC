@@ -1,6 +1,6 @@
 # Ant 冻结策略的近程可靠范围
 
-2026-11-23 · 交给实验执行者的方案。正式批次为 GCIQL、GCIVL、CRL 的 Ant Giant-Navigate 百万步原生策略，每种训练 seed 0、1、2。执行参数在[配套配置](../../../configs/ant_local_policy_range.json)。
+2026-11-23 · 交给实验执行者的方案。正式批次为 GCIQL、GCIVL、CRL 的 Ant Giant-Navigate 百万步原生策略，每种训练 seed 0、1、2。执行参数在[配套配置](../../../configs/local_policy_range/ant_local_policy_range.json)。
 
 ## 要交付的答案
 
@@ -8,7 +8,7 @@
 
 交付一行一个 checkpoint、一个起点条件的表，列出三个半径：确认样本从内到外全部成功的最大半径、支持至少 99% 成功率的最大半径、支持至少 95% 的最大半径。每个方法再列三个 seed 半径的最小值，作为对这三份权重共用的范围。若要同时用于两种起点，再取二者的较小值。也列出各自半径，避免最弱 seed 掩盖某份可用的 checkpoint。结果只对下述固定地图、记录库、目标描述与抽样分布成立。
 
-此前半 Medium 按格中心最短路取 12、16、20 米，给 Ant 350 步，三种方法分别为 GCIQL 99/300、GCIVL 43/300、CRL 255/300。这些是三档合计。旧 25/50 步物理见证又偏向同记录走过的方向。两者都不能回答在任意朝向给定一个新的近目标时，成功圈之外的可用半径是多少。尺度报告 · [既有近程见证](../../experiments/directed_reachability_20261119.md)
+此前半 Medium 按格中心最短路取 12、16、20 米，给 Ant 350 步，三种方法分别为 GCIQL 99/300、GCIVL 43/300、CRL 255/300。这些是三档合计。旧 25/50 步物理见证又偏向同记录走过的方向。两者都不能回答在任意朝向给定一个新的近目标时，成功圈之外的可用半径是多少。尺度报告 · [既有近程见证](../../legacy/experiments/directed_reachability_20261119.md)
 
 ## 一道题如何定义
 
@@ -48,7 +48,7 @@
 | 第一处边界精测，每 checkpoint/起点至多补 4,976 题，共 18 份；零力矩比较用共同的前 1,024 题 | 89,568 |
 | 策略评估和零力矩对照合计 | **303,968 回合，最多 30,396,800 个控制步** |
 
-上界用于排程；近处不达标会停止该前缀，命中即终止。建库的 reset/stabilization、几何拒绝、预检和重放分别记账。先用 CPU 预检每份权重的两类起点及同动作重放，登记命令、设备、实际吞吐和预计用时，复用[尺度批次编排](../../../impls/experiments/baseline_campaign.py)的分片恢复机制。原始基线恢复、`targets=None` 的完整策略动作及冻结任务核验分别沿用[原生适配器](../../../vendor/diagnostics/round3/diagnostics/adapter.py)、[Giant 任务评估](../../../impls/evaluation/giant_tasks.py)和[实录状态恢复](../../../vendor/diagnostics/round3/diagnostics/local_witness.py)。现有半 Medium 入口按 4 米格和固定 100 对建库，本轮需在相应职责模块扩展亚米环带、真实目标观测和两种起点。不要直接启动包含训练队列的旧配置。
+上界用于排程；近处不达标会停止该前缀，命中即终止。建库的 reset/stabilization、几何拒绝、预检和重放分别记账。先用 CPU 预检每份权重的两类起点及同动作重放，登记命令、设备、实际吞吐和预计用时，复用[尺度批次编排](../../../impls/legacy/experiments/stitch_campaign.py)的分片恢复机制。原始基线恢复、`targets=None` 的完整策略动作及冻结任务核验分别沿用[原生适配器](../../../vendor/diagnostics/round3/diagnostics/adapter.py)、[Giant 任务评估](../../../impls/evaluation/graph_eval/tasks.py)和[实录状态恢复](../../../vendor/diagnostics/round3/diagnostics/local_witness.py)。现有半 Medium 入口按 4 米格和固定 100 对建库，本轮需在相应职责模块扩展亚米环带、真实目标观测和两种起点。不要直接启动包含训练队列的旧配置。
 
 交付 `FINDINGS.md`、权重/源码/题库哈希、逐题初态与首次命中账本、各阶段命令、设备与耗时、筛选/补测/停止记录、逐 seed 与公共半径表及成功率曲线。主表至少含方法、checkpoint、起点、时限、各档 k/n、两次固定样本量的判定、`R_100obs/R_99/R_95`、首个未确认档和覆盖范围。途中崩溃属缺失，按同一题身份恢复，不能作失败或成功填充。复核者从物理 XY 和实际目标重算首次命中，从账本重算每次边界判定，并核对中途未换目标、零步样本未进分母和三份 seed 未充作三倍独立题数。新输出根与执行配置见上方配置。
 

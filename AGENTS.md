@@ -7,3 +7,5 @@
 当前主线是离线图构建对冻结目标条件策略的测试时增强，以 EXACT_G4 为固定比较起点。基线算法与恢复接口在 `impls/agents`，图在 `impls/graphs`，执行时目标选择在 `impls/controllers`，评估在 `impls/evaluation`，运行基础设施在 `impls/runtime`。完整职责见 [源码索引](docs/OGPC_SOURCES.md)。历史研究实现在 `impls/legacy`，迁移须保留旧 checkpoint 的配置、状态与动作行为。
 
 同一功能目录内，包含多个专用模块的长期研究功能集中到同名子包，例如 `experiments/trajectory_audit`、`graphs/trajectory_audit`、`evaluation/trajectory_audit`。子包按研究功能命名，不按某轮实验或日期命名；共享能力保留在原职责位置，不要求每层建立同名目录。参数变化只改配置，补跑进入同一研究根的请求和实验组。新增或迁移模块时，同步更新 `docs/OGPC_SOURCES.md` 中的入口、配置、模块、共享依赖、测试和结果索引。
+
+文档按用途存放。长期规则见[项目管理规范](docs/project-management/project-management.md)。整改方案与工程验收在 `docs/project-management/`，供执行的实验协议在 `docs/plans/`，结果与分析在 `docs/results/`，由 [结果索引](docs/RESULTS.md) 导航。早期资料和冻结证据在 [docs/legacy/](docs/legacy/README.md)。移动档案时同步更新现行配置、调用路径和复现索引，并核对内容哈希。

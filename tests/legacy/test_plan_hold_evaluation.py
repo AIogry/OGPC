@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('evaluate_plan_hold', ROOT / 'scripts/evaluate_plan_hold.py')
+spec = importlib.util.spec_from_file_location('evaluate_plan_hold', ROOT / 'scripts/legacy/joint_planner/evaluate_plan_hold.py')
 hold = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hold)
 
