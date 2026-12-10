@@ -1,0 +1,17 @@
+{
+  "aqm_commit": "d59948541b4ed438903711250ec9dd5685b9329d",
+  "bodies": ["point", "ant", "humanoid"],
+  "methods": ["gcbc", "gciql", "gcivl"],
+  "iqe_seed": 0,
+  "policy_seed": 0,
+  "query_seed": 20261210,
+  "regions": 8,
+  "states_per_region": 10,
+  "goals_per_region": 10,
+  "start_radius_m": 1.0,
+  "min_region_spacing_m": 5.0,
+  "initial_distance_m": [1.0, 5.0],
+  "radii_m": [0.2, 0.5],
+  "rollout_steps": 256,
+  "rollout_batch_size": 16
+}

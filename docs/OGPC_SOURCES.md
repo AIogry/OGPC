@@ -127,6 +127,8 @@ Medium／Large 五方法三 seed 的实际配置见 [medium_large_stitch_baselin
 
 `python scripts/ogpc.py subtrajectory-clustering check` 核对[配置](../configs/subtrajectory_clustering/giant_stitch_subtrajectory_clustering.json)。`run --body point --datasets DATASETS --root RUN_ROOT --require-gpu` 依次训练 AQM SimpleIQE、读回冻结权重并对同一组训练轨迹运行 XY 与 IQE 对照。可用 `train` 单独训练或续跑，用 `xy` 单独检查几何臂。数据目录也可由 `OGBENCH_DATASET_DIR` 提供。Point、Ant、Humanoid 分别运行。试验配置可另存为 JSON 并传给 `--config`，保留各自运行根。
 
+后续 IQE 独立训练及训练改进使用 `iqe_training`。[运行指南](../configs/README.md#iqe_training)说明如何固定官方 AQM 源码、训练和比较两个 metric 的局部 rollout 排序。
+
 | 职责 | 文件 |
 | --- | --- |
 | 输入和源码登记、采样及双臂汇总 | [subtrajectory_clustering.py](../impls/experiments/subtrajectory_clustering.py) |

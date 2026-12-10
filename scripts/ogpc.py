@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMANDS = ('review-plan', 'study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range', 'local-metric-study', 'subtrajectory-clustering')
+COMMANDS = ('review-plan', 'study', 'research-report', 'actor-value-study', 'actor-weight-isolation', 'planner-value-study', 'supervision-decomposition', 'stitch-action', 'point-ant-action', 'segment-recurrence', 'ant-stitch-handoff', 'dynamics-prediction', 'ant-local-policy-range', 'local-metric-study', 'subtrajectory-clustering', 'iqe_training')
 
 def main():
     parser = argparse.ArgumentParser(
@@ -29,6 +29,10 @@ def main():
         sys.path.insert(0, str(ROOT))
         from impls.experiments.subtrajectory_clustering import main as subtrajectory_clustering
         return subtrajectory_clustering(args.arguments)
+    if args.command == 'iqe_training':
+        sys.path.insert(0, str(ROOT))
+        from impls.experiments.iqe_training.study import main as iqe_training
+        return iqe_training(args.arguments)
     if args.command == 'ant-local-policy-range':
         sys.path.insert(0, str(ROOT))
         from impls.experiments.local_control.policy_range import main as ant_local_policy_range

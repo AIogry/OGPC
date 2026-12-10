@@ -2,6 +2,40 @@
 
 日常工作在仓库的 `main` 分支进行，入口为 `python scripts/ogpc.py study <类型> <操作>`。在本机先运行 `conda activate ogpc`，使用项目的 Python 3.11.15 数值环境。历史运行记录中的 `brain_nav` 是这些运行实际使用的环境。
 
+## iqe_training
+
+该类别包括 IQE 初次训练、训练方式改进及训练版本的配对评估。[Giant-Stitch 配置](iqe_training/giant_stitch_rollout.json)用各机体的 train 训练 IQE，从对应 val 构建局部题库。每个区域运行 10 个起点与 10 个目标的全组合，每条 rollout 至多 256 个控制步，从同一条轨迹计算 0.2 米与 0.5 米首次到达时间。GCBC、GCIQL、GCIVL 使用 seed 0 的百万步冻结权重。IQE 用官方 Ant Giant 配方，总预算为 100 万次更新，保存 10 万、25 万、50 万、75 万及 100 万次更新的 checkpoint。
+
+### 在另一台 Linux 机器复跑
+
+首先获取本次 OGPC 提交并在独立检出中运行。设置本机绝对路径即可使用同一配置。以下命令从 OGPC 的冻结检出根运行，先激活本机的 `ogpc` 环境。
+
+官方训练模块的导入另外需要 OmegaConf、FileLock、TensorBoard、PyTorch／torchvision、FastAPI 和 Uvicorn。可在本机实验环境补齐，例如使用 `python -m pip install 'omegaconf==2.3.0' filelock tensorboard fastapi uvicorn`。需要 PyTorch 时可用 `python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu`，IQE 更新由 OGPC 的 JAX CUDA 环境执行。
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ubisoft/ubisoft-laforge-aqm.git "$AQM_SRC"
+git -C "$AQM_SRC" sparse-checkout set python experiments/1_run/linux/aqm
+git -C "$AQM_SRC" fetch --depth 1 origin d59948541b4ed438903711250ec9dd5685b9329d
+git -C "$AQM_SRC" checkout --detach d59948541b4ed438903711250ec9dd5685b9329d
+
+export MUJOCO_GL=egl
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+python scripts/ogpc.py iqe_training check
+python scripts/ogpc.py iqe_training smoke --body point \
+  --aqm-source "$AQM_SRC" --datasets "$OGBENCH_DATASET_DIR" \
+  --inputs "$ACTOR_INPUTS" --root "$IQE_RUN"
+for body in point ant humanoid; do
+  python scripts/ogpc.py iqe_training run --body "$body" \
+    --aqm-source "$AQM_SRC" --datasets "$OGBENCH_DATASET_DIR" \
+    --inputs "$ACTOR_INPUTS" --root "$IQE_RUN" || exit $?
+done
+python scripts/ogpc.py iqe_training report --root "$IQE_RUN"
+```
+
+`AQM_SRC` 是官方源码独立检出的绝对路径，`OGBENCH_DATASET_DIR` 指向六份 Giant-Stitch train／val NPZ，`IQE_RUN` 是本机实验目录。 `ACTOR_INPUTS` 接受已有的 OGPC 历史备份根，或带有 `selected` 列表的冻结策略清单 JSON。清单沿用 `local-metric-study` 的格式。跨机器时将各项 `artifacts` 指到本机对应的 `flags.json` 与 `params_1000000.pkl` 目录，并保留清单中的内容摘要和数据身份。
+
+三个机体也可分配各自 GPU，分别执行 `run --body`，随后从同一 `IQE_RUN` 汇总。中断后可用同一条命令从该机体最后一个完整存档续跑。每个策略目录含逐查询分数、首次到达控制步数、停止原因、原始轨迹以及 `comparison.json`。根目录汇总写入 `FINDINGS.md`。
+
 ## 目录与选择规则
 
 | 目录 | 用途 |
