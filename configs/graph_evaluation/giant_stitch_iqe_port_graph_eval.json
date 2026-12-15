@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "episodes_per_task": 10,
+  "rollout_batch_size": 10,
+  "policy_seed": 0,
+  "checkpoint_step": 1000000,
+  "methods": ["gcbc", "gciql", "gcivl"],
+  "bodies": {
+    "point": {
+      "max_steps": 1000,
+      "graph": "point/clusters_only/eps_4/graph.npz",
+      "eps_seam": 4.0,
+      "beta": 2.0,
+      "lookahead_iqe": 15.0,
+      "replan_interval": 25
+    },
+    "ant": {
+      "max_steps": 1000,
+      "graph": "ant/clusters_only/eps_8/graph.npz",
+      "eps_seam": 8.0,
+      "beta": 4.0,
+      "lookahead_iqe": 20.0,
+      "replan_interval": 25
+    },
+    "humanoid": {
+      "max_steps": 4000,
+      "graph": "humanoid/clusters_plus_rare/eps_12/graph.npz",
+      "seam_mask": "humanoid/clusters_plus_rare/eps_12/posthoc_seams.npz",
+      "eps_seam": 12.0,
+      "beta": 6.0,
+      "lookahead_iqe": 45.0,
+      "replan_interval": 100
+    }
+  }
+}

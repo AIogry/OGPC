@@ -8,16 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
-from impls.data.episodes import episode_layout
+from impls.data.episodes import STITCH_OBSERVATION_DIMS, load_stitch_observations, sample_episodes
 from impls.graphs.subtrajectory_clustering.clusters import cluster, coverage, stable_clusters
 from impls.metrics import iqe, xy
 from impls.runtime.artifacts import read, sha, status, write
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT = ROOT / 'configs/subtrajectory_clustering/giant_stitch_subtrajectory_clustering.json'
-DIMS = {'point': 2, 'ant': 29, 'humanoid': 69}
 SOURCES = ('scripts/ogpc.py', 'impls/data/episodes.py', 'impls/runtime/artifacts.py',
-           'impls/experiments/subtrajectory_clustering.py', 'impls/experiments/local_metric/iqe.py',
+           'impls/experiments/subtrajectory_clustering/__init__.py', 'impls/experiments/local_metric/iqe.py',
            'impls/graphs/subtrajectory_clustering/clusters.py', 'impls/networks/iqe.py',
            'impls/metrics/iqe.py', 'impls/metrics/xy.py')
 
@@ -56,30 +55,6 @@ def resolve(path):
     return config
 
 
-def records(path, body):
-    with np.load(path, allow_pickle=False) as archive:
-        observations = np.asarray(archive['observations'], dtype=np.float32)
-        terminals = archive['terminals']
-    if observations.shape != (len(terminals), DIMS[body]) or terminals.ndim != 1:
-        raise ValueError(f'Unexpected {body} observation or terminal shape: {path}')
-    if not np.isfinite(observations).all() or not np.isin(terminals, (0, 1)).all():
-        raise ValueError(f'Invalid observation or terminal values: {path}')
-    starts, ends, _ = episode_layout(terminals)
-    return observations, starts, ends
-
-
-def sample_episodes(starts, ends, config):
-    eligible = np.flatnonzero(ends > starts)
-    count = config['episodes']
-    if len(eligible) < count:
-        raise ValueError(f'Expected {count} episodes with transitions, found {len(eligible)}')
-    rng = np.random.default_rng(config['seed'])
-    chosen = sorted(rng.choice(eligible, size=count, replace=False))
-    stride = config['frame_stride']
-    return {int(episode): np.r_[np.arange(starts[episode], ends[episode], stride), ends[episode]]
-            for episode in chosen}
-
-
 def sweep(observations, episodes, config, name, unit, score):
     thresholds = config[f'{name}_thresholds']
     centers, rungs = cluster(observations, episodes, config, score, thresholds)
@@ -108,7 +83,7 @@ def execute(args, config, output, files):
     if request.exists() and read(request) != identity:
         raise ValueError(f'Configuration, input or code changed for {output}. Use a new run root.')
     write(request, identity)
-    observations, starts, ends = records(train_file, args.body)
+    observations, starts, ends = load_stitch_observations(train_file, args.body)
     episodes = sample_episodes(starts, ends, config['clustering'])
     checkpoint = None
     scores = {'xy': (xy.UNIT, xy.row_cost(observations))}
@@ -117,7 +92,7 @@ def execute(args, config, output, files):
         from impls.experiments.local_metric.iqe import encoder, train
         if args.require_gpu and not any(device.platform == 'gpu' for device in jax.devices()):
             raise RuntimeError('The assigned GPU is unavailable to JAX')
-        validation, _, validation_ends = records(val_file, args.body)
+        validation, _, validation_ends = load_stitch_observations(val_file, args.body)
         checkpoint = train(observations, ends, validation, validation_ends, config['metric'],
                            identity, output / 'metric')
         status(output, 'metric_ready', checkpoint=checkpoint, device=jax.default_backend())
@@ -145,7 +120,7 @@ def main(argv=None):
     parser.add_argument('--config', type=Path, default=DEFAULT)
     parser.add_argument('--root', type=Path)
     parser.add_argument('--datasets', type=Path, default=os.environ.get('OGBENCH_DATASET_DIR'))
-    parser.add_argument('--body', choices=DIMS)
+    parser.add_argument('--body', choices=STITCH_OBSERVATION_DIMS)
     parser.add_argument('--require-gpu', action='store_true')
     args = parser.parse_args(argv)
     config = resolve(args.config)

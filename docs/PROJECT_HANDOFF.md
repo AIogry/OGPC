@@ -12,6 +12,8 @@
 
 AQM 距离训练与 XY／IQE 子轨迹聚类的 pilot 入口见[子轨迹聚类调用索引](OGPC_SOURCES.md#giant-stitch-子轨迹聚类)。它使用离线训练记录和配对候选，交付稳定区间、实录见证及覆盖率。
 
+XY 片段图通过 `graph-construction` 构建。它使用单档 XY 容差下的极大簇，为中心实录保留首尾端口和有向片段边，并登记按 XY 半径提出的候选接缝。读回方法和文件入口见 [XY 子轨迹建图](OGPC_SOURCES.md#giant-stitch-xy-子轨迹建图)。
+
 九种基线及 MQE 的统一恢复入口位于 `impls/agents/frozen.py`。图构建与查询位于 `impls/graphs`，执行时目标选择位于 `impls/controllers`。Giant EXACT_G4 从 `scripts/ogpc.py study graph-eval` 显式选定配置后进入实验编排。环境按原最终目标判成功，Ant 与 Humanoid 的图路标保留代表行的完整状态。
 
 此前蒸馏、续训、动力学和导航学习实现在 `impls/legacy`，已有命令保留对应解析。历史精确复现使用对应运行的冻结源码与已登记输入。当前参数迁移的验收摘要见[来源与验证记录](../experiment_records/graph_migration_validation.json)。

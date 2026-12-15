@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "arms": ["area_max", "longest_first"],
+  "seed": 20261214,
+  "landmarks": 16,
+  "min_support": 3,
+  "length_ratio_alpha": 1.35,
+  "member_min_eta": 0.7,
+  "soft_coverage_target": 0.95,
+  "max_clusters": 600,
+  "medoid_candidates": 32,
+  "grid_cell_m": 0.5,
+  "bodies": {
+    "point": {"eps": 4.0, "lookahead": 4, "min_center_frames": 10, "min_center_net": 5.0, "gap_bridge": 1},
+    "ant": {"eps": 8.0, "lookahead": 4, "min_center_frames": 10, "min_center_net": 6.0, "gap_bridge": 1},
+    "humanoid": {"eps": 16.0, "lookahead": 16, "min_center_frames": 40, "min_center_net": 15.0, "gap_bridge": 4}
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "seed": 20261212,
+  "bucket_caps": {"train": 200, "val": 50},
+  "segment_spans_steps": [15, 20, 25, 30, 40, 50, 60, 75, 90, 110, 140, 180, 220, 260, 300],
+  "per_episode_cap": 3,
+  "audit_samples_per_bucket": 5,
+  "strides": [1, 2, 5, 10],
+  "triangle_triplets": 5000,
+  "geometry": {
+    "straight_net_m": 2.0,
+    "straight_eta": 0.92,
+    "straight_perp_m": 0.3,
+    "stationary_diameter_m": 0.30,
+    "dwell_min_steps": 20,
+    "dwell_max_yaw_deg": 30.0,
+    "turn_eta_range": [0.35, 0.85],
+    "turn_window_steps": 10,
+    "local_eta": 0.80,
+    "backtrack_diameter_m": 1.5,
+    "backtrack_net_m": 0.4,
+    "reorient_min_steps": 15,
+    "reorient_min_yaw_deg": 60.0
+  },
+  "pairs": {
+    "xy_range_m": [0.5, 1.5],
+    "match_tolerance_m": 0.01,
+    "row_pool": 90000,
+    "source_limit": 12000
+  },
+  "checkpoint": {
+    "step": 1000000,
+    "width": 512,
+    "batch_size": 1024,
+    "aqm_commit": "d59948541b4ed438903711250ec9dd5685b9329d",
+    "aqm_network_sha256": "ec7c0c18ceed83322ed0a8cb0d06e85cee0fb4c5ea3944063f83cebd229516a5"
+  }
+}

@@ -58,7 +58,8 @@ def route_targets(policy,graph,state,goal,lookahead=None):
 
 
 def run(policy,output,config,variant='native',episode_count=None,oracle_lookahead=None,episode_start=0,initializer=None,
-        *,task_rows=None,reset_options=None,step_limit=None,save_physical_xy=False,goal_provider=None):
+        *,task_rows=None,reset_options=None,step_limit=None,save_physical_xy=False,goal_provider=None,
+        audit_native_reproduction=True):
     if goal_provider is not None and variant != 'generalization':
         raise ValueError('A per-step policy goal requires the generalization rollout')
     jax=policy.jax;count=episode_count or config['episodes_per_task']
@@ -149,13 +150,13 @@ def run(policy,output,config,variant='native',episode_count=None,oracle_lookahea
         'seconds':time.monotonic()-started,
         'scope':'Original environment, success and episode budget. Native uses original policy at temperature0 with original seed streams; batching is separately checked. Other variants are labelled diagnostics, not official scores.',
         'oracle_scope':'Privileged BFS cell-center commands; hierarchical methods bypass high actor, flat methods receive local goals. No training updates; body-goal prototype may limit performance.'}
-    if variant=='native' and count==50:
+    if variant=='native' and audit_native_reproduction and count==50:
         differences={str(t):summary['by_task'][str(t)]['success_rate']-
                      policy.record['task_final'][f'evaluation/task{t}_success'] for t in range(1,6)}
         summary['official_reproduction']={'task_success_differences':differences,
              'all_tasks_exact':all(abs(x)<1e-12 for x in differences.values()),
              'recorded_final_success':policy.record['final_success']}
-    if variant=='native':
+    if variant=='native' and audit_native_reproduction:
         with (policy.artifacts/'eval_episodes.csv').open() as stream:
             expected={(int(r['task_id']),int(r['episode'])):r for r in csv.DictReader(stream)
                       if int(r['step'])==1000000}

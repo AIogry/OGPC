@@ -1,0 +1,10 @@
+{
+  "seed": 20261214,
+  "queries": 30,
+  "chunk_frames": 8192,
+  "bodies": {
+    "point": {"eps": [1.5, 2.5, 4.0, 6.0], "min_frames": 40, "delta": 4, "window": 5, "gap": 1},
+    "ant": {"eps": [2.0, 3.5, 5.5, 8.0], "min_frames": 40, "delta": 4, "window": 5, "gap": 1},
+    "humanoid": {"eps": [4.0, 7.0, 11.0, 16.0], "min_frames": 160, "delta": 16, "window": 20, "gap": 4}
+  }
+}

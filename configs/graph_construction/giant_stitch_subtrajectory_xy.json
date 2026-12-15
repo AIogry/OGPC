@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "seed": 0,
+  "episodes": 16,
+  "frame_stride": 1,
+  "anchor_every": 12,
+  "max_centers": 96,
+  "lengths_m": [1.0, 2.0, 4.0],
+  "xy_threshold_m": 0.2,
+  "min_member_m": 0.5,
+  "min_support": 3,
+  "join_radius_m": 0.5
+}

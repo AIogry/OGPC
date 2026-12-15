@@ -123,15 +123,28 @@ Medium／Large 五方法三 seed 的实际配置见 [medium_large_stitch_baselin
 | 配对与复算 | [report.py](../impls/evaluation/local_metric/report.py)、[回归测试](../tests/graphs/test_local_metric.py) |
 | 运行位置 | `--root` 指定的数据盘目录，保存配置、题库、权重签名、逐查询 CSV、轨迹和汇总 |
 
+## Giant-Stitch XY 子轨迹建图
+
+使用 `python scripts/ogpc.py graph-construction run --config configs/graph_construction/giant_stitch_subtrajectory_xy.json --body point --datasets DATASETS --root RUN_ROOT`。`--datasets` 可由 `OGBENCH_DATASET_DIR` 提供。`graph-construction check --config …` 只解析配置。`run` 从所选机体的训练文件采样完整 episode，逐原始帧用 XY 做离散 Fréchet 匹配，并把单档容差下的极大簇直接组装成端口图。配置字段 `xy_threshold_m` 指定本次容差，示例使用 0.20 米。比较不同容差时，各档分别用独立运行目录。早期稳定簇建图用该次运行的版本一配置和冻结源码复现。
+
+| 职责 | 位置 |
+| --- | --- |
+| 配置、实验入口和保存产物 | [建图配置](../configs/graph_construction/giant_stitch_subtrajectory_xy.json) · [graph_construction](../impls/experiments/graph_construction/__init__.py) |
+| 共享的 episode 加载、距离、匹配与极大簇 | [episodes.py](../impls/data/episodes.py) · [xy.py](../impls/metrics/xy.py) · [clusters.py](../impls/graphs/subtrajectory_clustering/clusters.py) |
+| 实录端口、有向片段边和候选接缝 | [subtrajectory_graph.py](../impls/graphs/subtrajectory_graph.py) |
+| 工程回归 | `python -m unittest tests.graphs.test_subtrajectory_clustering tests.graphs.test_subtrajectory_graph` |
+
+`RUN_ROOT/<body>/graph.json` 保存单档容差 `xy_threshold_m`、极大簇的中心与成员区间、端口完整观测和原始行号、实录边和接缝候选。`recorded_subtrajectory` 指定同一 episode 的首尾行、控制步数和逐帧 XY 弧长。`candidate_join` 连接不同簇的尾端与头端，权重为端口 XY 距离，后续可执行性由单独验证给出。`request.json` 记录配置、训练文件和源码快照，`FINDINGS.md` 汇总工程计数。档案中的行号从零开始，区间含首尾两行。
+
 ## Giant-Stitch 子轨迹聚类
 
 `python scripts/ogpc.py subtrajectory-clustering check` 核对[配置](../configs/subtrajectory_clustering/giant_stitch_subtrajectory_clustering.json)。`run --body point --datasets DATASETS --root RUN_ROOT --require-gpu` 依次训练 AQM SimpleIQE、读回冻结权重并对同一组训练轨迹运行 XY 与 IQE 对照。可用 `train` 单独训练或续跑，用 `xy` 单独检查几何臂。数据目录也可由 `OGBENCH_DATASET_DIR` 提供。Point、Ant、Humanoid 分别运行。试验配置可另存为 JSON 并传给 `--config`，保留各自运行根。
 
-后续 IQE 独立训练及训练改进使用 `iqe_training`。[运行指南](../configs/README.md#iqe_training)说明如何固定官方 AQM 源码、训练和比较两个 metric 的局部 rollout 排序。
+后续 IQE 独立训练及训练改进使用 `iqe-training`（兼容 `iqe_training`）。[运行指南](../configs/README.md#iqe_training)说明如何固定官方 AQM 源码、训练和比较两个 metric 的局部 rollout 排序。
 
 | 职责 | 文件 |
 | --- | --- |
-| 输入和源码登记、采样及双臂汇总 | [subtrajectory_clustering.py](../impls/experiments/subtrajectory_clustering.py) |
+| 输入和源码登记、采样及双臂汇总 | [subtrajectory_clustering](../impls/experiments/subtrajectory_clustering/__init__.py) |
 | 双头 SimpleIQE 模型与距离训练目标 | [网络](../impls/networks/iqe.py)、[训练](../impls/experiments/local_metric/iqe.py) |
 | 逐点度量及其单位 | [XY 欧氏距离](../impls/metrics/xy.py)、[IQE 双向距离](../impls/metrics/iqe.py) |
 | 开放端点离散 Fréchet、极大簇、阈值网格稳定性 | [clusters.py](../impls/graphs/subtrajectory_clustering/clusters.py) |
@@ -139,3 +152,7 @@ Medium／Large 五方法三 seed 的实际配置见 [medium_large_stitch_baselin
 | 运行产物 | `RUN_ROOT/<body>/` 内的配置登记、`metric/` checkpoint、`xy.json`、`iqe.json`、`comparison.json` |
 
 首版是有限中心和固定阈值网格上的离线 pilot。覆盖率以采样 episode 的实录转移为分母。成员端点引用原始数据行。区间见证可以供下一步构图使用。
+
+## Giant-Stitch AQM 路标对照
+
+使用 `python -m impls.experiments.aqm_comparison.keypoints` 校准路标，`python -m impls.experiments.aqm_comparison.eval_runner` 执行配对评估，`python -m impls.experiments.aqm_comparison.report` 复算回合账本。三个入口均通过 `--baseline` 接收 IQE port graph 对照运行根。校准和评估通过 `--training` 与 `--aqm-networks` 接收 IQE 训练根和已签名的 AQM 网络源码，校准通过 `--datasets` 接收 OGBench 数据目录。评估核对原 Slurm 8095 作业的输入哈希及回合身份。

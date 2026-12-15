@@ -1,0 +1,10 @@
+{
+  "seed": 20261214,
+  "random_pairs": 100,
+  "minimum_xy_m": 20.0,
+  "bodies": {
+    "point": {"variant": "clusters_only", "eps_seam": 4.0, "eps_cluster": 4.0, "horizon": 15, "beta": 2.0, "symmetric": false},
+    "ant": {"variant": "clusters_only", "eps_seam": 8.0, "eps_cluster": 8.0, "horizon": 15, "beta": 4.0, "symmetric": false},
+    "humanoid": {"variant": "clusters_plus_rare", "eps_seam": 12.0, "eps_cluster": 16.0, "horizon": 60, "beta": 6.0, "symmetric": true}
+  }
+}

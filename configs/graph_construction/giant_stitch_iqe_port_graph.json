@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "seed": 20261214,
+  "cluster_count": 600,
+  "bodies": {
+    "point": {"eps_cluster": 4.0, "eps_seams": [2.0, 3.0, 4.0]},
+    "ant": {"eps_cluster": 8.0, "eps_seams": [4.0, 6.0, 8.0]},
+    "humanoid": {"eps_cluster": 16.0, "eps_seams": [8.0, 12.0, 16.0]}
+  }
+}

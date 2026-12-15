@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "split": "train",
+  "epsilon": 0.000001,
+  "window_seconds": 2.0,
+  "min_sub_len_steps": 1,
+  "grid_cell_m": 0.5,
+  "xy": {"d_stay": 0.4, "eta_stay": 0.5, "tau_norm": 0.25, "d_min": 1.0, "eta_min": 0.8},
+  "bodies": {
+    "point": {
+      "episodes": 5000,
+      "window_steps": 20,
+      "iqe": {"d_stay": 2.0, "eta_stay": 0.5, "tau_norm": 0.25, "d_min": 5.0, "eta_min": 0.8}
+    },
+    "ant": {
+      "episodes": 5000,
+      "window_steps": 20,
+      "iqe": {"d_stay": 3.0, "eta_stay": 0.5, "tau_norm": 0.25, "d_min": 6.0, "eta_min": 0.8}
+    },
+    "humanoid": {
+      "episodes": 10000,
+      "window_steps": 80,
+      "iqe": {"d_stay": 8.0, "eta_stay": 0.5, "tau_norm": 0.25, "d_min": 15.0, "eta_min": 0.75}
+    }
+  },
+  "checkpoint": {
+    "step": 1000000,
+    "width": 512,
+    "batch_size": 1024,
+    "buffer_batches": 16,
+    "aqm_commit": "d59948541b4ed438903711250ec9dd5685b9329d",
+    "aqm_network_sha256": "ec7c0c18ceed83322ed0a8cb0d06e85cee0fb4c5ea3944063f83cebd229516a5"
+  }
+}
